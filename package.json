@@ -1,6 +1,6 @@
 {
   "name": "vmb",
-  "version": "2.0.0-alpha1",
+  "version": "2.0.0-alpha2",
   "description": "Vermintide Mod Builder",
   "main": "vmb.js",
   "bin": "vmb.js",

@@ -1,1 +1,1 @@
-module.exports = '2.0.0-alpha1';
+module.exports = '2.0.0-alpha2';
