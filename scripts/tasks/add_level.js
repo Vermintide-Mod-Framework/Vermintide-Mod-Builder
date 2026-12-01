@@ -5,7 +5,6 @@ const pfs = require('../lib/pfs');
 const cl = require('../modules/cl');
 
 const modTools = require('../tools/mod_tools');
-const contentSetup = require('../tools/content_setup');
 const levelAdder = require('../tools/level_adder');
 
 // Adds a level to a mod and sets the Modding Tools Content's level editor up to work on it
@@ -35,10 +34,6 @@ module.exports = async function taskAddLevel() {
 
     try {
         let contentDir = await modTools.getContentDir();
-
-        for (let file of contentSetup.setup(contentDir)) {
-            console.log(`Added ${file} to the Modding Tools Content`);
-        }
 
         for (let line of levelAdder.addLevel(contentDir, modDir, modName, levelName)) {
             console.log(line);

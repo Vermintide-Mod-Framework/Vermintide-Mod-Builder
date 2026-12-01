@@ -53,7 +53,7 @@ The level editor only works in its project, the Modding Tools Content. `vmb add-
 - it links the Content's `levels/<mod_name>` folder to the mod's, so the editor opens and saves the mod's own files
 - it registers the level with the Content's `mod_tools` DLC, as `LevelSettings.<level_name>`, so it can be played from ToolCenter with `-auto-host-level <level_name>`
 
-Adding the level to the mod's own scripts and package is left to you. It also runs `vmb setup-content`, which adds `editor_requires.lua` to the Content: the editor's Ledgelator and Path Generator need game scripts that only the game's own boot loads.
+Adding the level to the mod's own scripts and package is left to you.
 
 ### Building VMB executable
 
