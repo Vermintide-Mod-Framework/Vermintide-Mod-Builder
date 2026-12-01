@@ -26,7 +26,9 @@ const TOP_LEVEL_FILES = ['global.script_flow_nodes'];
 
 // Files that are never taken from the source folders: scripts and packages are the game's code and bundles, not resources.
 // A mod's Lua names game scripts in its requires, and they would be compiled into its bundle.
-const SKIPPED_EXTENSIONS = ['.lua', '.package'];
+// A level's .umbrascene is the editor's working file for its .tome, and the Content's own levels have none. The Content
+// links to the mod's levels for a level made with vmb add-level, so the mod's own .umbrascene would be listed from there.
+const SKIPPED_EXTENSIONS = ['.lua', '.package', '.umbrascene'];
 
 // Files that are never read for references: binary data, and big plain-text meshes
 const BINARY_EXTENSIONS = [
