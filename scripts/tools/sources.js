@@ -225,8 +225,15 @@ function _listing(dir, listings) {
 
 function _isText(file) {
 
-    if (BINARY_EXTENSIONS.includes(path.extname(file).toLowerCase())) {
+    let extension = path.extname(file).toLowerCase();
+
+    if (BINARY_EXTENSIONS.includes(extension)) {
         return false;
+    }
+
+    // A level names every unit, material and effect it places, however big it is
+    if (extension === '.level') {
+        return true;
     }
 
     try {
