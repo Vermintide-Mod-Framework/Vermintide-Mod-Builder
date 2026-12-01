@@ -26,9 +26,7 @@ const TOP_LEVEL_FILES = ['global.script_flow_nodes'];
 
 // Files that are never taken from the source folders: scripts and packages are the game's code and bundles, not resources.
 // A mod's Lua names game scripts in its requires, and they would be compiled into its bundle.
-// A level's .umbrascene is the editor's working file for its .tome, and the Content's own levels have none. The Content
-// links to the mod's levels for a level made with vmb add-level, so the mod's own .umbrascene would be listed from there.
-const SKIPPED_EXTENSIONS = ['.lua', '.package', '.umbrascene'];
+const SKIPPED_EXTENSIONS = ['.lua', '.package'];
 
 // Files that are never read for references: binary data, and big plain-text meshes
 const BINARY_EXTENSIONS = [
@@ -65,7 +63,7 @@ async function resolve(modDir, skippedDirs) {
     let roots = await _getRoots();
 
     let topLevelFiles = TOP_LEVEL_FILES.filter(name => roots.some(root => fs.existsSync(path.combine(root, name))));
-    let used = _filesUsed(_modFiles(modDir, skippedDirs), roots, new Map());
+    let used = _filesUsed(_modFiles(modDir, skippedDirs), roots, new Map(), modDir);
 
     let lines = topLevelFiles.concat(Array.from(used.keys()).sort());
     let listFile = path.combine(modDir, LIST_FILE);
@@ -97,10 +95,14 @@ function _modFiles(modDir, skippedDirs) {
     return _allFilesIn(modDir, skippedDirs.map(dir => path.fix(dir))).filter(file => file !== listFile);
 }
 
-// The files the mod's files refer to in the source folders, the files those refer to, and so on: relative path -> source file
-function _filesUsed(modFiles, roots, listings) {
+// The files the mod's files refer to in the source folders, the files those refer to, and so on: relative path -> source file.
+// Files that are the mod's own are left out: the build takes them from the mod's folder. A source folder can reach them
+// through a link, as the Content does through the junction vmb add-level makes to the mod's levels.
+function _filesUsed(modFiles, roots, listings, modDir) {
     let used = new Map();
     let queue = modFiles.filter(_isText);
+    let modRealDir = _realPath(modDir);
+    let realDirs = new Map();
 
     while (queue.length > 0) {
         let file = queue.pop();
@@ -109,7 +111,7 @@ function _filesUsed(modFiles, roots, listings) {
 
             for (let source of _filesFor(reference, roots, listings)) {
 
-                if (used.has(source.relative)) {
+                if (used.has(source.relative) || _isInside(_realDir(source.file, realDirs), modRealDir)) {
                     continue;
                 }
 
@@ -144,6 +146,27 @@ function _filesListed(listFile, roots) {
     }
 
     return listed;
+}
+
+// A path with its links followed, in lower case, to compare paths on Windows
+function _realPath(pth) {
+    return path.fix(fs.realpathSync(pth)).toLowerCase();
+}
+
+// The real path of a file's folder, found once for each folder
+function _realDir(file, realDirs) {
+    let dir = path.dirname(file);
+
+    if (!realDirs.has(dir)) {
+        realDirs.set(dir, _realPath(dir));
+    }
+
+    return realDirs.get(dir);
+}
+
+// Whether a real path is dir or inside it
+function _isInside(realPath, realDir) {
+    return realPath === realDir || realPath.startsWith(realDir + '/');
 }
 
 // A file's path relative to dir, with forward slashes
