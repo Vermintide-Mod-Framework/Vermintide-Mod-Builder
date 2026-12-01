@@ -207,8 +207,8 @@ function _listing(dir, listings) {
         let fileNames = [];
 
         try {
-            for (let entry of fs.readdirSync(dir, { withFileTypes: true })) {
-                if (entry.isFile()) {
+            for (let entry of _entries(dir)) {
+                if (entry.isFile) {
                     fileNames.push(entry.name);
                 }
             }
@@ -289,8 +289,8 @@ function _removeUnneeded(needed, stagingDir) {
 // compiler: an empty core folder takes the place of the SDK's.
 function _removeEmptyDirs(dir) {
 
-    for (let entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        if (!entry.isDirectory()) {
+    for (let entry of _entries(dir)) {
+        if (!entry.isDirectory) {
             continue;
         }
 
@@ -304,13 +304,22 @@ function _removeEmptyDirs(dir) {
 }
 
 // All files in a folder and its subfolders, except in skippedDirs
+// A folder's entries: their names, and whether each is a folder or a file. The packaged vmb.exe ignores readdirSync's
+// withFileTypes and returns names only, so each entry is looked up.
+function _entries(dir) {
+    return fs.readdirSync(dir).map(name => {
+        let stats = fs.statSync(path.combine(dir, name));
+        return { name, isDirectory: stats.isDirectory(), isFile: stats.isFile() };
+    });
+}
+
 function _allFilesIn(dir, skippedDirs) {
     let files = [];
 
-    for (let entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    for (let entry of _entries(dir)) {
         let file = path.combine(dir, entry.name);
 
-        if (entry.isDirectory()) {
+        if (entry.isDirectory) {
             if (!skippedDirs.includes(file)) {
                 files.push(..._allFilesIn(file, skippedDirs));
             }

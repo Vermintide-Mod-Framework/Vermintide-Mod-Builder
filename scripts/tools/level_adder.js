@@ -348,13 +348,14 @@ function _addToPackageList(packageFile, packageResource) {
 function _luaFilesIn(dir) {
     let files = [];
 
-    for (let entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        let file = path.combine(dir, entry.name);
+    // Names only, each looked up: the packaged vmb.exe ignores readdirSync's withFileTypes
+    for (let name of fs.readdirSync(dir)) {
+        let file = path.combine(dir, name);
 
-        if (entry.isDirectory()) {
+        if (fs.statSync(file).isDirectory()) {
             files.push(..._luaFilesIn(file));
         }
-        else if (entry.name.endsWith('.lua')) {
+        else if (name.endsWith('.lua')) {
             files.push(file);
         }
     }
