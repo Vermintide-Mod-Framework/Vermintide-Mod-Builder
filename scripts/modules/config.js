@@ -14,7 +14,6 @@ module.exports = function config() {
 };
 
 const print = require('../print');
-const version = require('../version');
 
 const pfs = require('../lib/pfs');
 const path = require('../lib/path');
@@ -68,19 +67,6 @@ let defaultData = {
 
     ignore_build_errors: false
 };
-
-// Keys that vmb 1 had for each game, with the game's number at the end. A .vmbrc from then has them, and its
-// Vermintide 2 values are used for the keys without the number.
-const oldGameKeys = [
-    'game_id',
-    'tools_id',
-    'fallback_tools_dir',
-    'content_id',
-    'fallback_content_dir',
-    'fallback_steamapps_dir',
-    'bundle_extension',
-    'use_new_format',
-];
 
 // Data from external file/object that's been merged with defaultData
 let data = {};
@@ -188,8 +174,6 @@ async function parseData() {
     let { modsDir, tempDir } = await _getModsDir(data.mods_dir, data.temp_dir);
     values.modsDir = modsDir;
     values.tempDir = tempDir;
-
-    _checkGame();
 
     // App ids
     values.gameId = data.game_id;
@@ -317,8 +301,6 @@ function _validateData(shouldReset) {
         throw new Error(`Invalid config data in ${values.filename}`);
     }
 
-    _takeOldGameKeys();
-
     // Merge with default values, overwrite if --reset flag was set
     for (let key of Object.keys(defaultData)) {
 
@@ -387,21 +369,6 @@ async function _readData(filepath, shouldReset) {
     }
 }
 
-// Gives the keys without a game's number the Vermintide 2 values of a .vmbrc from vmb 1, unless they are set already,
-// and removes the keys with the number
-function _takeOldGameKeys() {
-
-    for (let key of oldGameKeys) {
-        let oldKey = key + '2';
-
-        if (key in defaultData && data[key] === undefined && data[oldKey] !== undefined) {
-            data[key] = data[oldKey];
-        }
-
-        delete data[key + '1'];
-        delete data[oldKey];
-    }
-}
 
 // Gets absolute mods dir and temp dir from cl/config data
 async function _getModsDir(modsDir, tempDir) {
@@ -458,22 +425,6 @@ function _getSourceDirs(sourceDirs) {
 
         return path.absolutify(path.fix(dir));
     });
-}
-
-// vmb 2 only makes mods for Vermintide 2. A .vmbrc from vmb 1 or the -g param can still ask for a game.
-function _checkGame() {
-    let game = cl.get('g', 'game');
-
-    if (game === undefined) {
-        game = data.game;
-    }
-
-    if (game !== undefined && Number(game) !== 2) {
-        throw new Error(
-            `vmb ${version} only makes mods for Vermintide 2, and "game" is ${game}. ` +
-            `Use vmb 1.8 for Vermintide 1, or remove "game" from ${values.filename}.`
-        );
-    }
 }
 
 // Gets absolute template path from cl/config data

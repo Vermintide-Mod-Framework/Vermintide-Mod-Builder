@@ -15,7 +15,7 @@ Made in [Node.js](https://nodejs.org/en/). Compiled with [pkg](https://github.co
 ### Quickstart Guide
 
 1. Download and export **[the latest release](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/latest)**.  
-2. Run `vmb config` to create default .vmbrc config file in the folder with the executable. A .vmbrc from vmb 1 still works: its Vermintide 2 values are used.  
+2. Run `vmb config` to create default .vmbrc config file in the folder with the executable.  
 3. Run `vmb create <mod_name>` to create a new mod. This will create a new VMF-dependent mod in the `mods` folder from a template and then open a steam workshop page where you will have to subscribe to the mod in order for the game to recognize it.     
 4. The main functionality of your mod should be added to `<mod_name>/scripts/mods/<mod_name>/<mod_name>.lua`.  
 5. To build the mod, run `vmb build <mod_name>`.  
