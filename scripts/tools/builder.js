@@ -23,7 +23,7 @@ async function buildMod(toolsDir, modName, params) {
 
     // Check that modName.mod file exists in the mod folder
     let modFilePath = modTools.getModFilePath(modName);
-    if (config.get('useNewFormat') && !await pfs.accessibleFile(modFilePath)) {
+    if (!await pfs.accessibleFile(modFilePath)) {
         throw new Error(`File "${modFilePath}" not found`);
     }
 
@@ -261,18 +261,13 @@ async function _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir) {
 
         console.log(`Copying mod files to "${bundleDir}"`);
 
-        let useNewFormat = config.get('useNewFormat');
+        let modFileStream = vinyl.src([
+            modTools.getModFilePath(modName)
+        ], { base: modTools.getModDir(modName)});
 
-        let modFileStream = null;
-        if (useNewFormat) {
-            modFileStream = vinyl.src([
-                modTools.getModFilePath(modName)
-            ], { base: modTools.getModDir(modName)});
-        }
+        let bundleStream = modTools.bundleStreamer(buildDir, reject);
 
-        let bundleStream = modTools.bundleStreamer('bundleExtension', buildDir, useNewFormat, modName, reject);
-
-        let mergedStream = useNewFormat ? merge(modFileStream, bundleStream) : bundleStream;
+        let mergedStream = merge(modFileStream, bundleStream);
 
         mergedStream = mergedStream.pipe(vinyl.dest(bundleDir)).on('error', reject);
 

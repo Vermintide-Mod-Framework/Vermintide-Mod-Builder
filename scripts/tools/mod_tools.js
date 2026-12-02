@@ -1,5 +1,4 @@
 const vdf = require('vdf');
-const crypto = require('crypto');
 const vinyl = require('vinyl-fs');
 const rename = require('gulp-rename');
 
@@ -194,7 +193,7 @@ async function getAppDir(appId) {
     return path.combine(steamAppsDir, 'common', installDir);
 }
 
-// Gets mod tools placement for current game from steam's intall location
+// Gets mod tools placement from steam's intall location
 async function getModToolsDir() {
 
     let toolsDir;
@@ -240,10 +239,6 @@ async function getModToolsDir() {
 async function getContentDir() {
 
     let contentId = config.get('contentId');
-    if (!contentId) {
-        throw new Error(`Vermintide ${config.get('gameNumber')} has no Modding Tools Content.`);
-    }
-
     let appDir;
 
     if (!config.get('useFallback')) {
@@ -276,7 +271,7 @@ async function getContentDir() {
     return contentDir;
 }
 
-// Gets workshop folder placement for the current game from steam's install location
+// Gets workshop folder placement from steam's install location
 async function getWorkshopDir() {
     let gameId = config.get('gameId');
 
@@ -321,9 +316,9 @@ function getModDir(modName) {
     return path.combine(config.get('modsDir'), modName);
 }
 
-// returns tempDir/modNameVgameNumber
+// returns tempDir/modNameV2
 function getTempDir(modName) {
-    return path.combine(config.get('tempDir'), `${modName}V${config.get('gameNumber')}`);
+    return path.combine(config.get('tempDir'), `${modName}V2`);
 }
 
 // Gets bundle dir location from mod's .cfg file
@@ -413,15 +408,8 @@ function getModFilePath(modName) {
     return path.combine(getModDir(modName), modName + config.get('modFileExtension'));
 }
 
-// Returns first 16 chars from md5 hex hash of lower case converted modName
-function hashModName(modName) {
-    modName = String(modName).toLowerCase();
-    var hash = crypto.createHash('md5').update(modName, 'utf-8').digest('hex');
-    return hash.substring(0, 16);
-}
-
 // Returns the bundle's file stream and initiates the process of copying the bundle file to the buildDir
-function bundleStreamer(extConfigName, buildDir, useNewFormat, modName, reject) {
+function bundleStreamer(buildDir, reject) {
     let gulp_array = [
         buildDir + '/*([0-f])',
         buildDir + '/*([0-f]).stream',
@@ -433,12 +421,8 @@ function bundleStreamer(extConfigName, buildDir, useNewFormat, modName, reject) 
         { base: buildDir })
         .pipe(rename(p => {
 
-            if (!useNewFormat) {
-                p.basename = hashModName(modName);
-            }
-
             if (!p.extname){
-                p.extname = config.get(extConfigName);
+                p.extname = config.get('bundleExtension');
             }
         }))
         .on('error', reject);
@@ -460,7 +444,6 @@ exports.getTempDir = getTempDir;
 exports.getBundleDir = getBundleDir;
 exports.getDefaultBundleDir = getDefaultBundleDir;
 exports.getModFilePath = getModFilePath;
-exports.hashModName = hashModName;
 
 exports.getWorkshopParams = getWorkshopParams;
 exports.getFirstModName = getFirstModName;

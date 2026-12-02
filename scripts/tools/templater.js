@@ -77,17 +77,6 @@ async function createPlaceholderModFile(modName, bundleBase) {
     await pfs.copyFile(placeholderModFilePath, modFilePath);
 }
 
-// Copies contents of placeholder bundle to modsDir/modName/bundleDir/
-async function createPlaceholderBundle(modName, bundleBase) {
-
-    let bundleDir = await _setUpBundleDir(modName, bundleBase);
-
-    let placeholderBundle = path.join(`${__dirname}`, `/../../embedded/placeholderV${config.get('gameNumber')}`);
-    let bundleFilePath = path.combine(bundleDir, modTools.hashModName(modName) + config.get('bundleExtension'));
-
-    await pfs.copyFile(placeholderBundle, bundleFilePath);
-}
-
 // Creates bundle dir if it doesn't exist, return its path
 async function _setUpBundleDir(modName, bundleBase) {
     let bundleDir;
@@ -109,4 +98,3 @@ async function _setUpBundleDir(modName, bundleBase) {
 exports.validateTemplate = validateTemplate;
 exports.copyTemplate = copyTemplate;
 exports.createPlaceholderModFile = createPlaceholderModFile;
-exports.createPlaceholderBundle = createPlaceholderBundle;

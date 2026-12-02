@@ -47,7 +47,7 @@ function init() {
         setRelativeDir(cfgPath.dir);
     }
     else {
-        setBase('itemV' + config.get('gameNumber') + '.cfg');
+        setBase('itemV2.cfg');
     }
 }
 

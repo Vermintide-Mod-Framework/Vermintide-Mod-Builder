@@ -39,13 +39,8 @@ module.exports = async function taskCreate() {
         console.log(`Copying template from "${config.get('templateDir')}"`);
         await templater.copyTemplate(params);
 
-        // Copy placeholder bundle or .mod file depending on format used
-        if (config.get('useNewFormat')) {
-            await templater.createPlaceholderModFile(modName, params.content);
-        }
-        else {
-            await templater.createPlaceholderBundle(modName, params.content);
-        }
+        // Copy placeholder .mod file
+        await templater.createPlaceholderModFile(modName, params.content);
 
         // Create .cfg file
         params.filePath = cfg.getPath(modName);

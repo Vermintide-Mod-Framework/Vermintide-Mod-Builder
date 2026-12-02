@@ -14,12 +14,9 @@ async function uploadMod(toolsDir, modName, changenote, skip) {
 
     // Path to .cfg
     let uploaderParams = [
-        '-c', '"' + cfgPath + '"'
+        '-c', '"' + cfgPath + '"',
+        '-x'
     ];
-
-    if (config.get('gameNumber') === 2) {
-        uploaderParams.push('-x');
-    }
 
     // Changenote
     if (changenote) {

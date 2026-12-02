@@ -14,6 +14,7 @@ module.exports = function config() {
 };
 
 const print = require('../print');
+const version = require('../version');
 
 const pfs = require('../lib/pfs');
 const path = require('../lib/path');
@@ -30,36 +31,22 @@ let defaultData = {
     mods_dir: 'mods',
     temp_dir: '',
 
-    game: 2,
+    game_id: '552500',
 
-    game_id1: '235540',
-    game_id2: '552500',
+    tools_id: '866060',
 
-    tools_id1: '718610',
-    tools_id2: '866060',
+    fallback_tools_dir: 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 Modding Tools/',
 
-    fallback_tools_dir1: 'C:/Program Files (x86)/Steam/steamapps/common/Warhammer End Times Vermintide Mod Tools/',
-    fallback_tools_dir2: 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 Modding Tools/',
+    // The Modding Tools Content, the game's source content that the level editor works in
+    content_id: '2448250',
 
-    // The Modding Tools Content, the game's source content that the level editor works in (Vermintide 2 only)
-    content_id1: '',
-    content_id2: '2448250',
+    fallback_content_dir: 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 Modding Tools Content/',
 
-    fallback_content_dir1: '',
-    fallback_content_dir2: 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 Modding Tools Content/',
-
-    fallback_steamapps_dir1: 'C:/Program Files (x86)/Steam/steamapps/',
-    fallback_steamapps_dir2: 'C:/Program Files (x86)/Steam/steamapps/',
+    fallback_steamapps_dir: 'C:/Program Files (x86)/Steam/steamapps/',
 
     use_fallback: false,
 
     copy_source_code: false,
-
-    bundle_extension1: '',
-    bundle_extension2: '.mod_bundle',
-
-    use_new_format1: false,
-    use_new_format2: true,
 
     template_dir: ".template-vmf",
 
@@ -82,6 +69,19 @@ let defaultData = {
     ignore_build_errors: false
 };
 
+// Keys that vmb 1 had for each game, with the game's number at the end. A .vmbrc from then has them, and its
+// Vermintide 2 values are used for the keys without the number.
+const oldGameKeys = [
+    'game_id',
+    'tools_id',
+    'fallback_tools_dir',
+    'content_id',
+    'fallback_content_dir',
+    'fallback_steamapps_dir',
+    'bundle_extension',
+    'use_new_format',
+];
+
 // Data from external file/object that's been merged with defaultData
 let data = {};
 
@@ -93,12 +93,11 @@ let values = {
 
     modsDir: undefined,    // Folder with mods
     tempDir: undefined,    // Folder for temp files created by stingray.exe
-    gameNumber: undefined, // Vermintide 1 or 2
-    gameId: undefined,     // Steam app id of Vermintide
-    toolsId: undefined,    // Steam app id of Vermintide SDK
+    gameId: undefined,     // Steam app id of Vermintide 2
+    toolsId: undefined,    // Steam app id of Vermintide 2 SDK
 
     fallbackToolsDir: undefined,     // Fallback Vermintide SDK folder
-    contentId: undefined,            // Steam app id of the Modding Tools Content, '' if the game has none
+    contentId: undefined,            // Steam app id of the Modding Tools Content
     fallbackContentDir: undefined,   // Fallback Modding Tools Content folder
     fallbackSteamAppsDir: undefined, // Fallback steamapps folder
     includeDotFiles: undefined,      // Whether to ignore files & folders starting with .
@@ -118,12 +117,11 @@ let values = {
     coreSrc: undefined,  // Blob of files to copy without changes
     modSrc: undefined,   // Blob of files to copy and replace
 
-    defaultBundleDir: undefined,    // Default folder in which the built bundle is gonna be stored
-    bundleExtension: undefined,     // Extension of built bundle file
+    defaultBundleDir: 'bundleV2',     // Default folder in which the built bundle is gonna be stored
+    bundleExtension: '.mod_bundle', // Extension of built bundle file
     modFileExtension: '.mod',       // Extension of .mod file
     streamFileExtension: '.stream', // Extension of .stream file
 
-    useNewFormat: undefined,      // Determines whether bundle is renamed and whether .mod file is copied
     ignoreBuildErrors: undefined, // Determines whether stingray.exe exit code should be ignored
     useFallback: undefined,       // Determines whether config paths should be used instead of looking them up
     copySource: undefined,        // Should source be copied when building mods
@@ -191,23 +189,20 @@ async function parseData() {
     values.modsDir = modsDir;
     values.tempDir = tempDir;
 
-    // Game number and app ids
-    values.gameNumber = _getGameNumber(data.game);
-    values.gameId = _getGameSpecificKey('game_id');
-    values.toolsId = _getGameSpecificKey('tools_id');
+    _checkGame();
 
-    values.defaultBundleDir = 'bundleV' + values.gameNumber;
-    values.bundleExtension = _getGameSpecificKey('bundle_extension');
+    // App ids
+    values.gameId = data.game_id;
+    values.toolsId = data.tools_id;
 
     let includeDotFiles = cl.get('dot', 'include-dot-files');
     values.includeDotFiles = includeDotFiles === undefined ? data.include_dot_files : includeDotFiles;
 
     // Other config params
-    values.fallbackToolsDir = path.absolutify(_getGameSpecificKey('fallback_tools_dir'));
-    values.fallbackSteamAppsDir = path.absolutify(_getGameSpecificKey('fallback_steamapps_dir'));
-    values.contentId = _getGameSpecificKey('content_id');
-    let fallbackContentDir = _getGameSpecificKey('fallback_content_dir');
-    values.fallbackContentDir = fallbackContentDir ? path.absolutify(fallbackContentDir) : '';
+    values.fallbackToolsDir = path.absolutify(data.fallback_tools_dir);
+    values.fallbackSteamAppsDir = path.absolutify(data.fallback_steamapps_dir);
+    values.contentId = data.content_id;
+    values.fallbackContentDir = path.absolutify(data.fallback_content_dir);
     values.ignoredDirs = data.ignored_dirs;
     values.ignoredDirsPerMod = data.ignored_dirs_per_mod;
     values.sourceDirs = _getSourceDirs(data.source_dirs);
@@ -220,7 +215,6 @@ async function parseData() {
     values.coreSrc = coreSrc;
     values.modSrc = modSrc;
 
-    values.useNewFormat = _getGameSpecificKey('use_new_format');
     values.ignoreBuildErrors = data.ignore_build_errors;
 
     let useFallback = cl.get('use-fallback');
@@ -323,6 +317,8 @@ function _validateData(shouldReset) {
         throw new Error(`Invalid config data in ${values.filename}`);
     }
 
+    _takeOldGameKeys();
+
     // Merge with default values, overwrite if --reset flag was set
     for (let key of Object.keys(defaultData)) {
 
@@ -391,9 +387,20 @@ async function _readData(filepath, shouldReset) {
     }
 }
 
-// Returns value of key based on game number
-function _getGameSpecificKey(key){
-    return data[key + values.gameNumber];
+// Gives the keys without a game's number the Vermintide 2 values of a .vmbrc from vmb 1, unless they are set already,
+// and removes the keys with the number
+function _takeOldGameKeys() {
+
+    for (let key of oldGameKeys) {
+        let oldKey = key + '2';
+
+        if (key in defaultData && data[key] === undefined && data[oldKey] !== undefined) {
+            data[key] = data[oldKey];
+        }
+
+        delete data[key + '1'];
+        delete data[oldKey];
+    }
 }
 
 // Gets absolute mods dir and temp dir from cl/config data
@@ -453,21 +460,20 @@ function _getSourceDirs(sourceDirs) {
     });
 }
 
-// Gets game number from cl/config data and validates it
-function _getGameNumber(gameNumber) {
-    let newGameNumber = cl.get('g', 'game');
+// vmb 2 only makes mods for Vermintide 2. A .vmbrc from vmb 1 or the -g param can still ask for a game.
+function _checkGame() {
+    let game = cl.get('g', 'game');
 
-    if (newGameNumber !== undefined) {
-        gameNumber = Number(newGameNumber);
+    if (game === undefined) {
+        game = data.game;
     }
 
-    if (gameNumber !== 1 && gameNumber !== 2) {
-        throw new Error(`Vermintide ${gameNumber} hasn't been released yet. Check your ${values.filename}.`);
+    if (game !== undefined && Number(game) !== 2) {
+        throw new Error(
+            `vmb ${version} only makes mods for Vermintide 2, and "game" is ${game}. ` +
+            `Use vmb 1.8 for Vermintide 1, or remove "game" from ${values.filename}.`
+        );
     }
-
-    console.log(`Game: Vermintide ${gameNumber}`);
-
-    return gameNumber;
 }
 
 // Gets absolute template path from cl/config data
