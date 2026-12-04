@@ -43,10 +43,10 @@ module.exports = async function taskHelp(taskName) {
             `Commands:\n` +
             '  vmb config  [--<key1>=<value1> --<key2>=<value2>...]\n\n' +
 
-            '  vmb create  <mod_name> [-d <description>] [-t <title>] [-l <language>] [-v {private|public|friends}]\n' +
+            '  vmb create  <mod_name> [-d <description>] [-t <title>] [-l <language>] [-v {private|public|friends|keep_as_is}]\n' +
             '                         [-c <content_folder>] [--tags "<tag1>; <tag2>;..."] [--template <template_folder>]\n\n' +
 
-            '  vmb publish <mod_name> [-d <description>] [-t <title>] [-l <language>] [-v {private|public|friends}]\n' +
+            '  vmb publish <mod_name> [-d <description>] [-t <title>] [-l <language>] [-v {private|public|friends|keep_as_is}]\n' +
             '                         [-c <content_folder>] [--tags "<tag1>; <tag2>;..."]\n' +
             '                         [--ignore-errors] [--verbose] [--clean] [--source]\n\n' +
 

@@ -7,10 +7,28 @@ const str = require('../lib/str');
 const config = require('../modules/config');
 const cfg = require('../modules/cfg');
 
+// The visibility values for a mod's .cfg. The uploader sets the first three. It ignores any other value and leaves the
+// item's visibility as it is on the Workshop, so keep_as_is is how to keep one it can't set, like Unlisted.
+const VISIBILITIES = ['public', 'friends', 'private', 'keep_as_is'];
+
+// Throws if visibility isn't one of VISIBILITIES
+function checkVisibility(visibility, source) {
+
+    if (!VISIBILITIES.includes(visibility)) {
+        throw new Error(`Visibility "${visibility}" in ${source} must be one of: ${VISIBILITIES.join(', ')}`);
+    }
+}
+
 // Uploads mod to the workshop
 async function uploadMod(toolsDir, modName, changenote, skip) {
 
     let cfgPath = cfg.getPath(modName);
+
+    // Checked only if the .cfg has one
+    let visibility = cfg.getValue(await cfg.readFile(cfgPath), 'visibility', 'string');
+    if (visibility !== null) {
+        checkVisibility(visibility, `"${cfgPath}"`);
+    }
 
     // Path to .cfg
     let uploaderParams = [
@@ -107,6 +125,7 @@ function formUrl(modId) {
     return 'http://steamcommunity.com/sharedfiles/filedetails/?id=' + modId;
 }
 
+exports.checkVisibility = checkVisibility;
 exports.uploadMod = uploadMod;
 exports.formSteamUrl = formSteamUrl;
 exports.formUrl = formUrl;

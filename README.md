@@ -33,6 +33,10 @@ You'll need to delete the `published_id` line from the mod's .cfg file when re-p
 	
 See **[wiki](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki)**.
 
+### Workshop visibility
+
+`visibility` in a mod's `itemV2.cfg` is `public`, `friends`, `private` or `keep_as_is`. The game's uploader sets the first three on every upload. With `keep_as_is` it leaves the visibility as it is on the Workshop, which is how to keep a mod Unlisted, since the uploader can't set that. Any other value is an error.
+
 ### Using the game's resources
 
 A mod can only use resources the compiler can find: its own folder and the SDK's `core` folder. To use the game's resources too, such as its units, it takes them from the Modding Tools Content, which vmb finds through Steam.

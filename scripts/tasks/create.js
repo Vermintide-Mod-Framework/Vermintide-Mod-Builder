@@ -27,6 +27,14 @@ module.exports = async function taskCreate() {
     else if (await pfs.accessibleDir(modDir)) {
         error = `Folder "${modDir}" already exists`;
     }
+    else {
+        try {
+            uploader.checkVisibility(params.visibility, '-v');
+        }
+        catch (visibilityError) {
+            error = visibilityError.message;
+        }
+    }
 
     if (error) {
         print.error(new Error(error));

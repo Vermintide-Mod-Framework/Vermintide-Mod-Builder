@@ -110,6 +110,8 @@ async function _getPublishParams() {
         throw new Error(`Folder "${modDir}" doesn't exist`);
     }
 
+    uploader.checkVisibility(params.visibility, '-v');
+
     // Read .cfg file if it exists, or create it based on params
     let cfgPath = cfg.getPath(modName);
     let cfgData = '';
