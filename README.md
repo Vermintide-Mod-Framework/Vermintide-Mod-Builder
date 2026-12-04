@@ -67,7 +67,9 @@ In the Content:
 
 `vmb remove level <mod_name> <level_name>` takes the level out of `config.json`, `levels.lua`, the mod's package and localization, and the Content. It keeps the level's folder, so delete that yourself if you don't need it.
 
-`vmb sync <mod_name>` writes `levels.lua` again and sets the Content up again for every level in `config.json`. Use it when the Content lost what `vmb add level` put there, as a reinstall, a file check or an update of the Content can do, or after moving the mod. It only adds what is missing in the Content, and doesn't change the mod's own files.
+`vmb sync <mod_name>` writes `levels.lua` again and sets the Content up again for every level in `config.json`. Use it when the Content lost what `vmb add level` put there, as a reinstall, a file check or an update of the Content can do, or after moving the mod. It only adds what is missing in the Content.
+
+Every level needs an occlusion culling tome. The level editor can't compute one for an empty level, and a package that lists a missing tome won't build, so a new level has none. Once the level has geometry, compute occlusion culling in the editor and run `vmb sync <mod_name>`: it lists `world.tome` in the mod's package and the Content's level package. Until then, it warns that the level has no tome.
 
 ### Building VMB executable
 

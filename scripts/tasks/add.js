@@ -66,6 +66,7 @@ async function addLevel(modDir, modName, levelName) {
     console.log(
         `\nCompile the project in ToolCenter, then open levels/${modName}/${levelName}/world in the level editor.\n` +
         `To play it from ToolCenter, run with -auto-host-level ${levelName} -disable-tutorial-at-start.\n` +
+        `Once it has geometry, compute occlusion culling in the level editor, then run vmb sync ${modName} to list its tome.\n` +
         `In the game, the level is on the map through the Custom Missions mod, which has to load before this one.`
     );
 }

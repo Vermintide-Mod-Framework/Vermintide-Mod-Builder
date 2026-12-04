@@ -288,8 +288,32 @@ function addLevel(contentDir, modDir, modName, levelName) {
     _addToMod(modDir, modName, levelName, done);
     _linkLevels(contentDir, modDir, modName, done);
     _registerLevel(contentDir, modName, levelName, done);
+    _addTome(contentDir, modDir, modName, levelName, done, []);
 
     return done;
+}
+
+// Lists the level's occlusion culling tome in the mod's package and the Content's level package, once the level
+// editor has computed it. A package that lists a tome that doesn't exist won't build, and Umbra can't compute one for
+// an empty level, so a level without one gets a warning instead.
+function _addTome(contentDir, modDir, modName, levelName, done, warnings) {
+    let levelResource = _levelResource(modName, levelName);
+
+    if (!fs.existsSync(path.combine(modDir, levelResource + '.tome'))) {
+        warnings.push(`${levelName} has no world.tome yet. Compute occlusion culling in the level editor, then run vmb sync ${modName}.`);
+        return;
+    }
+
+    let packageFiles = [
+        path.combine(modDir, `resource_packages/${modName}/${modName}.package`),
+        path.combine(contentDir, `resource_packages/levels/${modName}/${levelName}.package`)
+    ];
+
+    for (let packageFile of packageFiles) {
+        if (fs.existsSync(packageFile) && _addToList(packageFile, 'tome', levelResource)) {
+            done.push(`Listed the level's tome in "${packageFile}"`);
+        }
+    }
 }
 
 // Makes the level's Lua files in its folder, those that are missing: level.lua, its definition for mod.levels:add,
@@ -445,9 +469,9 @@ function _titleOf(levelName) {
     return levelName.split('_').filter(word => word).map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
 }
 
-// Writes levels.lua again and sets the Content up again for every level in the mod's config.json. Only adds what is
-// missing in the Content, and changes none of the mod's own files. Returns the levels' names and what was done, line
-// by line.
+// Writes levels.lua again and sets the Content up again for every level in the mod's config.json, and lists each
+// level's tome once it has one. Only adds what is missing. Returns the levels' names, what was done, and the levels
+// that have no tome yet, line by line.
 function syncLevels(contentDir, modDir, modName) {
     let done = [];
     let levelNames = Object.keys(readConfig(modDir).levels);
@@ -461,11 +485,14 @@ function syncLevels(contentDir, modDir, modName) {
         _linkLevels(contentDir, modDir, modName, done);
     }
 
+    let warnings = [];
+
     for (let levelName of levelNames) {
         _registerLevel(contentDir, modName, levelName, done);
+        _addTome(contentDir, modDir, modName, levelName, done, warnings);
     }
 
-    return { levelNames, done };
+    return { levelNames, done, warnings };
 }
 
 // Takes a level out of the mod and the Content, undoing addLevel except for the level's folder, which stays.
@@ -498,7 +525,13 @@ function _removeFromMod(modDir, modName, levelName, done) {
 
     let packageFile = path.combine(modDir, `resource_packages/${modName}/${modName}.package`);
     if (fs.existsSync(packageFile)) {
-        let removed = _removeFromList(packageFile, levelResource);
+        let removed = false;
+
+        // The level is under level and, once it has a tome, under tome
+        while (_removeFromList(packageFile, levelResource)) {
+            removed = true;
+        }
+
         removed = _removeFromList(packageFile, `${path.dirname(levelResource)}/*`) || removed;
 
         if (removed) {
@@ -757,17 +790,16 @@ function _linkTarget(link) {
     return fs.readlinkSync(link);
 }
 
-// Adds an entry to one of a .package file's lists, such as package = [ ... ], unless the file has it. A list the file
+// Adds an entry to one of a .package file's lists, such as package = [ ... ], unless the list has it. A list the file
 // doesn't have is added at its end. Returns whether the entry was added.
 function _addToList(packageFile, listName, entry) {
     let text = fs.readFileSync(packageFile, 'utf8');
-
-    if (text.includes(`"${entry}"`)) {
-        return false;
-    }
-
     let newline = _newlineOf(text);
     let match = new RegExp(`(^|\\n)${listName}\\s*=\\s*\\[[^\\]]*`).exec(text);
+
+    if (match && match[0].includes(`"${entry}"`)) {
+        return false;
+    }
 
     if (!match) {
         let before = text.replace(/\s*$/, '');
@@ -783,7 +815,7 @@ function _addToList(packageFile, listName, entry) {
     return true;
 }
 
-// Removes an entry from a .package file's lists. Returns whether it was there.
+// Removes an entry's first line from a .package file. Returns whether it was there.
 function _removeFromList(packageFile, entry) {
     let text = fs.readFileSync(packageFile, 'utf8');
     let escaped = entry.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -32,7 +32,7 @@ module.exports = async function taskSync() {
 
     try {
         let contentDir = await modTools.getContentDir();
-        let { levelNames, done } = levelAdder.syncLevels(contentDir, modDir, modName);
+        let { levelNames, done, warnings } = levelAdder.syncLevels(contentDir, modDir, modName);
 
         if (levelNames.length === 0) {
             console.log(`${modName} has no levels in its config.json. vmb add level adds them there.`);
@@ -44,6 +44,10 @@ module.exports = async function taskSync() {
 
             console.log(`${modName}: ${levelNames.join(', ')} ` +
                 (done.length > 0 ? 'set up in the Content' : 'already set up in the Content'));
+
+            for (let warning of warnings) {
+                print.warn(warning);
+            }
         }
     }
     catch (error) {

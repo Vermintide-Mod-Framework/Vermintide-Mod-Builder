@@ -106,7 +106,14 @@ again after the mod's folder moved. It makes, where they're missing:
 - that file and the level's three Lua files under `lua` in `mod_tools.package`, since the game loads them at boot,
   before any level's package.
 
-What is already in the Content is left as it is, and sync changes none of the mod's own files.
+What is already in the Content is left as it is.
+
+Every level needs its own occlusion culling tome, `world.tome`, which the level editor computes (the user, 2026-12-04).
+A package that lists a tome that doesn't exist won't build ("Resource not found"), and Umbra can't compute one for an
+empty level ("scene has nothing to compute"), so `vmb add level` can't give a new level one. Once a level has a
+`world.tome`, sync lists it under `tome` in the mod's package and the Content's level package, as the game's level
+packages do. That is the only change sync makes to the mod's own files besides `levels.lua`. For a level without one,
+it warns.
 
 ## Not decided
 
@@ -124,5 +131,8 @@ What is already in the Content is left as it is, and sync changes none of the mo
 - [x] `vmb remove level`, tested on copies of Example Mission and of the Content's `mod_tools` files: removing
   `example_level1` took out exactly what `vmb add level` had put in and kept its folder; removing it again was an
   error; adding it back gave the same files as before.
+- [x] Tomes listed by `vmb sync` once they exist, with a warning for a level without one. Tested on copies of Example
+  Mission and the Content: a warning without `world.tome`; with one, `tome` in both packages; nothing on a second
+  sync; `vmb remove level` took it out of the mod's package with the level.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.
