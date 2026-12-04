@@ -65,6 +65,9 @@ let defaultData = {
     // the folders that resource paths start from, like the Content's "content" folder
     source_dirs: [],
 
+    // What vmb watch does when a mod changes, in order: resolve, sync, build, refresh
+    watch_actions: ['build'],
+
     ignore_build_errors: false
 };
 
@@ -90,6 +93,7 @@ let values = {
     ignoredDirs: undefined,          // Folders that are ignored when scanning for mods
     ignoredDirsPerMod: undefined,    // Folders that are ignored when watching a mod or copying its sourse code
     sourceDirs: undefined,           // Folders mods can take resources from besides the Modding Tools Content
+    watchActions: undefined,         // What vmb watch does when a mod changes
 
     templateDir: undefined,  // Folder with template for creating new mods
     itemPreview: undefined,  // Name of item preview image file
@@ -190,6 +194,7 @@ async function parseData() {
     values.ignoredDirs = data.ignored_dirs;
     values.ignoredDirsPerMod = data.ignored_dirs_per_mod;
     values.sourceDirs = _getSourceDirs(data.source_dirs);
+    values.watchActions = data.watch_actions;
 
     values.templateDir = await _getTemplateDir(data.template_dir);
     values.itemPreview = data.template_preview_image;

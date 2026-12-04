@@ -127,6 +127,18 @@ junction to a folder on another drive saw nothing for a file written through eit
 rename, but it did see the junction being removed and made again. So refresh does that for `levels/<mod_name>` and
 `wwise/<mod_name>`, where the mod has them. It doesn't need `config.json`. A junction that points elsewhere is an error.
 
+## vmb watch
+
+Saving a level in the editor writes through the junction, so playing it from ToolCenter didn't compile the save either.
+So `vmb watch` runs a list of actions on a changed mod (the user's design, 2026-12-04): `watch_actions` in `.vmbrc`, or
+`--actions a,b` for one run, from `resolve`, `sync`, `build` and `refresh`, in the order given. The default is
+`["build"]`, what watch did before. An unknown action is an error.
+
+- `refresh` only makes the links the Content already has to the mod.
+- `resolve` writes `sources.txt` only when the list changed, and `sync` only writes what's missing, so neither makes
+  watch see a change of its own and run again.
+- Changes to several files at once queue the mod once.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.
@@ -152,5 +164,8 @@ rename, but it did see the junction being removed and made again. So refresh doe
 - [x] `vmb refresh`, tested with ToolCenter's running compile server on Example Mission: after refresh, the next compile
   compiled a new Lua file in the level's folder (with the 9 packages that list the folder), and after another refresh, the
   same file edited.
+- [x] `vmb watch` with `watch_actions`. Tested on Example Mission with `--actions resolve,sync,build,refresh`: a new file
+  in the level's folder, then its removal, each ran the actions once (a write during a run queued one more), with no run
+  set off by the actions themselves; an unknown action is an error.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.

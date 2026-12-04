@@ -9,6 +9,11 @@ const config = require('../modules/config');
 
 const modTools = require('../tools/mod_tools');
 const builder = require('../tools/builder');
+const levelAdder = require('../tools/level_adder');
+const sources = require('../tools/sources');
+
+// What vmb watch can do when a mod changes. watch_actions in the config, or --actions, says which, in order.
+const ACTIONS = ['resolve', 'sync', 'build', 'refresh'];
 
 module.exports = async function taskWatch() {
 
@@ -21,6 +26,15 @@ module.exports = async function taskWatch() {
         return { exitCode, finished: true };
     }
 
+    let actions;
+    try {
+        actions = _getActions();
+    }
+    catch (error) {
+        print.error(error);
+        return { exitCode: 1, finished: true };
+    }
+
     // Get path to sdk
     let toolsDir;
     try {
@@ -31,10 +45,24 @@ module.exports = async function taskWatch() {
         return { exitCode: 1, finished: true };
     };
 
-    console.log();
+    // The Modding Tools Content, which sync and refresh change
+    let contentDir = null;
+    if (actions.includes('sync') || actions.includes('refresh')) {
+        try {
+            contentDir = await modTools.getContentDir();
+        }
+        catch (error) {
+            print.error(error);
+            return { exitCode: 1, finished: true };
+        }
+    }
 
-    let isBuilding = false;
-    let buildQueue = [];
+    console.log();
+    console.log(`On changes: ${actions.join(', ')}`);
+
+    let isRunning = false;
+    let queue = [];
+    let mods = {};
 
     for (let { modName, modDir, error } of await modTools.validateModNames(modNames, makeWorkshopCopy && !modId)) {
 
@@ -56,6 +84,7 @@ module.exports = async function taskWatch() {
         }
 
         let { bundleDirs } = await builder.getRelevantCfgParams(modName, bundleDir);
+        mods[modName] = { modDir, bundleDirs };
 
         // These files will be watched
         let src = [modDir];
@@ -93,10 +122,13 @@ module.exports = async function taskWatch() {
 
         let watcher = watch(src, options, async (callback) => {
 
-            buildQueue.push(modName);
+            // Several files changed at once run the actions once
+            if (!queue.includes(modName)) {
+                queue.push(modName);
+            }
 
-            if(!isBuilding) {
-                await buildQueuedMods();
+            if(!isRunning) {
+                await runQueuedMods();
             }
 
             callback();
@@ -108,33 +140,84 @@ module.exports = async function taskWatch() {
         });
     };
 
-    async function buildQueuedMods() {
-        isBuilding = true;
+    async function runQueuedMods() {
+        isRunning = true;
 
-        while(buildQueue.length > 0) {
-            await buildMod(buildQueue.shift());
+        while(queue.length > 0) {
+            let modName = queue.shift();
+
+            for (let action of actions) {
+                try {
+                    await runAction(action, modName);
+                }
+                catch (error) {
+                    print.error(error);
+                    exitCode = 1;
+                }
+            }
         }
 
-        isBuilding = false;
+        isRunning = false;
     }
 
-    async function buildMod(modName) {
-        try {
-            await builder.buildMod(toolsDir, modName, {
-                shouldRemoveTemp,
-                makeWorkshopCopy,
-                verbose,
-                ignoreBuildErrors,
-                modId,
-                copySource,
-                useModCore
-            });
+    async function runAction(action, modName) {
+        let { modDir, bundleDirs } = mods[modName];
+
+        switch (action) {
+
+            case 'resolve': {
+                let { listFile, count, changed } = await sources.resolve(modDir, bundleDirs);
+
+                if (changed) {
+                    console.log(`${modName}: ${count} files from the game's sources, listed in "${listFile}"`);
+                }
+                break;
+            }
+
+            // Mods without levels in config.json have nothing to sync
+            case 'sync': {
+                let { done, warnings } = levelAdder.syncLevels(contentDir, modDir, modName);
+                done.forEach(line => console.log(line));
+                warnings.forEach(warning => print.warn(warning));
+                break;
+            }
+
+            case 'build':
+                await builder.buildMod(toolsDir, modName, {
+                    shouldRemoveTemp,
+                    makeWorkshopCopy,
+                    verbose,
+                    ignoreBuildErrors,
+                    modId,
+                    copySource,
+                    useModCore
+                });
+                break;
+
+            // Only the links the Content already has to the mod
+            case 'refresh':
+                levelAdder.refreshLinks(contentDir, modDir, modName, true).forEach(line => console.log(line));
+                break;
         }
-        catch (error) {
-            print.error(error);
-            exitCode = 1;
-        };
     }
 
     return { exitCode, finished: false };
 };
+
+// The actions from --actions, a comma-separated list, or watch_actions in the config
+function _getActions() {
+    let fromCommandLine = cl.get('actions');
+    let actions = fromCommandLine ? String(fromCommandLine).split(',').map(action => action.trim()) : config.get('watchActions');
+
+    if (!Array.isArray(actions) || actions.length === 0) {
+        throw new Error(`watch_actions must be a list of: ${ACTIONS.join(', ')}`);
+    }
+
+    for (let action of actions) {
+        if (!ACTIONS.includes(action)) {
+            throw new Error(`Unknown watch action "${action}". The actions are: ${ACTIONS.join(', ')}`);
+        }
+    }
+
+    return actions;
+}

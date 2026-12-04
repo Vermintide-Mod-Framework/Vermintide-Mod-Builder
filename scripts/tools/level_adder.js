@@ -691,15 +691,15 @@ function _linkLevels(contentDir, modDir, modName, done) {
 // Makes the Content's compiler pick up changes in the mod's linked folders. The compiler only recompiles what its
 // directory watcher reports, and the watcher doesn't see changes inside a junction, but it does see a junction being
 // made. So each junction to the mod is made again, and the compiler checks the folder on its next compile.
-// Returns what was done, line by line.
-function refreshLinks(contentDir, modDir, modName) {
+// With onlyLinked, folders the Content doesn't link to yet are left alone. Returns what was done, line by line.
+function refreshLinks(contentDir, modDir, modName, onlyLinked) {
     let done = [];
 
-    for (let folder of [`levels/${modName}`, `wwise/${modName}`]) {
+    for (let folder of _linkableFolders(modName)) {
         let modFolder = path.combine(modDir, folder);
         let link = path.combine(contentDir, folder);
 
-        if (!fs.existsSync(modFolder)) {
+        if (!fs.existsSync(modFolder) || (onlyLinked && _linkTarget(link) === null)) {
             continue;
         }
 
@@ -716,6 +716,11 @@ function refreshLinks(contentDir, modDir, modName) {
     }
 
     return done;
+}
+
+// The mod's folders that the Content can link to
+function _linkableFolders(modName) {
+    return [`levels/${modName}`, `wwise/${modName}`];
 }
 
 // Links the Content's folder to the mod's folder of the same name, unless it is linked there already

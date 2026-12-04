@@ -56,8 +56,9 @@ function hasList(modDir) {
     return fs.existsSync(path.combine(modDir, LIST_FILE));
 }
 
-// Finds the files the mod in modDir uses from the source folders and writes them to its list.
-// Returns the list's path and how many files it has.
+// Finds the files the mod in modDir uses from the source folders and writes them to its list, if the list changed:
+// vmb watch would see an unchanged list written as a change of the mod.
+// Returns the list's path, how many files it has, and whether it changed.
 // skippedDirs are the absolute paths of the mod's folders that are not compiled, such as its bundle folders.
 async function resolve(modDir, skippedDirs) {
     let roots = await _getRoots();
@@ -67,9 +68,14 @@ async function resolve(modDir, skippedDirs) {
 
     let lines = topLevelFiles.concat(Array.from(used.keys()).sort());
     let listFile = path.combine(modDir, LIST_FILE);
-    fs.writeFileSync(listFile, lines.join('\n') + '\n');
+    let text = lines.join('\n') + '\n';
+    let changed = !fs.existsSync(listFile) || fs.readFileSync(listFile, 'utf8') !== text;
 
-    return { listFile, count: lines.length };
+    if (changed) {
+        fs.writeFileSync(listFile, text);
+    }
+
+    return { listFile, count: lines.length, changed };
 }
 
 // Copies the mod in modDir and the files in its list into stagingDir, and removes staged files it no longer uses
