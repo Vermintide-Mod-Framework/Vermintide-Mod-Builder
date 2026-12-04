@@ -12,8 +12,9 @@ const builder = require('../tools/builder');
 const levelAdder = require('../tools/level_adder');
 const sources = require('../tools/sources');
 
-// What vmb watch can do when a mod changes. watch_actions in the config, or --actions, says which, in order.
-const ACTIONS = ['resolve', 'sync', 'build', 'refresh'];
+// What vmb watch can do when a mod changes, in the order they run. watch_actions in the config, or --actions, says
+// which. sync comes first, as it writes the mod's levels.lua and package, which resolve and build read.
+const ACTIONS = ['sync', 'resolve', 'build', 'refresh'];
 
 module.exports = async function taskWatch() {
 
@@ -165,7 +166,12 @@ module.exports = async function taskWatch() {
 
         switch (action) {
 
+            // Only mods that take files from the game's sources have a list; the others build from their own folder
             case 'resolve': {
+                if (!sources.hasList(modDir)) {
+                    break;
+                }
+
                 let { listFile, count, changed } = await sources.resolve(modDir, bundleDirs);
 
                 if (changed) {
@@ -204,7 +210,7 @@ module.exports = async function taskWatch() {
     return { exitCode, finished: false };
 };
 
-// The actions from --actions, a comma-separated list, or watch_actions in the config
+// The actions from --actions, a comma-separated list, or watch_actions in the config, in the order they run
 function _getActions() {
     let fromCommandLine = cl.get('actions');
     let actions = fromCommandLine ? String(fromCommandLine).split(',').map(action => action.trim()) : config.get('watchActions');
@@ -219,5 +225,5 @@ function _getActions() {
         }
     }
 
-    return actions;
+    return ACTIONS.filter(action => actions.includes(action));
 }

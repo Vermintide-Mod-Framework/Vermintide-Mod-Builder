@@ -65,8 +65,8 @@ let defaultData = {
     // the folders that resource paths start from, like the Content's "content" folder
     source_dirs: [],
 
-    // What vmb watch does when a mod changes, in order: resolve, sync, build, refresh
-    watch_actions: ['build'],
+    // What vmb watch does when a mod changes: sync, resolve, build, refresh. They always run in that order.
+    watch_actions: ['sync', 'resolve', 'build', 'refresh'],
 
     ignore_build_errors: false
 };

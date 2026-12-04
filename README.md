@@ -73,14 +73,14 @@ ToolCenter's compiler only recompiles files its folder watcher reports as change
 
 ### Watching mods
 
-`vmb watch` runs actions on a mod whenever its files change. `watch_actions` in `.vmbrc` lists them, in the order they run, and `--actions` overrides it for one run, as a comma-separated list. The default is `["build"]`. The actions are:
+`vmb watch` runs actions on a mod whenever its files change. By default it runs all of them, always in this order:
 
-- `resolve`: `vmb resolve-sources`
-- `sync`: `vmb sync`
+- `sync`: `vmb sync`, for a mod with levels in its `config.json`
+- `resolve`: `vmb resolve-sources`, for a mod that has a `sources.txt`
 - `build`: `vmb build`
 - `refresh`: `vmb refresh`, for the links the Content already has to the mod. With it, a level saved in the editor is compiled when you play it from ToolCenter.
 
-For example, `vmb watch example_level --actions resolve,sync,build,refresh`.
+`watch_actions` in `.vmbrc` picks which of them run, and `--actions` does for one run, as a comma-separated list, such as `vmb watch my_mod --actions build`. The order they're listed in doesn't matter.
 
 Every level needs an occlusion culling tome. The level editor can't compute one for an empty level, and a package that lists a missing tome won't build, so a new level has none. Once the level has geometry, compute occlusion culling in the editor and run `vmb sync <mod_name>`: it lists `world.tome` in the mod's package and the Content's level package. Until then, it warns that the level has no tome.
 
