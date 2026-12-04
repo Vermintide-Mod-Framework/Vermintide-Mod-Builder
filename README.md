@@ -69,6 +69,8 @@ In the Content:
 
 `vmb sync <mod_name>` writes `levels.lua` again and sets the Content up again for every level in `config.json`. Use it when the Content lost what `vmb add level` put there, as a reinstall, a file check or an update of the Content can do, or after moving the mod. It only adds what is missing in the Content.
 
+ToolCenter's compiler only recompiles files its folder watcher reports as changed, and the watcher doesn't see changes inside the Content's links to a mod. So changes made in the mod's folder, outside the editor, aren't compiled. `vmb refresh <mod_name>` makes the mod's links in the Content again, which the watcher does see: compile in ToolCenter after it, and the changed files are compiled.
+
 Every level needs an occlusion culling tome. The level editor can't compute one for an empty level, and a package that lists a missing tome won't build, so a new level has none. Once the level has geometry, compute occlusion culling in the editor and run `vmb sync <mod_name>`: it lists `world.tome` in the mod's package and the Content's level package. Until then, it warns that the level has no tome.
 
 ### Building VMB executable

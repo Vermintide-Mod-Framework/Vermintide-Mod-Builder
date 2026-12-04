@@ -38,7 +38,10 @@ let tasks = {
     remove: require('./tasks/remove'),
 
     // Sets the Modding Tools Content up again for the levels a mod has
-    sync: require('./tasks/sync')
+    sync: require('./tasks/sync'),
+
+    // Makes the Modding Tools Content's compiler pick up changes in a mod's linked folders
+    refresh: require('./tasks/refresh')
 };
 
 module.exports = tasks;

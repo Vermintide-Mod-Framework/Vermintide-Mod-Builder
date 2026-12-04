@@ -70,6 +70,8 @@ module.exports = async function taskHelp(taskName) {
 
             '  vmb sync    <mod_name>\n\n' +
 
+            '  vmb refresh <mod_name>\n\n' +
+
             'For more information on specific commands:\n' +
             '  vmb help <command>\n' +
             '  vmb      <command> --help \n\n' +

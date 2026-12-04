@@ -688,6 +688,36 @@ function _linkLevels(contentDir, modDir, modName, done) {
     }
 }
 
+// Makes the Content's compiler pick up changes in the mod's linked folders. The compiler only recompiles what its
+// directory watcher reports, and the watcher doesn't see changes inside a junction, but it does see a junction being
+// made. So each junction to the mod is made again, and the compiler checks the folder on its next compile.
+// Returns what was done, line by line.
+function refreshLinks(contentDir, modDir, modName) {
+    let done = [];
+
+    for (let folder of [`levels/${modName}`, `wwise/${modName}`]) {
+        let modFolder = path.combine(modDir, folder);
+        let link = path.combine(contentDir, folder);
+
+        if (!fs.existsSync(modFolder)) {
+            continue;
+        }
+
+        if (_linkTarget(link) !== null) {
+            if (path.fix(_linkTarget(link)).toLowerCase() !== modFolder.toLowerCase()) {
+                throw new Error(`"${link}" already exists and doesn't link to "${modFolder}"`);
+            }
+
+            fs.rmdirSync(link);
+        }
+
+        fs.symlinkSync(modFolder, link, 'junction');
+        done.push(`Linked "${link}" to "${modFolder}" again`);
+    }
+
+    return done;
+}
+
 // Links the Content's folder to the mod's folder of the same name, unless it is linked there already
 function _linkFolder(contentDir, modDir, folder, done) {
     let modFolder = path.combine(modDir, folder);
@@ -872,4 +902,4 @@ function _makeDir(dir) {
     fs.mkdirSync(dir);
 }
 
-module.exports = { addLevel, removeLevel, syncLevels, readConfig };
+module.exports = { addLevel, removeLevel, syncLevels, refreshLinks, readConfig };

@@ -118,6 +118,15 @@ empty level ("scene has nothing to compute"), so `vmb add level` can't give a ne
 packages do. That is the only change sync makes to the mod's own files besides `levels.lua`. For a level without one,
 it warns.
 
+## vmb refresh
+
+`vmb refresh <mod_name>` makes ToolCenter's compiler pick up changes in the mod's linked folders (the user asked,
+2026-12-04). The compile server only recompiles what its directory watcher reports: the first compile after it starts
+checks everything, and later ones skipped all packages after the mod's files changed. A test watcher on a folder with a
+junction to a folder on another drive saw nothing for a file written through either path, its time changed or its
+rename, but it did see the junction being removed and made again. So refresh does that for `levels/<mod_name>` and
+`wwise/<mod_name>`, where the mod has them. It doesn't need `config.json`. A junction that points elsewhere is an error.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.
@@ -140,5 +149,8 @@ it warns.
 - [x] The `wwise/<mod_name>` junction. Tested on copies of Example Mission and the Content: no junction without the
   mod's folder; with it, linked, and the Content's folder shows the mod's files; nothing on a second sync; a real folder
   in its place is an error.
+- [x] `vmb refresh`, tested with ToolCenter's running compile server on Example Mission: after refresh, the next compile
+  compiled a new Lua file in the level's folder (with the 9 packages that list the folder), and after another refresh, the
+  same file edited.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.
