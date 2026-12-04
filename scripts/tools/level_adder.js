@@ -475,7 +475,7 @@ function _writeLevelsScript(modDir, modName, levelNames, done) {
         `local mod = get_mod("${modName}")`,
         '',
         'if not mod.levels then',
-        `\tmod:error("${_readableName(modDir, modName)} needs the Custom Missions mod, loaded before it.")`,
+        `\tmod:error("\`${_readableName(modDir, modName)}\` mod must be lower than Custom Missions in your launcher's load order.")`,
         '\treturn {}',
         'end',
         '',
