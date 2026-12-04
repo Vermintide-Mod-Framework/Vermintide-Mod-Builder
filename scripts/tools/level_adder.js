@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('../lib/path');
 
 // Adds a level to a mod and sets the Modding Tools Content's level editor up to work on it (vmb add level), or sets
-// the Content up again for the levels a mod has (vmb sync).
+// the Content up again for the levels a mod has (vmb sync). A mod's levels are listed in its vmb.json.
 //
 // The level's files stay in the mod, in levels/<mod_name>/<level_name>, and the Content gets a junction,
 // levels/<mod_name>, to the mod's levels/<mod_name> folder, so the editor opens and saves the mod's own files.
@@ -16,6 +16,12 @@ const path = require('../lib/path');
 
 const MOD_TOOLS_PACKAGE = 'resource_packages/dlcs/mod_tools.package';
 const MOD_TOOLS_LEVEL_SETTINGS = 'scripts/settings/dlcs/mod_tools/level_settings_mod_tools.lua';
+
+// The mod's list of its levels
+const CONFIG_FILE = 'vmb.json';
+
+// The Lua files of a level besides level.lua, which editor test runs load too, so they are plain tables
+const LEVEL_DATA_FILES = ['level_settings', 'missions', 'terror_events'];
 
 // A new level: the editor's empty level, with the game's skydome and an environment of the game.
 // The environment has to be one of the game's: an end zone blends the level's environment to its
@@ -222,8 +228,14 @@ function _levelSettingsText(levelKey, levelResource, packageResource) {
         `\tlocations = {},`,
         `\tlevel_image = "level_image_any",`,
         `\tloading_ui_package_name = "loading_screen_1",`,
-        `\tno_terror_events = true,`,
+        `\t-- Its terror events are scripts/settings/terror_events/terror_events_${levelKey}.lua`,
+        `\tno_terror_events = false,`,
         `}`,
+        '',
+        `-- The level's own settings, from its level_settings.lua in the mod`,
+        `for key, value in pairs(require("${path.dirname(levelResource)}/level_settings")) do`,
+        `\tLevelSettings.${levelKey}[key] = value`,
+        `end`,
         ''
     ];
 }
@@ -246,16 +258,80 @@ function addLevel(contentDir, modDir, modName, levelName) {
         done.push(`Made "${levelFile}"`);
     }
 
+    _makeLevelFiles(modDir, modName, levelName, done);
+
+    let config = readConfig(modDir);
+    if (!config.levels[levelName]) {
+        config.levels[levelName] = {};
+        _writeConfig(modDir, config);
+        done.push(`Listed the level in "${path.combine(modDir, CONFIG_FILE)}"`);
+    }
+
+    _writeLevelsScript(modDir, modName, Object.keys(config.levels), done);
+    _addToMod(modDir, modName, levelName, done);
     _linkLevels(contentDir, modDir, modName, done);
     _registerLevel(contentDir, modName, levelName, done);
-    _addToMod(modDir, modName, levelName, done);
 
     return done;
 }
 
-// Sets the level up in the mod, so the game has it: the level in the mod's package, the mod.levels:add call that adds
-// it to the game through the Custom Missions mod, and the texts of its name and description. Each is added only if
-// the mod doesn't have it, and a file the mod doesn't have is left out with a note.
+// Makes the level's Lua files in its folder, those that are missing: level.lua, its definition for mod.levels:add,
+// and the plain tables it reads, which editor test runs load too
+function _makeLevelFiles(modDir, modName, levelName, done) {
+    let levelDir = _levelDir(modName, levelName);
+    let title = _titleOf(levelName);
+    let files = {
+        level: [
+            `local mod = get_mod("${modName}")`,
+            '',
+            `-- ${title}: its definition for the Custom Missions mod's mod.levels:add, which the mod's levels.lua calls`,
+            `local terror_events = mod:dofile("${levelDir}/terror_events")`,
+            '',
+            'return {',
+            `\tdisplay_name = "level_${levelName}",`,
+            `\tdescription_text = "level_${levelName}_description",`,
+            `\tlevel_name = "${_levelResource(modName, levelName)}",`,
+            `\tlevel_settings = mod:dofile("${levelDir}/level_settings"),`,
+            `\tmissions = mod:dofile("${levelDir}/missions"),`,
+            '\tterror_events = terror_events.terror_events,',
+            '\tweighted_random_terror_events = terror_events.weighted_random_terror_events,',
+            '}'
+        ],
+        level_settings: [
+            `-- ${title}'s LevelSettings fields besides the ones Custom Missions fills in, such as locations. Editor test runs`,
+            `-- add them to the Content's LevelSettings.${levelName} too.`,
+            'return {',
+            '}'
+        ],
+        missions: [
+            `-- ${title}'s missions, by name, as the game's scripts/settings/missions.lua has its own`,
+            'return {',
+            '}'
+        ],
+        terror_events: [
+            `-- ${title}'s terror events, and its random chunks of them, as a game level's terror_events_<level>.lua has them`,
+            'return {',
+            '\tterror_events = {',
+            '\t},',
+            '\tweighted_random_terror_events = {',
+            '\t},',
+            '}'
+        ]
+    };
+
+    for (let name in files) {
+        let file = path.combine(modDir, `${levelDir}/${name}.lua`);
+
+        if (!fs.existsSync(file)) {
+            fs.writeFileSync(file, files[name].join('\n') + '\n');
+            done.push(`Made "${file}"`);
+        }
+    }
+}
+
+// Adds the level to the mod's own files, once: the level in the mod's package, the line in the mod's script that runs
+// levels.lua, and the texts of the level's name and description. Each is added only if the file doesn't have it, and
+// a file the mod doesn't have is left out with a note.
 function _addToMod(modDir, modName, levelName, done) {
     let levelResource = _levelResource(modName, levelName);
     let displayName = `level_${levelName}`;
@@ -275,39 +351,24 @@ function _addToMod(modDir, modName, levelName, done) {
         }
     }
 
-    // The mod's script: mod.levels:add, after a check that Custom Missions gives the mod mod.levels
+    // The mod's script: the line that runs levels.lua
     let scriptFile = path.combine(modDir, `scripts/mods/${modName}/${modName}.lua`);
+    let dofileLine = `local levels = mod:dofile("${_levelsScript(modName)}")`;
     if (!fs.existsSync(scriptFile)) {
-        done.push(`Left out mod.levels:add: there is no "${scriptFile}"`);
+        done.push(`Left out "${dofileLine}": there is no "${scriptFile}"`);
     }
     else {
         let text = fs.readFileSync(scriptFile, 'utf8');
 
-        if (!text.includes(`mod.levels:add("${levelName}"`)) {
-            let lines = [];
-
-            if (!text.includes('mod.levels')) {
-                lines.push(
-                    '-- The levels are added to the game through the Custom Missions mod, which gives every mod mod.levels.',
-                    'if not mod.levels then',
-                    `\tmod:error("${_readableName(modDir, modName)} needs the Custom Missions mod, loaded before it.")`,
-                    '\treturn',
-                    'end',
-                    ''
-                );
-            }
-
-            lines.push(
-                `mod.levels:add("${levelName}", {`,
-                `\tdisplay_name = "${displayName}",`,
-                `\tdescription_text = "${descriptionText}",`,
-                `\tlevel_name = "${levelResource}",`,
-                '})'
-            );
-
+        if (!text.includes(`mod:dofile("${_levelsScript(modName)}")`)) {
             let newline = _newlineOf(text);
+            let lines = [
+                '-- The mod\'s levels, which levels.lua adds to the game through the Custom Missions mod, by name',
+                dofileLine
+            ];
+
             fs.writeFileSync(scriptFile, text.replace(/\s*$/, '') + newline + newline + lines.join(newline) + newline);
-            done.push(`Added mod.levels:add("${levelName}") to "${scriptFile}"`);
+            done.push(`Added "${dofileLine}" to "${scriptFile}"`);
         }
     }
 
@@ -368,18 +429,19 @@ function _titleOf(levelName) {
     return levelName.split('_').filter(word => word).map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
 }
 
-// Sets the Content up again for every level of the mod in modDir: the folders of its levels/<modName> with a
-// world.level. Only adds what is missing, and never changes the mod's files. Returns the levels' names and what was
-// done, line by line.
+// Writes levels.lua again and sets the Content up again for every level in the mod's vmb.json. Only adds what is
+// missing in the Content, and changes none of the mod's own files. Returns the levels' names and what was done, line
+// by line.
 function syncLevels(contentDir, modDir, modName) {
     let done = [];
-    let levelNames = levelsOf(modDir, modName);
+    let levelNames = Object.keys(readConfig(modDir).levels);
 
     for (let levelName of levelNames) {
         _checkLevelKeyFree(contentDir, levelName, _levelResource(modName, levelName));
     }
 
     if (levelNames.length > 0) {
+        _writeLevelsScript(modDir, modName, levelNames, done);
         _linkLevels(contentDir, modDir, modName, done);
     }
 
@@ -390,15 +452,54 @@ function syncLevels(contentDir, modDir, modName) {
     return { levelNames, done };
 }
 
-// The names of the mod's levels: the folders of its levels/<modName> that have a world.level
-function levelsOf(modDir, modName) {
-    let levelsDir = path.combine(modDir, 'levels', modName);
+// The mod's vmb.json, which lists its levels by name. A mod without one has none.
+function readConfig(modDir) {
+    let file = path.combine(modDir, CONFIG_FILE);
+    let config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 
-    if (!fs.existsSync(levelsDir)) {
-        return [];
+    config.levels = config.levels || {};
+    return config;
+}
+
+function _writeConfig(modDir, config) {
+    fs.writeFileSync(path.combine(modDir, CONFIG_FILE), JSON.stringify(config, null, '\t') + '\n');
+}
+
+// Writes the mod's levels.lua, which vmb owns: it adds each level to the game through the Custom Missions mod, with
+// the level's level.lua, and returns the levels by name
+function _writeLevelsScript(modDir, modName, levelNames, done) {
+    let file = path.combine(modDir, _levelsScript(modName) + '.lua');
+    let lines = [
+        `-- Made by vmb from vmb.json, and made again by vmb add level and vmb sync, so changes here are lost. Each level's`,
+        `-- definition is the level.lua in its folder.`,
+        `local mod = get_mod("${modName}")`,
+        '',
+        'if not mod.levels then',
+        `\tmod:error("${_readableName(modDir, modName)} needs the Custom Missions mod, loaded before it.")`,
+        '\treturn {}',
+        'end',
+        '',
+        'return {',
+        ...levelNames.map(levelName =>
+            `\t${levelName} = mod.levels:add("${levelName}", mod:dofile("${_levelDir(modName, levelName)}/level")),`),
+        '}',
+        ''
+    ];
+    let text = lines.join('\n');
+
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) {
+        _makeDir(path.dirname(file));
+        fs.writeFileSync(file, text);
+        done.push(`Wrote "${file}"`);
     }
+}
 
-    return fs.readdirSync(levelsDir).filter(name => fs.existsSync(_levelFile(modDir, modName, name)));
+function _levelsScript(modName) {
+    return `scripts/mods/${modName}/levels`;
+}
+
+function _levelDir(modName, levelName) {
+    return `levels/${modName}/${levelName}`;
 }
 
 function _levelResource(modName, levelName) {
@@ -441,6 +542,37 @@ function _registerLevel(contentDir, modName, levelName, done) {
     let modToolsPackage = path.combine(contentDir, MOD_TOOLS_PACKAGE);
     if (_addToList(modToolsPackage, 'package', packageResource)) {
         done.push(`Listed the package in "${modToolsPackage}"`);
+    }
+
+    // The terror events file the game loads at boot for the level: it adds the level's missions, as Custom Missions
+    // does in the game, and returns the level's terror events as the game unpacks them
+    let levelDir = _levelDir(modName, levelName);
+    let terrorEventsResource = `scripts/settings/terror_events/terror_events_${levelName}`;
+    let terrorEventsFile = path.combine(contentDir, terrorEventsResource + '.lua');
+    if (!fs.existsSync(terrorEventsFile)) {
+        _makeDir(path.dirname(terrorEventsFile));
+        fs.writeFileSync(terrorEventsFile, [
+            `-- ${levelName}'s terror events for editor test runs, from the mod's level folder, which the Content links to.`,
+            '-- Its missions are added here too, as Custom Missions does in the game. Made by vmb.',
+            '',
+            `for name, mission in pairs(local_require("${levelDir}/missions")) do`,
+            '\tmission.name = name',
+            '\tMissions[name] = mission',
+            'end',
+            '',
+            '-- The game unpacks what this file returns into the terror events and the random chunks',
+            `local events = local_require("${levelDir}/terror_events")`,
+            '',
+            'return { events.terror_events, events.weighted_random_terror_events }',
+            ''
+        ].join('\n'));
+        done.push(`Made "${terrorEventsFile}"`);
+    }
+
+    // The Lua files the game loads at boot, before any level's package
+    let bootFiles = [terrorEventsResource, ...LEVEL_DATA_FILES.map(name => `${levelDir}/${name}`)];
+    if (bootFiles.map(file => _addToList(modToolsPackage, 'lua', file)).some(added => added)) {
+        done.push(`Listed the level's Lua files in "${modToolsPackage}"`);
     }
 
     // The LevelSettings entry
@@ -550,4 +682,4 @@ function _makeDir(dir) {
     fs.mkdirSync(dir);
 }
 
-module.exports = { addLevel, syncLevels, levelsOf };
+module.exports = { addLevel, syncLevels, readConfig };

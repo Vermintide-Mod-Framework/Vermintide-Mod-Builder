@@ -45,15 +45,23 @@ To take resources from other folders too, list them in `source_dirs` in .vmbrc: 
 
 ### Making levels
 
-The level editor only works in its project, the Modding Tools Content. `vmb add level <mod_name> <level_name>` keeps the level in the mod and lets the editor work on it there:
+The level editor only works in its project, the Modding Tools Content. `vmb add level <mod_name> <level_name>` keeps the level in the mod and lets the editor work on it there. Levels are put on the game's map by the Custom Missions mod.
 
-- it makes `levels/<mod_name>/<level_name>/world.level` in the mod, a level with the game's skydome and one of its environments
+In the mod:
+
+- it lists the level in `vmb.json` in the mod's folder, vmb's list of the mod's levels
+- it makes the level's folder, `levels/<mod_name>/<level_name>`: `world.level`, a level with the game's skydome and one of its environments, and `level.lua`, the level's definition for Custom Missions, which reads the level's `level_settings.lua`, `missions.lua` and `terror_events.lua`
+- it writes `scripts/mods/<mod_name>/levels.lua`, which adds every level in `vmb.json` to the game. vmb writes this file again whenever it changes the levels, so don't edit it
+- the first time, it adds a line that runs `levels.lua` to the mod's script, and for each level, the level to the mod's package and its name and an empty description to the mod's localization
+
+All the other files are yours: vmb makes each once, when it's missing.
+
+In the Content:
+
 - it links the Content's `levels/<mod_name>` folder to the mod's, so the editor opens and saves the mod's own files, and anything else under that folder, such as the level's units, is in the Content too
-- it registers the level with the Content's `mod_tools` DLC, as `LevelSettings.<level_name>`, so it can be played from ToolCenter with `-auto-host-level <level_name>`
+- it registers the level with the Content's `mod_tools` DLC, as `LevelSettings.<level_name>` with the level's `level_settings.lua`, so it can be played from ToolCenter with `-auto-host-level <level_name>`, and gives editor test runs the level's missions and terror events
 
-- it adds the level to the mod: to its package, to its script with `mod.levels:add`, which puts the level on the map through the Custom Missions mod, and to its localization, with the level's name and an empty description
-
-`vmb sync <mod_name>` sets the Content up again for every level the mod has, the folders of `levels/<mod_name>` with a `world.level`. Use it when the Content lost what `vmb add level` put there, as a reinstall, a file check or an update of the Content can do, or after moving the mod. It only adds what is missing, and never changes the mod's files.
+`vmb sync <mod_name>` writes `levels.lua` again and sets the Content up again for every level in `vmb.json`. Use it when the Content lost what `vmb add level` put there, as a reinstall, a file check or an update of the Content can do, or after moving the mod. It only adds what is missing in the Content, and doesn't change the mod's own files.
 
 ### Building VMB executable
 
