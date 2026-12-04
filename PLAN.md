@@ -11,7 +11,7 @@ vmb sync <mod_name>
 
 ## The mod's config
 
-A mod's levels are listed in `vmb.json` in the mod's folder (the user asked, 2026-12-04: finding them from the mod's
+A mod's levels are listed in `config.json` (the user's name) in the mod's folder (the user asked, 2026-12-04: finding them from the mod's
 files is fragile). It is JSON:
 
 ```json
@@ -23,12 +23,12 @@ files is fragile). It is JSON:
 ```
 
 `vmb add level` adds a level to it, and `vmb sync` reads it. A level's object is empty for now; settings vmb may need
-for a level later go there. A mod without `vmb.json` has no levels as far as vmb knows, so mods set up by hand, like
+for a level later go there. A mod without `config.json` has no levels as far as vmb knows, so mods set up by hand, like
 the ones made before this, are left alone.
 
 ## Who owns which file
 
-- vmb owns `scripts/mods/<mod_name>/levels.lua`, which it makes from `vmb.json` on every `vmb add level` and
+- vmb owns `scripts/mods/<mod_name>/levels.lua`, which it makes from `config.json` on every `vmb add level` and
   `vmb sync`. It checks that Custom Missions loaded, and adds each level with `mod.levels:add`, giving it the level's
   `level.lua`. It returns the levels Custom Missions returned, by name. Changes to it are lost.
 - Everything else is the mod's own. vmb makes a file once, when it's missing, and never reads the mod's files to find
@@ -39,7 +39,7 @@ the ones made before this, are left alone.
 `vmb add <kind> <mod_name> <name>` adds something to a mod. `level` is the only kind so far; other kinds get their own
 place here without a new command each. An unknown kind is an error that lists the kinds there are.
 
-`vmb add level <mod_name> <level_name>` adds the level to `vmb.json`, makes the files below where they're missing,
+`vmb add level <mod_name> <level_name>` adds the level to `config.json`, makes the files below where they're missing,
 writes `levels.lua`, and sets the Content up for the level, as `vmb sync` does.
 
 The level's folder, `levels/<mod_name>/<level_name>`:
@@ -68,7 +68,7 @@ starting with a letter, and no level of the game may have it.
 
 ## vmb sync
 
-`vmb sync <mod_name>` writes `levels.lua` again and sets the Content up again for every level in `vmb.json`. It is for
+`vmb sync <mod_name>` writes `levels.lua` again and sets the Content up again for every level in `config.json`. It is for
 when the Content lost what `vmb add level` put there: a reinstall or a file check takes the junction away, and an
 update of the Content can bring back its own `mod_tools` files without the mod's entries. It also links the levels
 again after the mod's folder moved. It makes, where they're missing:
@@ -98,8 +98,8 @@ What is already in the Content is left as it is, and sync changes none of the mo
 - [x] The plan (2026-12-04).
 - [x] `vmb add level`, in place of `vmb add-level`, and `vmb sync`, finding levels by their `world.level`.
 - [x] README and help.
-- [x] `vmb.json`, `levels.lua` and the level's files; sync reads `vmb.json`. Run on a copy of Example Mission and of
-  the Content's `mod_tools` files: two levels got their files, `vmb.json`, `levels.lua`, the mod's files and the
+- [x] `config.json`, `levels.lua` and the level's files; sync reads `config.json`. Run on a copy of Example Mission and of
+  the Content's `mod_tools` files: two levels got their files, `config.json`, `levels.lua`, the mod's files and the
   Content's entries; adding the first again kept everything; `vmb sync` after it changed nothing; and after
   `levels.lua` and a Content terror events file were deleted, it made exactly those two again.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test

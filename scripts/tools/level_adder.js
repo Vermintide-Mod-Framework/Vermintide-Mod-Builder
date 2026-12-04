@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('../lib/path');
 
 // Adds a level to a mod and sets the Modding Tools Content's level editor up to work on it (vmb add level), or sets
-// the Content up again for the levels a mod has (vmb sync). A mod's levels are listed in its vmb.json.
+// the Content up again for the levels a mod has (vmb sync). A mod's levels are listed in its config.json.
 //
 // The level's files stay in the mod, in levels/<mod_name>/<level_name>, and the Content gets a junction,
 // levels/<mod_name>, to the mod's levels/<mod_name> folder, so the editor opens and saves the mod's own files.
@@ -18,7 +18,7 @@ const MOD_TOOLS_PACKAGE = 'resource_packages/dlcs/mod_tools.package';
 const MOD_TOOLS_LEVEL_SETTINGS = 'scripts/settings/dlcs/mod_tools/level_settings_mod_tools.lua';
 
 // The mod's list of its levels
-const CONFIG_FILE = 'vmb.json';
+const CONFIG_FILE = 'config.json';
 
 // The Lua files of a level besides level.lua, which editor test runs load too, so they are plain tables
 const LEVEL_DATA_FILES = ['level_settings', 'missions', 'terror_events'];
@@ -429,7 +429,7 @@ function _titleOf(levelName) {
     return levelName.split('_').filter(word => word).map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
 }
 
-// Writes levels.lua again and sets the Content up again for every level in the mod's vmb.json. Only adds what is
+// Writes levels.lua again and sets the Content up again for every level in the mod's config.json. Only adds what is
 // missing in the Content, and changes none of the mod's own files. Returns the levels' names and what was done, line
 // by line.
 function syncLevels(contentDir, modDir, modName) {
@@ -452,7 +452,7 @@ function syncLevels(contentDir, modDir, modName) {
     return { levelNames, done };
 }
 
-// The mod's vmb.json, which lists its levels by name. A mod without one has none.
+// The mod's config.json, which lists its levels by name. A mod without one has none.
 function readConfig(modDir) {
     let file = path.combine(modDir, CONFIG_FILE);
     let config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
@@ -470,7 +470,7 @@ function _writeConfig(modDir, config) {
 function _writeLevelsScript(modDir, modName, levelNames, done) {
     let file = path.combine(modDir, _levelsScript(modName) + '.lua');
     let lines = [
-        `-- Made by vmb from vmb.json, and made again by vmb add level and vmb sync, so changes here are lost. Each level's`,
+        `-- Made by vmb from config.json, and made again by vmb add level and vmb sync, so changes here are lost. Each level's`,
         `-- definition is the level.lua in its folder.`,
         `local mod = get_mod("${modName}")`,
         '',

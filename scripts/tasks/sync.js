@@ -7,7 +7,7 @@ const cl = require('../modules/cl');
 const modTools = require('../tools/mod_tools');
 const levelAdder = require('../tools/level_adder');
 
-// Writes a mod's levels.lua again, and sets the Modding Tools Content up again for the levels in its vmb.json:
+// Writes a mod's levels.lua again, and sets the Modding Tools Content up again for the levels in its config.json:
 // vmb sync <mod_name>
 module.exports = async function taskSync() {
 
@@ -35,7 +35,7 @@ module.exports = async function taskSync() {
         let { levelNames, done } = levelAdder.syncLevels(contentDir, modDir, modName);
 
         if (levelNames.length === 0) {
-            console.log(`${modName} has no levels in its vmb.json. vmb add level adds them there.`);
+            console.log(`${modName} has no levels in its config.json. vmb add level adds them there.`);
         }
         else {
             for (let line of done) {
