@@ -51,7 +51,7 @@ The level editor only works in its project, the Modding Tools Content. `vmb add 
 - it links the Content's `levels/<mod_name>` folder to the mod's, so the editor opens and saves the mod's own files, and anything else under that folder, such as the level's units, is in the Content too
 - it registers the level with the Content's `mod_tools` DLC, as `LevelSettings.<level_name>`, so it can be played from ToolCenter with `-auto-host-level <level_name>`
 
-Adding the level to the mod's own scripts and package is left to you.
+- it adds the level to the mod: to its package, to its script with `mod.levels:add`, which puts the level on the map through the Custom Missions mod, and to its localization, with the level's name and an empty description
 
 `vmb sync <mod_name>` sets the Content up again for every level the mod has, the folders of `levels/<mod_name>` with a `world.level`. Use it when the Content lost what `vmb add level` put there, as a reinstall, a file check or an update of the Content can do, or after moving the mod. It only adds what is missing, and never changes the mod's files.
 

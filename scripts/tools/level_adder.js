@@ -248,8 +248,124 @@ function addLevel(contentDir, modDir, modName, levelName) {
 
     _linkLevels(contentDir, modDir, modName, done);
     _registerLevel(contentDir, modName, levelName, done);
+    _addToMod(modDir, modName, levelName, done);
 
     return done;
+}
+
+// Sets the level up in the mod, so the game has it: the level in the mod's package, the mod.levels:add call that adds
+// it to the game through the Custom Missions mod, and the texts of its name and description. Each is added only if
+// the mod doesn't have it, and a file the mod doesn't have is left out with a note.
+function _addToMod(modDir, modName, levelName, done) {
+    let levelResource = _levelResource(modName, levelName);
+    let displayName = `level_${levelName}`;
+    let descriptionText = `level_${levelName}_description`;
+
+    // The mod's package: the level, and the files the editor's bake tools write next to it
+    let packageFile = path.combine(modDir, `resource_packages/${modName}/${modName}.package`);
+    if (!fs.existsSync(packageFile)) {
+        done.push(`Left out the mod's package: there is no "${packageFile}"`);
+    }
+    else {
+        let added = _addToList(packageFile, 'level', levelResource);
+        added = _addToList(packageFile, 'lua', `${path.dirname(levelResource)}/*`) || added;
+
+        if (added) {
+            done.push(`Listed the level in "${packageFile}"`);
+        }
+    }
+
+    // The mod's script: mod.levels:add, after a check that Custom Missions gives the mod mod.levels
+    let scriptFile = path.combine(modDir, `scripts/mods/${modName}/${modName}.lua`);
+    if (!fs.existsSync(scriptFile)) {
+        done.push(`Left out mod.levels:add: there is no "${scriptFile}"`);
+    }
+    else {
+        let text = fs.readFileSync(scriptFile, 'utf8');
+
+        if (!text.includes(`mod.levels:add("${levelName}"`)) {
+            let lines = [];
+
+            if (!text.includes('mod.levels')) {
+                lines.push(
+                    '-- The levels are added to the game through the Custom Missions mod, which gives every mod mod.levels.',
+                    'if not mod.levels then',
+                    `\tmod:error("${_readableName(modDir, modName)} needs the Custom Missions mod, loaded before it.")`,
+                    '\treturn',
+                    'end',
+                    ''
+                );
+            }
+
+            lines.push(
+                `mod.levels:add("${levelName}", {`,
+                `\tdisplay_name = "${displayName}",`,
+                `\tdescription_text = "${descriptionText}",`,
+                `\tlevel_name = "${levelResource}",`,
+                '})'
+            );
+
+            let newline = _newlineOf(text);
+            fs.writeFileSync(scriptFile, text.replace(/\s*$/, '') + newline + newline + lines.join(newline) + newline);
+            done.push(`Added mod.levels:add("${levelName}") to "${scriptFile}"`);
+        }
+    }
+
+    // The mod's localization: the level's name and an empty description, which the map shows as none
+    let localizationFile = path.combine(modDir, `scripts/mods/${modName}/${modName}_localization.lua`);
+    if (!fs.existsSync(localizationFile)) {
+        done.push(`Left out the level's texts: there is no "${localizationFile}"`);
+    }
+    else {
+        let text = fs.readFileSync(localizationFile, 'utf8');
+        let end = text.lastIndexOf('}');
+
+        if (new RegExp(`(^|\\s)${displayName}\\s*=`).test(text)) {
+            // Already there
+        }
+        else if (end === -1) {
+            done.push(`Left out the level's texts: "${localizationFile}" doesn't end with a table`);
+        }
+        else {
+            let newline = _newlineOf(text);
+            let entries = [
+                `\t${displayName} = {`,
+                `\t\ten = "${_titleOf(levelName)}",`,
+                '\t},',
+                `\t${descriptionText} = {`,
+                '\t\ten = "",',
+                '\t},'
+            ];
+            let before = text.slice(0, end).replace(/\s*$/, '');
+
+            if (before && !before.endsWith(',') && !before.endsWith('{')) {
+                before += ',';
+            }
+
+            fs.writeFileSync(localizationFile, before + newline + entries.join(newline) + newline + text.slice(end));
+            done.push(`Added the texts ${displayName} and ${descriptionText} to "${localizationFile}"`);
+        }
+    }
+}
+
+// The name the mod gives itself in its _data.lua, or its folder name
+function _readableName(modDir, modName) {
+    let dataFile = path.combine(modDir, `scripts/mods/${modName}/${modName}_data.lua`);
+
+    if (fs.existsSync(dataFile)) {
+        let match = /\bname\s*=\s*"([^"]*)"/.exec(fs.readFileSync(dataFile, 'utf8'));
+
+        if (match) {
+            return match[1];
+        }
+    }
+
+    return modName;
+}
+
+// my_level -> My Level
+function _titleOf(levelName) {
+    return levelName.split('_').filter(word => word).map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
 }
 
 // Sets the Content up again for every level of the mod in modDir: the folders of its levels/<modName> with a
@@ -323,7 +439,7 @@ function _registerLevel(contentDir, modName, levelName, done) {
 
     // The package in the mod_tools DLC's list
     let modToolsPackage = path.combine(contentDir, MOD_TOOLS_PACKAGE);
-    if (_addToPackageList(modToolsPackage, packageResource)) {
+    if (_addToList(modToolsPackage, 'package', packageResource)) {
         done.push(`Listed the package in "${modToolsPackage}"`);
     }
 
@@ -376,25 +492,34 @@ function _linkTarget(link) {
     return fs.readlinkSync(link);
 }
 
-// Adds an entry to a .package file's package = [ ... ] list, unless it's there. Returns whether it was added.
-function _addToPackageList(packageFile, packageResource) {
+// Adds an entry to one of a .package file's lists, such as package = [ ... ], unless the file has it. A list the file
+// doesn't have is added at its end. Returns whether the entry was added.
+function _addToList(packageFile, listName, entry) {
     let text = fs.readFileSync(packageFile, 'utf8');
 
-    if (text.includes(`"${packageResource}"`)) {
+    if (text.includes(`"${entry}"`)) {
         return false;
     }
 
-    let match = /(^|\n)package\s*=\s*\[[^\]]*/.exec(text);
+    let newline = _newlineOf(text);
+    let match = new RegExp(`(^|\\n)${listName}\\s*=\\s*\\[[^\\]]*`).exec(text);
+
     if (!match) {
-        throw new Error(`"${packageFile}" has no package list`);
+        let before = text.replace(/\s*$/, '');
+        let gap = before ? newline + newline : '';
+        fs.writeFileSync(packageFile, `${before}${gap}${listName} = [${newline}\t"${entry}"${newline}]${newline}`);
+        return true;
     }
 
-    let newline = text.includes('\r\n') ? '\r\n' : '\n';
     let end = match.index + match[0].length;
     let before = text.slice(0, end).replace(/\s*$/, '');
 
-    fs.writeFileSync(packageFile, `${before}${newline}\t"${packageResource}"${newline}${text.slice(end)}`);
+    fs.writeFileSync(packageFile, `${before}${newline}\t"${entry}"${newline}${text.slice(end)}`);
     return true;
+}
+
+function _newlineOf(text) {
+    return text.includes('\r\n') ? '\r\n' : '\n';
 }
 
 function _luaFilesIn(dir) {

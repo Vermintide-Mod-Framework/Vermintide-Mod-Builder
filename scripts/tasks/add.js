@@ -66,6 +66,6 @@ async function addLevel(modDir, modName, levelName) {
     console.log(
         `\nCompile the project in ToolCenter, then open levels/${modName}/${levelName}/world in the level editor.\n` +
         `To play it from ToolCenter, run with -auto-host-level ${levelName} -disable-tutorial-at-start.\n` +
-        `Adding the level to the mod's own scripts and package is up to you.`
+        `In the game, the level is on the map through the Custom Missions mod, which has to load before this one.`
     );
 }

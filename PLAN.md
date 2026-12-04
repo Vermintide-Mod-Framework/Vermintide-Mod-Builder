@@ -13,11 +13,24 @@ vmb sync <mod_name>
 `vmb add <kind> <mod_name> <name>` adds something to a mod. `level` is the only kind so far; other kinds get their own
 place here without a new command each. An unknown kind is an error that lists the kinds there are.
 
-`vmb add level <mod_name> <level_name>`, as `vmb add-level` did:
+`vmb add level <mod_name> <level_name>`:
 
 - In the mod: `levels/<mod_name>/<level_name>/world.level`, the editor's empty level with the game's skydome and one of
   its environments. A level that is already there is kept.
 - In the Content, the same as `vmb sync` does for the level (below).
+- The mod's side, so the level shows in the game (the user asked, 2026-12-04). Each is added only if the mod doesn't
+  have it, and a file the mod doesn't have is left out with a note:
+  - the mod's package, `resource_packages/<mod_name>/<mod_name>.package`: the level under `level`, and
+    `levels/<mod_name>/<level_name>/*` under `lua`, for the files the editor's bake tools write next to the level;
+  - the mod's script, `scripts/mods/<mod_name>/<mod_name>.lua`: `mod.levels:add` with the level's `display_name`,
+    `description_text` and `level_name`, which adds it to the game through the Custom Missions mod. Before the first
+    one, a check that stops with an error when Custom Missions didn't load first, naming the mod by its `_data.lua`
+    name;
+  - the mod's localization: `level_<level_name>`, the level's name made from its key (`my_level` is "My Level"), and
+    `level_<level_name>_description`, empty, which the map shows as no description.
+
+  Custom Missions fills in every other `LevelSettings` field. `vmb sync` never adds these, since they are the mod's
+  own files.
 
 The level's name is lower case letters, digits and `_`, starting with a letter, and no level of the game may have it.
 
@@ -42,9 +55,6 @@ Sync never changes the mod's own files. What is already in the Content is left a
 
 ## Not decided
 
-- Whether `vmb add level` also sets up the mod's side: the level in the mod's package, the `mod.levels:add` call
-  (Custom Missions) and the texts of its name and description. These are what stop a new level from showing in the
-  game at all.
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its terror events or
   missions.
 
@@ -57,3 +67,8 @@ Sync never changes the mod's own files. What is already in the Content is left a
   linked the folder and registered both levels, a second run added nothing, and `vmb add level` for a third reused the
   link.
 - [x] README and help.
+- [x] `vmb add level` sets up the mod's side. Run on a copy of Example Mission, from vmb's template: two levels went
+  into its package, script and localization, adding the first again kept everything, and `vmb sync` after it changed
+  nothing.
+- [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game. Not done yet; the
+  `lua` wildcard on a level folder with no Lua files in it is the part least sure to compile.
