@@ -42,6 +42,26 @@ const LEVEL_TEXT =
 	}
 	Groups = [
 	]
+	GwNavGenSettings = {
+		altitudeTolerance = 0.5
+		cellSize = 3
+		consumeAllPrototypes = true
+		consumeGwNavGenExclusiveObjectSets = true
+		consumeGwNavGenObjectSets = true
+		consumeLevelReferenceSeedPoints = true
+		consumePhysicsMesh = true
+		consumeStingrayNavMeshTriangles = false
+		consumeTerrain = true
+		consumeUnitsMode = "All units without gwnavgenexcluded script data"
+		entityHeight = 1.60000002384186
+		entityRadius = 0.379999995231628
+		generatedNavDataPath = ""
+		minNavigableSurface = 0.5
+		rasterPrecision = 0.100000001490116
+		slopeMax = 60
+		stepMax = 0.5
+		terrainSamplingInMeters = 1
+	}
 	Layers = [
 		"Default"
 	]
@@ -72,8 +92,6 @@ const LEVEL_TEXT =
 	PositionMarkers = [
 	]
 	Prototypes = [
-	]
-	Replays = [
 	]
 	Scatter = {
 		Dirty = false
@@ -151,8 +169,6 @@ overrides = [
 particle_effects = [
 ]
 prototypes = [
-]
-replays = [
 ]
 scatter = [
 ]
