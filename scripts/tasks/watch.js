@@ -16,6 +16,13 @@ const sources = require('../tools/sources');
 // which. sync comes first, as it writes the mod's levels.lua and package, which resolve and build read.
 const ACTIONS = ['sync', 'resolve', 'build', 'refresh'];
 
+// The level editor's working files in a level's folder: its backups, the culling scene and the navigation generator's
+// files. The game's own levels don't have them, and changes to them don't start the actions.
+const EDITOR_FILES = ['*.level.backup', '*.umbrascene', 'Generator.DataIndex', 'Generator.GenIO', '*.ClientInput', '*.processed'];
+
+// How long, in milliseconds, a file has to stay unchanged before its change counts
+const WRITE_FINISH_TIME = 2000;
+
 module.exports = async function taskWatch() {
 
     let exitCode = 0;
@@ -92,7 +99,8 @@ module.exports = async function taskWatch() {
 
         let ignoredSrc = [
             // Ignore temp files stingray creates
-            modDir + '/*.tmp'
+            modDir + '/*.tmp',
+            ...EDITOR_FILES.map(pattern => modDir + '/**/' + pattern)
         ];
 
         // Ignore folders with built files
@@ -114,7 +122,10 @@ module.exports = async function taskWatch() {
             src.push('!' + pattern);
         }
 
-        let options = {};
+        // A change counts once the file has stopped changing, so a big level isn't read while the editor writes it
+        let options = {
+            awaitWriteFinish: { stabilityThreshold: WRITE_FINISH_TIME, pollInterval: 100 }
+        };
 
         // watch module doesn't ignore dot files by default
         if(!config.get('includeDotFiles')) {
@@ -147,13 +158,16 @@ module.exports = async function taskWatch() {
         while(queue.length > 0) {
             let modName = queue.shift();
 
+            // Each action relies on the ones before it, so a failed one stops the rest
             for (let action of actions) {
                 try {
                     await runAction(action, modName);
                 }
                 catch (error) {
                     print.error(error);
+                    print.error(`Stopped ${modName}'s actions after ${action} failed`);
                     exitCode = 1;
+                    break;
                 }
             }
         }

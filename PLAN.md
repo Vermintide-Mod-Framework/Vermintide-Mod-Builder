@@ -138,6 +138,11 @@ package, which resolve and build read. An unknown action is an error.
 - `sync` does nothing for a mod without levels in `config.json`.
 - `resolve` only runs for a mod that has a `sources.txt`, so mods that build from their own folder keep doing that.
 - `refresh` only makes the links the Content already has to the mod.
+- A failed action stops the mod's other actions for that change, since each relies on the ones before it.
+- A change counts once the file has been unchanged for 2 seconds, so a big level isn't read while the editor writes it.
+- Changes to the editor's working files in a level's folder don't start the actions: `*.level.backup`,
+  `*.umbrascene`, `Generator.DataIndex`, `Generator.GenIO`, `*.ClientInput` and `*.processed`. The game's own levels
+  don't have them.
 - `resolve` writes `sources.txt` only when the list changed, and `sync` only writes what's missing, so neither makes
   watch see a change of its own and run again.
 - Changes to several files at once queue the mod once.
@@ -170,5 +175,10 @@ package, which resolve and build read. An unknown action is an error.
 - [x] `vmb watch` with `watch_actions`. Tested on Example Mission with `--actions resolve,sync,build,refresh`: a new file
   in the level's folder, then its removal, each ran the actions once (a write during a run queued one more), with no run
   set off by the actions themselves; an unknown action is an error.
+- [x] Stopping after a failed action, waiting for writes, and ignoring the editor's files, tested on Example Mission: a
+  broken `config.json` made sync fail and stopped build and refresh; a `.umbrascene` written and removed started
+  nothing; a file written in three parts a second apart ran the actions once, 2.5 seconds after the last part. Neither
+  a build (compiling or not) nor a sync writes into the watched folder. Open: in the run with build, two more no-op runs
+  (about 1.3 seconds each) came than the changes account for, and their cause wasn't found.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.
