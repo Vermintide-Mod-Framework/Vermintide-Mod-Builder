@@ -97,7 +97,7 @@ function _modFiles(modDir, skippedDirs) {
 
 // The files the mod's files refer to in the source folders, the files those refer to, and so on: relative path -> source file.
 // Files that are the mod's own are left out: the build takes them from the mod's folder. A source folder can reach them
-// through a link, as the Content does through the junction vmb add-level makes to the mod's levels.
+// through a link, as the Content does through the junction vmb add level makes to the mod's levels.
 function _filesUsed(modFiles, roots, listings, modDir) {
     let used = new Map();
     let queue = modFiles.filter(_isText);

@@ -45,13 +45,15 @@ To take resources from other folders too, list them in `source_dirs` in .vmbrc: 
 
 ### Making levels
 
-The level editor only works in its project, the Modding Tools Content. `vmb add-level <mod_name> <level_name>` keeps the level in the mod and lets the editor work on it there:
+The level editor only works in its project, the Modding Tools Content. `vmb add level <mod_name> <level_name>` keeps the level in the mod and lets the editor work on it there:
 
 - it makes `levels/<mod_name>/<level_name>/world.level` in the mod, a level with the game's skydome and one of its environments
-- it links the Content's `levels/<mod_name>` folder to the mod's, so the editor opens and saves the mod's own files
+- it links the Content's `levels/<mod_name>` folder to the mod's, so the editor opens and saves the mod's own files, and anything else under that folder, such as the level's units, is in the Content too
 - it registers the level with the Content's `mod_tools` DLC, as `LevelSettings.<level_name>`, so it can be played from ToolCenter with `-auto-host-level <level_name>`
 
 Adding the level to the mod's own scripts and package is left to you.
+
+`vmb sync <mod_name>` sets the Content up again for every level the mod has, the folders of `levels/<mod_name>` with a `world.level`. Use it when the Content lost what `vmb add level` put there, as a reinstall, a file check or an update of the Content can do, or after moving the mod. It only adds what is missing, and never changes the mod's files.
 
 ### Building VMB executable
 

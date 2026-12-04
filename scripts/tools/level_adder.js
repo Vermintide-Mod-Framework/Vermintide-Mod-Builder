@@ -2,7 +2,8 @@ const fs = require('fs');
 
 const path = require('../lib/path');
 
-// Adds a level to a mod and sets the Modding Tools Content's level editor up to work on it.
+// Adds a level to a mod and sets the Modding Tools Content's level editor up to work on it (vmb add level), or sets
+// the Content up again for the levels a mod has (vmb sync).
 //
 // The level's files stay in the mod, in levels/<mod_name>/<level_name>, and the Content gets a junction,
 // levels/<mod_name>, to the mod's levels/<mod_name> folder, so the editor opens and saves the mod's own files.
@@ -204,7 +205,7 @@ function _packageText(levelResource) {
 function _levelSettingsText(levelKey, levelResource, packageResource) {
     return [
         '',
-        `-- Added by vmb add-level`,
+        `-- Added by vmb add level`,
         `LevelSettings.${levelKey} = {`,
         `\tdisplay_name = "${levelKey}",`,
         `\tlevel_name = "${levelResource}",`,
@@ -231,14 +232,10 @@ function _levelSettingsText(levelKey, levelResource, packageResource) {
 function addLevel(contentDir, modDir, modName, levelName) {
     let done = [];
 
-    let levelResource = `levels/${modName}/${levelName}/world`;
-    let packageResource = `resource_packages/levels/${modName}/${levelName}`;
-
-    _checkLevelKeyFree(contentDir, levelName, levelResource);
+    _checkLevelKeyFree(contentDir, levelName, _levelResource(modName, levelName));
 
     // The level in the mod
-    let modLevelsDir = path.combine(modDir, 'levels', modName);
-    let levelFile = path.combine(modDir, levelResource + '.level');
+    let levelFile = _levelFile(modDir, modName, levelName);
 
     if (fs.existsSync(levelFile)) {
         done.push(`Kept the level that is already in "${levelFile}"`);
@@ -249,8 +246,58 @@ function addLevel(contentDir, modDir, modName, levelName) {
         done.push(`Made "${levelFile}"`);
     }
 
-    // The junction from the Content to the mod's levels
+    _linkLevels(contentDir, modDir, modName, done);
+    _registerLevel(contentDir, modName, levelName, done);
+
+    return done;
+}
+
+// Sets the Content up again for every level of the mod in modDir: the folders of its levels/<modName> with a
+// world.level. Only adds what is missing, and never changes the mod's files. Returns the levels' names and what was
+// done, line by line.
+function syncLevels(contentDir, modDir, modName) {
+    let done = [];
+    let levelNames = levelsOf(modDir, modName);
+
+    for (let levelName of levelNames) {
+        _checkLevelKeyFree(contentDir, levelName, _levelResource(modName, levelName));
+    }
+
+    if (levelNames.length > 0) {
+        _linkLevels(contentDir, modDir, modName, done);
+    }
+
+    for (let levelName of levelNames) {
+        _registerLevel(contentDir, modName, levelName, done);
+    }
+
+    return { levelNames, done };
+}
+
+// The names of the mod's levels: the folders of its levels/<modName> that have a world.level
+function levelsOf(modDir, modName) {
+    let levelsDir = path.combine(modDir, 'levels', modName);
+
+    if (!fs.existsSync(levelsDir)) {
+        return [];
+    }
+
+    return fs.readdirSync(levelsDir).filter(name => fs.existsSync(_levelFile(modDir, modName, name)));
+}
+
+function _levelResource(modName, levelName) {
+    return `levels/${modName}/${levelName}/world`;
+}
+
+function _levelFile(modDir, modName, levelName) {
+    return path.combine(modDir, _levelResource(modName, levelName) + '.level');
+}
+
+// Links the Content's levels/<modName> to the mod's levels/<modName>, unless it is linked there already
+function _linkLevels(contentDir, modDir, modName, done) {
+    let modLevelsDir = path.combine(modDir, 'levels', modName);
     let link = path.combine(contentDir, 'levels', modName);
+
     if (_linkTarget(link) === null) {
         fs.symlinkSync(modLevelsDir, link, 'junction');
         done.push(`Linked "${link}" to "${modLevelsDir}"`);
@@ -258,6 +305,13 @@ function addLevel(contentDir, modDir, modName, levelName) {
     else if (path.fix(_linkTarget(link)).toLowerCase() !== modLevelsDir.toLowerCase()) {
         throw new Error(`"${link}" already exists and doesn't link to "${modLevelsDir}"`);
     }
+}
+
+// Registers the level with the Content's mod_tools DLC: its package, the package in the DLC's list, and its
+// LevelSettings entry. Each is added only if it is missing.
+function _registerLevel(contentDir, modName, levelName, done) {
+    let levelResource = _levelResource(modName, levelName);
+    let packageResource = `resource_packages/levels/${modName}/${levelName}`;
 
     // The level's package
     let packageFile = path.combine(contentDir, packageResource + '.package');
@@ -281,8 +335,6 @@ function addLevel(contentDir, modDir, modName, levelName) {
         fs.appendFileSync(levelSettingsFile, _levelSettingsText(levelName, levelResource, packageResource).join(newline));
         done.push(`Added LevelSettings.${levelName} to "${levelSettingsFile}"`);
     }
-
-    return done;
 }
 
 // Stops if a level of the game already uses the name, or the editor's entry for it is for another level
@@ -373,4 +425,4 @@ function _makeDir(dir) {
     fs.mkdirSync(dir);
 }
 
-module.exports = { addLevel };
+module.exports = { addLevel, syncLevels, levelsOf };

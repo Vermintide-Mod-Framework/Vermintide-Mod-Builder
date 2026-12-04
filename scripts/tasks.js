@@ -31,8 +31,11 @@ let tasks = {
     // Lists information about mods (folder, last built, published status, cfg file)
     info: require('./tasks/info'),
 
-    // Adds a level to a mod and sets the Modding Tools Content's level editor up to work on it
-    'add-level': require('./tasks/add_level')
+    // Adds something to a mod, such as a level, and sets the Modding Tools Content's level editor up to work on it
+    add: require('./tasks/add'),
+
+    // Sets the Modding Tools Content up again for the levels a mod has
+    sync: require('./tasks/sync')
 };
 
 module.exports = tasks;
