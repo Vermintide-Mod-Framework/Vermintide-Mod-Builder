@@ -95,6 +95,9 @@ again after the mod's folder moved. It makes, where they're missing:
 - the junction `levels/<mod_name>` in the Content, to the mod's `levels/<mod_name>`, so the editor opens and saves the
   mod's own files, the units and anything else under that folder included. A junction that points elsewhere, or a
   real folder in its place, is an error;
+- if the mod has its own sound banks in `wwise/<mod_name>`, the junction `wwise/<mod_name>` to it, the same way (the user
+  asked, 2026-12-04). The game only loads banks from `wwise` (`data_dir` in the Content's `settings.ini`), so without it
+  editor test runs can't load the mod's own banks, such as Red Moon Inn's music;
 - the level's package, `resource_packages/levels/<mod_name>/<level_name>.package`;
 - that package in the `mod_tools` DLC's list, `resource_packages/dlcs/mod_tools.package`;
 - `LevelSettings.<level_name>` in `scripts/settings/dlcs/mod_tools/level_settings_mod_tools.lua`, so the level can be
@@ -134,5 +137,8 @@ it warns.
 - [x] Tomes listed by `vmb sync` once they exist, with a warning for a level without one. Tested on copies of Example
   Mission and the Content: a warning without `world.tome`; with one, `tome` in both packages; nothing on a second
   sync; `vmb remove level` took it out of the mod's package with the level.
+- [x] The `wwise/<mod_name>` junction. Tested on copies of Example Mission and the Content: no junction without the
+  mod's folder; with it, linked, and the Content's folder shows the mod's files; nothing on a second sync; a real folder
+  in its place is an error.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.

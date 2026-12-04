@@ -7,7 +7,8 @@ const path = require('../lib/path');
 // listed in its config.json.
 //
 // The level's files stay in the mod, in levels/<mod_name>/<level_name>, and the Content gets a junction,
-// levels/<mod_name>, to the mod's levels/<mod_name> folder, so the editor opens and saves the mod's own files.
+// levels/<mod_name>, to the mod's levels/<mod_name> folder, so the editor opens and saves the mod's own files. A mod
+// with its own sound banks in wwise/<mod_name> gets a junction for that folder too.
 // The level is registered with the Content's mod_tools DLC, which the Content has for this:
 //   resource_packages/levels/<mod_name>/<level_name>.package, the level's package
 //   resource_packages/dlcs/mod_tools.package, which lists it
@@ -677,17 +678,27 @@ function _levelFile(modDir, modName, levelName) {
     return path.combine(modDir, _levelResource(modName, levelName) + '.level');
 }
 
-// Links the Content's levels/<modName> to the mod's levels/<modName>, unless it is linked there already
+// Links the Content's levels/<modName> to the mod's, and wwise/<modName> too if the mod has one: the game only loads
+// sound banks from wwise, so editor test runs need the mod's own banks there
 function _linkLevels(contentDir, modDir, modName, done) {
-    let modLevelsDir = path.combine(modDir, 'levels', modName);
-    let link = path.combine(contentDir, 'levels', modName);
+    _linkFolder(contentDir, modDir, `levels/${modName}`, done);
+
+    if (fs.existsSync(path.combine(modDir, `wwise/${modName}`))) {
+        _linkFolder(contentDir, modDir, `wwise/${modName}`, done);
+    }
+}
+
+// Links the Content's folder to the mod's folder of the same name, unless it is linked there already
+function _linkFolder(contentDir, modDir, folder, done) {
+    let modFolder = path.combine(modDir, folder);
+    let link = path.combine(contentDir, folder);
 
     if (_linkTarget(link) === null) {
-        fs.symlinkSync(modLevelsDir, link, 'junction');
-        done.push(`Linked "${link}" to "${modLevelsDir}"`);
+        fs.symlinkSync(modFolder, link, 'junction');
+        done.push(`Linked "${link}" to "${modFolder}"`);
     }
-    else if (path.fix(_linkTarget(link)).toLowerCase() !== modLevelsDir.toLowerCase()) {
-        throw new Error(`"${link}" already exists and doesn't link to "${modLevelsDir}"`);
+    else if (path.fix(_linkTarget(link)).toLowerCase() !== modFolder.toLowerCase()) {
+        throw new Error(`"${link}" already exists and doesn't link to "${modFolder}"`);
     }
 }
 
