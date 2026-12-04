@@ -66,6 +66,8 @@ module.exports = async function taskHelp(taskName) {
 
             '  vmb add     level <mod_name> <level_name>\n\n' +
 
+            '  vmb remove  level <mod_name> <level_name>\n\n' +
+
             '  vmb sync    <mod_name>\n\n' +
 
             'For more information on specific commands:\n' +

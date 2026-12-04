@@ -34,6 +34,9 @@ let tasks = {
     // Adds something to a mod, such as a level, and sets the Modding Tools Content's level editor up to work on it
     add: require('./tasks/add'),
 
+    // Removes something vmb add added to a mod, such as a level, from the mod and the Modding Tools Content
+    remove: require('./tasks/remove'),
+
     // Sets the Modding Tools Content up again for the levels a mod has
     sync: require('./tasks/sync')
 };

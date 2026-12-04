@@ -6,6 +6,7 @@ user's design, 2026-12-04):
 
 ```
 vmb add <kind> <mod_name> <name>
+vmb remove <kind> <mod_name> <name>
 vmb sync <mod_name>
 ```
 
@@ -66,6 +67,24 @@ starting with a letter, and no level of the game may have it.
 
 `vmb add-level` is gone, not kept as another name: it was only in the 2.0.0 alpha builds.
 
+## vmb remove
+
+`vmb remove <kind> <mod_name> <name>` takes out what `vmb add` put in (the user asked, 2026-12-04). It has the same
+kinds as `vmb add`.
+
+`vmb remove level <mod_name> <level_name>` removes the level from `config.json` and writes `levels.lua` again. It
+takes out of the mod's package the level and its `lua` entry, and out of its localization the level's name and
+description. In the Content, it deletes the level's package and its terror events file, takes them and the level's Lua
+files out of `mod_tools.package`, and removes `LevelSettings.<level_name>` and the loop that merges its
+`level_settings.lua`, with their comments.
+
+It keeps the level's folder, `levels/<mod_name>/<level_name>` (the user's choice): it's the mod's own work, and the
+user deletes it. The junction stays too, since the folder is still there. The line in the mod's script that runs
+`levels.lua` stays, as `levels.lua` still exists.
+
+A level that isn't in `config.json` is an error, and so is a `LevelSettings.<level_name>` in the Content that isn't
+this level's. Either way nothing is changed.
+
 ## vmb sync
 
 `vmb sync <mod_name>` writes `levels.lua` again and sets the Content up again for every level in `config.json`. It is for
@@ -102,5 +121,8 @@ What is already in the Content is left as it is, and sync changes none of the mo
   the Content's `mod_tools` files: two levels got their files, `config.json`, `levels.lua`, the mod's files and the
   Content's entries; adding the first again kept everything; `vmb sync` after it changed nothing; and after
   `levels.lua` and a Content terror events file were deleted, it made exactly those two again.
+- [x] `vmb remove level`, tested on copies of Example Mission and of the Content's `mod_tools` files: removing
+  `example_level1` took out exactly what `vmb add level` had put in and kept its folder; removing it again was an
+  error; adding it back gave the same files as before.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.

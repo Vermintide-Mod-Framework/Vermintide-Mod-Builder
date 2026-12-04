@@ -61,6 +61,8 @@ In the Content:
 - it links the Content's `levels/<mod_name>` folder to the mod's, so the editor opens and saves the mod's own files, and anything else under that folder, such as the level's units, is in the Content too
 - it registers the level with the Content's `mod_tools` DLC, as `LevelSettings.<level_name>` with the level's `level_settings.lua`, so it can be played from ToolCenter with `-auto-host-level <level_name>`, and gives editor test runs the level's missions and terror events
 
+`vmb remove level <mod_name> <level_name>` takes the level out of `config.json`, `levels.lua`, the mod's package and localization, and the Content. It keeps the level's folder, so delete that yourself if you don't need it.
+
 `vmb sync <mod_name>` writes `levels.lua` again and sets the Content up again for every level in `config.json`. Use it when the Content lost what `vmb add level` put there, as a reinstall, a file check or an update of the Content can do, or after moving the mod. It only adds what is missing in the Content, and doesn't change the mod's own files.
 
 ### Building VMB executable

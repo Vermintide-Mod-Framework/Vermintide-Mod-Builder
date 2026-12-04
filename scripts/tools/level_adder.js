@@ -2,8 +2,9 @@ const fs = require('fs');
 
 const path = require('../lib/path');
 
-// Adds a level to a mod and sets the Modding Tools Content's level editor up to work on it (vmb add level), or sets
-// the Content up again for the levels a mod has (vmb sync). A mod's levels are listed in its config.json.
+// Adds a level to a mod and sets the Modding Tools Content's level editor up to work on it (vmb add level), takes it
+// out again (vmb remove level), or sets the Content up again for the levels a mod has (vmb sync). A mod's levels are
+// listed in its config.json.
 //
 // The level's files stay in the mod, in levels/<mod_name>/<level_name>, and the Content gets a junction,
 // levels/<mod_name>, to the mod's levels/<mod_name> folder, so the editor opens and saves the mod's own files.
@@ -451,6 +452,125 @@ function syncLevels(contentDir, modDir, modName) {
     return { levelNames, done };
 }
 
+// Takes a level out of the mod and the Content, undoing addLevel except for the level's folder, which stays.
+// Returns what was done, line by line.
+function removeLevel(contentDir, modDir, modName, levelName) {
+    let done = [];
+    let config = readConfig(modDir);
+
+    if (!config.levels[levelName]) {
+        throw new Error(`${modName} has no level "${levelName}" in its ${CONFIG_FILE}`);
+    }
+
+    _checkLevelKeyFree(contentDir, levelName, _levelResource(modName, levelName));
+
+    delete config.levels[levelName];
+    _writeConfig(modDir, config);
+    done.push(`Removed the level from "${path.combine(modDir, CONFIG_FILE)}"`);
+
+    _writeLevelsScript(modDir, modName, Object.keys(config.levels), done);
+    _removeFromMod(modDir, modName, levelName, done);
+    _unregisterLevel(contentDir, modName, levelName, done);
+
+    done.push(`Kept the level's folder "${path.combine(modDir, _levelDir(modName, levelName))}". Delete it if you don't need it.`);
+    return done;
+}
+
+// Removes the level from the mod's package and localization
+function _removeFromMod(modDir, modName, levelName, done) {
+    let levelResource = _levelResource(modName, levelName);
+
+    let packageFile = path.combine(modDir, `resource_packages/${modName}/${modName}.package`);
+    if (fs.existsSync(packageFile)) {
+        let removed = _removeFromList(packageFile, levelResource);
+        removed = _removeFromList(packageFile, `${path.dirname(levelResource)}/*`) || removed;
+
+        if (removed) {
+            done.push(`Removed the level from "${packageFile}"`);
+        }
+    }
+
+    let localizationFile = path.combine(modDir, `scripts/mods/${modName}/${modName}_localization.lua`);
+    if (fs.existsSync(localizationFile)) {
+        let text = fs.readFileSync(localizationFile, 'utf8');
+        let removed = [];
+
+        for (let key of [`level_${levelName}`, `level_${levelName}_description`]) {
+            let entry = new RegExp(`\\r?\\n[ \\t]*${key}[ \\t]*=[ \\t]*\\{[^{}]*\\}[ \\t]*,?`);
+
+            if (entry.test(text)) {
+                text = text.replace(entry, '');
+                removed.push(key);
+            }
+        }
+
+        if (removed.length > 0) {
+            fs.writeFileSync(localizationFile, text);
+            done.push(`Removed the texts ${removed.join(' and ')} from "${localizationFile}"`);
+        }
+    }
+}
+
+// Removes the level from the Content's mod_tools DLC and deletes its package and terror events file
+function _unregisterLevel(contentDir, modName, levelName, done) {
+    let levelDir = _levelDir(modName, levelName);
+    let packageResource = `resource_packages/levels/${modName}/${levelName}`;
+    let terrorEventsResource = `scripts/settings/terror_events/terror_events_${levelName}`;
+
+    for (let file of [packageResource + '.package', terrorEventsResource + '.lua']) {
+        let fullPath = path.combine(contentDir, file);
+
+        if (fs.existsSync(fullPath)) {
+            fs.unlinkSync(fullPath);
+            done.push(`Deleted "${fullPath}"`);
+        }
+    }
+
+    let modToolsPackage = path.combine(contentDir, MOD_TOOLS_PACKAGE);
+    let entries = [packageResource, terrorEventsResource, ...LEVEL_DATA_FILES.map(name => `${levelDir}/${name}`)];
+    if (entries.map(entry => _removeFromList(modToolsPackage, entry)).some(removed => removed)) {
+        done.push(`Removed the level from "${modToolsPackage}"`);
+    }
+
+    let levelSettingsFile = path.combine(contentDir, MOD_TOOLS_LEVEL_SETTINGS);
+    let text = fs.readFileSync(levelSettingsFile, 'utf8');
+    let newline = _newlineOf(text);
+    let lines = text.split(/\r?\n/);
+    let removedEntry = _removeBlock(lines, new RegExp(`^LevelSettings\\.${levelName}\\s*=`), '}');
+    let removedLoop = _removeBlock(lines, new RegExp(`^for .* in pairs\\(require\\("${levelDir}/level_settings"\\)\\)`), 'end');
+
+    if (removedEntry || removedLoop) {
+        fs.writeFileSync(levelSettingsFile, lines.join(newline));
+        done.push(`Removed LevelSettings.${levelName} from "${levelSettingsFile}"`);
+    }
+}
+
+// Removes the lines from the one matching start to the first line that is exactly end, with the comment lines right
+// above them and the blank line before those. Returns whether start was found.
+function _removeBlock(lines, start, end) {
+    let first = lines.findIndex(line => start.test(line));
+
+    if (first === -1) {
+        return false;
+    }
+
+    let last = lines.indexOf(end, first);
+    if (last === -1) {
+        throw new Error(`No "${end}" after "${lines[first]}"`);
+    }
+
+    while (first > 0 && lines[first - 1].startsWith('--')) {
+        first--;
+    }
+
+    if (first > 0 && lines[first - 1].trim() === '') {
+        first--;
+    }
+
+    lines.splice(first, last - first + 1);
+    return true;
+}
+
 // The mod's config.json, which lists its levels by name. A mod without one has none.
 function readConfig(modDir) {
     let file = path.combine(modDir, CONFIG_FILE);
@@ -469,7 +589,7 @@ function _writeConfig(modDir, config) {
 function _writeLevelsScript(modDir, modName, levelNames, done) {
     let file = path.combine(modDir, _levelsScript(modName) + '.lua');
     let lines = [
-        `-- Generated by vmb from config.json. Don't edit, vmb add and vmb sync overwrite it.`,
+        `-- GENERATED BY VMB FROM config.json. DO NOT EDIT.`,
         `local mod = get_mod("${modName}")`,
         '',
         'if not mod.levels then',
@@ -647,6 +767,20 @@ function _addToList(packageFile, listName, entry) {
     return true;
 }
 
+// Removes an entry from a .package file's lists. Returns whether it was there.
+function _removeFromList(packageFile, entry) {
+    let text = fs.readFileSync(packageFile, 'utf8');
+    let escaped = entry.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let line = new RegExp(`^[ \\t]*"${escaped}"[ \\t]*,?[ \\t]*\\r?\\n`, 'm');
+
+    if (!line.test(text)) {
+        return false;
+    }
+
+    fs.writeFileSync(packageFile, text.replace(line, ''));
+    return true;
+}
+
 function _newlineOf(text) {
     return text.includes('\r\n') ? '\r\n' : '\n';
 }
@@ -679,4 +813,4 @@ function _makeDir(dir) {
     fs.mkdirSync(dir);
 }
 
-module.exports = { addLevel, syncLevels, readConfig };
+module.exports = { addLevel, removeLevel, syncLevels, readConfig };
