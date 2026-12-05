@@ -274,8 +274,8 @@ to the wiki from there.
 - The old wiki's pages were for vmb 1.x. They're updated for vmb 2: no `-g` or Vermintide 1 folders, `itemV2.cfg`,
   `keep_as_is`, `--dot`, the .vmbrc options vmb 2 has. Pages for `resolve`, `add`, `remove`, `sync` and `refresh`
   are new, from the README. The Linux guide, for the 1.x `linux_support` branch, is dropped (the user asked).
-- `pkg` packs `docs` into vmb.exe. `vmb`, `vmb help` and `vmb --help` print `Home` and vmb's version (the user asked for them to match; the
-  hard-coded usage text is gone), and
+- `pkg` packs `docs` into vmb.exe. `vmb`, `vmb help` and `vmb --help` print the hard-coded usage, the same for all three (the user asked for them to
+  match, with the usage, not `Home`); `vmb help home` prints `Home`, and
   `vmb help <topic>` or `vmb <command> --help` a page: a command's name or another page's name, in any case. Markdown
   is stripped for the terminal, and links to other pages say which `vmb help` shows them. An unknown topic lists the
   topics.
