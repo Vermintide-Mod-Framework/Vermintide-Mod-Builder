@@ -1,6 +1,6 @@
 import * as print from '../print.js';
 
-import watch from '../lib/glob-debounced-watch.js';
+import watch from '../lib/glob_debounced_watch.js';
 import * as path from '../lib/path.js';
 
 import * as cl from '../modules/cl.js';
