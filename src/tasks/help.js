@@ -4,7 +4,7 @@ import * as cl from '../modules/cl.js';
 
 import * as docs from '../tools/docs.js';
 
-import version from '../version.js';
+import packageJson from '../../package.json' with { type: 'json' };
 
 // vmb and vmb help print the usage, vmb help <topic> and vmb <command> --help a page
 export default function taskHelp(taskName) {
@@ -41,7 +41,7 @@ export default function taskHelp(taskName) {
                 'For more information on specific commands:\n' +
                 '  vmb help <command>\n' +
                 '  vmb      <command> --help\n\n' +
-                `Vermintide Mod Builder v${version}`
+                `Vermintide Mod Builder v${packageJson.version}`
         );
         return 0;
     }

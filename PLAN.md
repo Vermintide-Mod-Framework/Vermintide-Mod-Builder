@@ -722,7 +722,7 @@ removed.
 - [x] Dependencies updated (the user asked, 2026-12-05). Replaced by what Node 26 has: `@octetstream/promisify` by
       `util.promisify`, `del` by reading the folder and unlinking, and `opn` (deprecated; its successor `open` is ESM-only)
       by url.dll's handler through rundll32, in `src/lib/open_url.js`. The release build is `build.js` instead of gulp,
-      as `gulp-vinyl-zip` is deprecated: it writes the version, runs pkg and zips with `archiver` 8. Updated to their
+      as `gulp-vinyl-zip` is deprecated: it runs pkg and zips with `archiver` 8. Updated to their
       latest: ejs 7, glob-watcher 6, gulp-rename 2 (no more `DEP0180` warning), gulp-replace 1, merge-stream 2, vinyl-fs 4.
       Tests, `resolve`, `sync`, `watch`, a build of Example Mission, `pnpm build` and the exe work. Not run: opening a URL,
       which `create`, `publish`, `upload`, `open` and `help <command>` do.
@@ -775,6 +775,10 @@ removed.
       `config` and `build` exited by itself with its code, and `watch` kept running until stopped. `create`, `upload`,
       `publish` and `open` weren't run, since they upload or open a browser. The uploader, compiler and registry
       lookup are awaited until they close, and the URL opener lets go of its process, so they end with their work.
+- [x] The version is only in `package.json` (the user asked, 2026-12-06). `vmb --version`, `vmb help` and `build.js`
+      import it from there. `src/version.js` was a copy from 1.x that only `pnpm build` rewrote, so it went stale. pkg
+      packs `package.json` into vmb.exe: the exe prints the version from a folder without one.
+- [x] 2.0.0-alpha6 published as a pre-release by the workflow (2026-12-06).
 - [x] The plan for the level's default pictures: the big one, the small one and the loading screen (2026-12-05).
 - [x] The default pictures made by `vmb add level`, with 2 unit tests. Added a level to a copy of Example Mission and
       the Content's files: it made the three PNGs, textures and materials, the five fields and the package entries, and

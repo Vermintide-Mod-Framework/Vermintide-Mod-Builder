@@ -1,5 +1,6 @@
+import packageJson from '../package.json' with { type: 'json' };
+
 import * as print from './print.js';
-import version from './version.js';
 
 import * as cl from './modules/cl.js';
 import * as config from './modules/config.js';
@@ -15,7 +16,7 @@ export async function vmb(argv, configData) {
 
     // Early execution and exit for --version param
     if (cl.get('version')) {
-        console.log(version);
+        console.log(packageJson.version);
         return 0;
     }
 

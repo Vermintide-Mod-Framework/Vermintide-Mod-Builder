@@ -1,29 +1,22 @@
-// pnpm build: writes src/version.js, builds vmb.exe and packs the release into vmb-<version>.zip
+// pnpm build: builds vmb.exe and packs the release into vmb-<version>.zip
 
 import fs from 'node:fs';
 
 import { ZipArchive } from 'archiver';
 import pkg from '@yao-pkg/pkg';
 
+import packageJson from './package.json' with { type: 'json' };
+
 // Plus an empty mods folder. resources has files that help modders make a level's pictures.
 const ZIP_FOLDERS = ['.template', '.template-vmf', 'resources'];
 const ZIP_FILES = ['vmb.exe', 'LICENSE'];
 
 try {
-    const version = applyVersion();
     await pkg.exec(['.']);
-    await zipVmb(version);
+    await zipVmb(packageJson.version);
 } catch (error) {
     console.error(error);
     process.exitCode = 1;
-}
-
-// Copies package.json's version to src/version.js for vmb --version
-function applyVersion() {
-    const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-
-    fs.writeFileSync('src/version.js', `export default '${version}';\n`);
-    return version;
 }
 
 function zipVmb(version) {
