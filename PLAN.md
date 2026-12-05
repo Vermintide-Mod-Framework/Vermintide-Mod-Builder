@@ -97,6 +97,43 @@ user deletes it. The junction stays too, since the folder is still there. The li
 A level that isn't in `config.json` is an error, and so is a `LevelSettings.<level_name>` in the Content that isn't
 this level's. Either way nothing is changed.
 
+## vmb add soundbank
+
+`vmb add soundbank <mod_name> <bank_file>` puts a sound bank made in Wwise into the mod (the user asked, 2026-12-05).
+Making the bank is not part of vmb. Fixing it and adding it to the mod is.
+
+`<bank_file>` is the `.bnk` that Wwise 2018.1 generated, the version the game uses. The bank's name is the file's name.
+Next to it is the `SoundbanksInfo` file Wwise writes, which the exporter reads.
+
+It does, in order:
+
+1. Exports the bank into the mod's `wwise/<mod_name>`, with the SDK's `sdk/tools/wwise/wwise_single_event_exporter.exe`.
+   It writes the `.wwise_bank`, `.wwise_dep` and metadata files. This exporter takes the metadata file's name, so each
+   bank gets its own. The SDK's `wwise_exporter.exe` always writes `project.wwise_metadata`, so two banks from
+   different Wwise projects would overwrite each other's.
+2. Fixes what the game can't load:
+   - the version in the bank's header becomes the game's own banks' version, `28bc1192`, since the game checks it;
+   - `duration_type = null` in the metadata gets a value, since the game's compiler needs one. The exporter leaves it
+     empty for a sound that loops.
+3. Adds `wwise/<mod_name>/<bank>` under `wwise_dep` in the mod's package. The mod doesn't need `Wwise.load_bank`:
+   Red Moon Inn and Unreal Tournament only list their banks there.
+4. Links `wwise/<mod_name>` into the Content, as `vmb sync` does, so ToolCenter test runs can play the bank.
+
+Red Moon Inn's `tools/make_music_bank.py` does steps 1 and 2 by hand for its music.
+
+Adding a bank that's already there replaces its files, so the same command updates a bank.
+
+`vmb remove soundbank <mod_name> <bank>` deletes the bank's files from `wwise/<mod_name>` and takes it out of the
+package's `wwise_dep`. A bank the package doesn't list is an error.
+
+Open:
+
+- which `duration_type` an empty one gets. Red Moon Inn's looping music got `"Infinite"`. Check which other events the
+  exporter leaves empty before choosing;
+- whether a ToolCenter test run also needs the bank in the level's package in the Content,
+  `resource_packages/levels/<mod_name>/<level_name>.package`. Check how Red Moon Inn's music plays there;
+- whether it takes the `.bnk` file, or Wwise's output folder and a bank name.
+
 ## vmb sync
 
 `vmb sync <mod_name>` writes `levels.lua` again and sets the Content up again for every level in `config.json`. It is for
@@ -529,3 +566,6 @@ removed.
 - [ ] The wiki workflow run on GitHub, against the user's private repo, once `WIKI_REPO` and `WIKI_TOKEN` are set.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
       run with its terror events.
+- [x] The plan for `vmb add soundbank` (2026-12-05).
+- [ ] `vmb add soundbank` and `vmb remove soundbank`, with the open questions settled.
+- [ ] A bank added this way, built, and heard in the game and in a ToolCenter test run.
