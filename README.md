@@ -86,7 +86,7 @@ ToolCenter doesn't notice changes made to the mod's files outside the editor. Ru
 - `build`
 - `refresh` - so ToolCenter compiles levels saved in the editor
 
-Set `watch_actions` in .vmbrc to choose which ones run, or skip one with `--no-sync`, `--no-resolve`, `--no-build` or `--no-refresh`.
+Set `watch_actions` in .vmbrc to choose which ones run. For a single run, pick them with `--actions sync,build`, or skip one with `--no-sync`, `--no-resolve`, `--no-build` or `--no-refresh`.
 
 ### Building VMB executable
 

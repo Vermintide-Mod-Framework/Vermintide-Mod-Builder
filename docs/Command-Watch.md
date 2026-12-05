@@ -2,6 +2,7 @@ Automatically build all or specified mods from current directory on changes.
 
     vmb watch [<mod_name1> <mod_name2>...] [--ignore-errors] [--verbose] [--clean] [--id <item_id>]
                                            [--no-workshop] [--source]
+                                           [--actions <action1>,<action2>...]
                                            [--no-sync] [--no-resolve] [--no-build] [--no-refresh]
 
 ### Description
@@ -16,6 +17,8 @@ Run these actions on a mod every time one of its files changes, in this order:
 Set `watch_actions` in .vmbrc to choose which ones run.
 
 ### Parameters
+
+`--actions <action1>,<action2>...` - run these actions instead of the ones in `watch_actions`.
 
 `--no-sync`, `--no-resolve`, `--no-build`, `--no-refresh` - skip an action.
 

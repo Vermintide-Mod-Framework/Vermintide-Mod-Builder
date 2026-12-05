@@ -195,9 +195,25 @@ export default async function taskWatch() {
     return { exitCode, finished: false };
 }
 
-// watch_actions minus the ones turned off with --no-<action>
+// --actions, or watch_actions, minus the ones turned off with --no-<action>
 function _getActions() {
-    return pickActions(config.get('watchActions'), action => cl.get('no-' + action));
+    return pickActions(listedActions(cl.get('actions'), config.get('watchActions')), action => cl.get('no-' + action));
+}
+
+// --actions sync,build replaces watch_actions for this run
+export function listedActions(fromCommandLine, fromConfig) {
+    if (fromCommandLine === undefined) {
+        return fromConfig;
+    }
+
+    if (typeof fromCommandLine !== 'string') {
+        throw new Error(`--actions needs a list, like --actions sync,build. The actions are: ${ACTIONS.join(', ')}`);
+    }
+
+    return fromCommandLine
+        .split(',')
+        .map(action => action.trim())
+        .filter(action => action);
 }
 
 // Returns the enabled actions in run order

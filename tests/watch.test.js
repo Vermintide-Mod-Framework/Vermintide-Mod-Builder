@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { pickActions } from '../src/tasks/watch.js';
+import { listedActions, pickActions } from '../src/tasks/watch.js';
 
 const NONE_OFF = () => false;
 
@@ -13,6 +13,18 @@ test('the actions run in a fixed order, whatever order they are listed in', () =
         'refresh'
     ]);
     assert.deepEqual(pickActions(['refresh', 'sync'], NONE_OFF), ['sync', 'refresh']);
+});
+
+test('--actions replaces watch_actions, and --no-<action> still applies to it', () => {
+    const config = ['sync', 'resolve', 'build', 'refresh'];
+
+    assert.deepEqual(listedActions(undefined, config), config);
+    assert.deepEqual(listedActions('refresh, build', config), ['refresh', 'build']);
+    assert.deepEqual(
+        pickActions(listedActions('build,refresh', config), action => action === 'refresh'),
+        ['build']
+    );
+    assert.throws(() => listedActions(true, config), /--actions needs a list/);
 });
 
 test('--no-<action> takes an action out', () => {

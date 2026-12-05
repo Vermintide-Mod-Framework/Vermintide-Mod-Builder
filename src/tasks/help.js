@@ -30,6 +30,7 @@ export default function taskHelp(taskName) {
                 '                                           [--no-workshop] [--source]\n\n' +
                 '  vmb watch   [<mod_name1> <mod_name2>...] [--ignore-errors] [--verbose] [--clean] [--id <item_id>]\n' +
                 '                                           [--no-workshop] [--source]\n' +
+                '                                           [--actions <action1>,<action2>...]\n' +
                 '                                           [--no-sync] [--no-resolve] [--no-build] [--no-refresh]\n\n' +
                 '  vmb resolve [<mod_name1> <mod_name2>...]\n\n' +
                 '  vmb info    [<mod_name1> <mod_name2>...] [--show-cfg]\n\n' +
