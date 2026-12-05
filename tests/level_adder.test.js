@@ -132,7 +132,7 @@ test("add level writes the level's settings with their default values", () => {
         assert.ok(settings.includes(`\n${line}`), line);
     }
     assert.match(settings, /\tboss_events = \{\n\t\trecurring_distance = 300,\n\t\tsafe_dist = 150,\n\t\},/);
-    assert.match(settings, /\tpickup_settings = \{\n\t\tdefault = \{\n\t\t\tprimary = \{\n\t\t\t\tammo = 4,/);
+    assert.match(settings, /\tpickup_settings = \{\n\t\tdefault = \{\n\t\t\tprimary = \{ -- [^\n]*\n\t\t\t\tammo = 4,/);
     // Editor test runs set their own packages, and this file is merged over them
     assert.doesNotMatch(settings, /packages/);
 
