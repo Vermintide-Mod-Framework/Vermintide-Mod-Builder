@@ -125,9 +125,11 @@ says how.
 
 `vmb remove level` takes both materials out of the mod's package. The files stay with the level's folder.
 
-The loading screen isn't one of them. Custom Missions has no field for it, and the game picks it by
-`loading_ui_package_name`, loading `materials/ui/loading_screens/<name>` (`LoadingView.texture_resource_loaded`). Red
-Moon Inn gets its own with a hook on that function. It stays on the "Not decided" list.
+The loading screen isn't covered yet; it's on the "Not decided" list. Custom Missions does take one: its
+`loading_screen` field names a material the level mod's package has, and Custom Missions hooks
+`LoadingView.texture_resource_loaded` to show it. The loading view draws `materials/ui/loading_screens/<name>`, so the
+material has to be at that path, and its entry is `loading_screen`. The Vermintide 1 mini-missions port does it for
+its four levels, with 1920 by 1080 pictures. Red Moon Inn does the same with its own hook.
 
 Open:
 
