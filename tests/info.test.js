@@ -28,8 +28,8 @@ test('info lists the levels, and what each is missing in the Content', () => {
 
     assert.deepEqual(levelLines(['inn', 'cellar'], content, modDir, 'my_mod'), [
         'Levels:',
-        '  inn - OK',
-        '  cellar - missing level package. Run vmb sync my_mod'
+        '  inn',
+        '  cellar - missing from the Modding Tools Content (level package). Run vmb sync my_mod'
     ]);
 });
 

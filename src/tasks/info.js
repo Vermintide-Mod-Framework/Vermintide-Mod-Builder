@@ -120,7 +120,7 @@ export default async function taskInfo() {
             try {
                 contentDir = await modTools.getContentDir();
             } catch (contentError) {
-                print.warn(`${contentError.message}\nCan't check the levels.`);
+                print.warn(`${contentError.message}\nCan't check the levels in the Modding Tools Content.`);
                 contentDir = null;
             }
         }
@@ -147,8 +147,8 @@ export function levelLines(levelNames, contentDir, modDir, modName) {
             const missing = levelAdder.missingSetup(contentDir, modDir, modName, levelName);
 
             return missing.length === 0
-                ? `  ${levelName} - OK`
-                : `  ${levelName} - missing ${missing.join(', ')}. Run vmb sync ${modName}`;
+                ? `  ${levelName}`
+                : `  ${levelName} - missing from the Modding Tools Content (${missing.join(', ')}). Run vmb sync ${modName}`;
         })
     ];
 }
