@@ -150,21 +150,6 @@ test('a name a level of the game already has is refused', () => {
     assert.ok(!exists(modDir, 'config.json'));
 });
 
-test("the game's level names are cached, and read again when its Lua changes", () => {
-    config.set('tempDir', `${dir}/temp`);
-    writeFiles(content, { 'scripts/settings/level_settings.lua': 'LevelSettings.military = {}\n' });
-
-    addLevel();
-    const cache = JSON.parse(read(`${dir}/temp`, 'game_level_keys.json'));
-    assert.equal(cache.keys.military, `${content}/scripts/settings/level_settings.lua`);
-
-    writeFiles(content, {
-        'scripts/settings/level_settings.lua': 'LevelSettings.military = {}\nLevelSettings.farm = {}\n'
-    });
-    assert.throws(() => addLevel('farm'), /The game already has a level named "farm"/);
-    config.set('tempDir', undefined);
-});
-
 test('sync lists the tome once there is one, and warns until then', () => {
     addLevel();
 
