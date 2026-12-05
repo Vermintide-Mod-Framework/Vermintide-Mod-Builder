@@ -19,7 +19,7 @@ const defaultData = {
 
     tools_id: '866060',
 
-    fallback_tools_dir: 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 Modding Tools/',
+    fallback_tools_dir: 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 SDK/',
 
     // Vermintide 2 Modding Tools Content, the level editor's project
     content_id: '2448250',

@@ -779,6 +779,9 @@ removed.
       import it from there. `src/version.js` was a copy from 1.x that only `pnpm build` rewrote, so it went stale. pkg
       packs `package.json` into vmb.exe: the exe prints the version from a folder without one.
 - [x] 2.0.0-alpha6 published as a pre-release by the workflow (2026-12-06).
+- [x] The default `fallback_tools_dir` is `Vermintide 2 SDK`, the folder Steam installs the SDK in. It was 1.x's
+      `Vermintide 2 Modding Tools`, which doesn't exist, so `--use-fallback` and a failed registry lookup couldn't find
+      the SDK. With `--use-fallback` and no `fallback_tools_dir` in `.vmbrc`, a copy of Example Mission built.
 - [x] The plan for the level's default pictures: the big one, the small one and the loading screen (2026-12-05).
 - [x] The default pictures made by `vmb add level`, with 2 unit tests. Added a level to a copy of Example Mission and
       the Content's files: it made the three PNGs, textures and materials, the five fields and the package entries, and
