@@ -79,48 +79,60 @@ starting with a letter, and no level of the game may have it.
 `vmb add-level` is gone, not kept as another name: it was only in the 2.0.0 alpha builds. `vmb resolve-sources` is
 `vmb resolve` the same way (the user asked, 2026-12-05), to match the watch action's name.
 
-### The level's map picture
+### The level's pictures
 
-`vmb add level` gives the level a default map picture, which the modder replaces by overwriting one PNG (the user
-asked, 2026-12-05). The default is the game's question mark picture, `level_image_any` (the user's choice). It is 168
-by 168, cut to the map's octagon, from `gui/1080p/level_images/gui_level_images_atlas.png` in the Content, at the UVs in
-`scripts/ui/atlas_settings/gui_level_images_atlas.lua`. vmb ships the cut picture as
-`embedded/templates/level/level_image.png` and copies it as it is.
+`vmb add level` gives the level default pictures, which the modder replaces by overwriting PNGs (the user asked,
+2026-12-05). Custom Missions takes two pictures for a level:
 
-The game shows the same picture for a level without one, so the default looks the same as no picture. What it adds is
-the wiring, so a picture of the modder's own needs nothing but the PNG.
+| Picture             | Shown on                                                                                           | Size                                                          | Default           |
+| ------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------- |
+| `level_image`       | the map, the victory screen, the score screen, the lobby browser's selected game, the mission vote | 168 by 168, cut to the map's octagon, the corners transparent | `level_image_any` |
+| `small_level_image` | the lobby browser's list of games                                                                  | 97 by 58, with a black edge 2 pixels wide                     | `any_small_image` |
 
-How a level gets a picture of its own, as `test_level` does it through Custom Missions:
+The defaults are the game's question mark pictures (the user's choice). vmb cuts nothing at run time: it ships them as
+`embedded/templates/level/level_image.png` and `small_level_image.png`, cut from
+`gui/1080p/level_images/gui_level_images_atlas.png` in the Content at the UVs in
+`scripts/ui/atlas_settings/gui_level_images_atlas.lua`, and copies them as they are.
+
+The game shows the same pictures for a level without them, so the defaults look the same as no pictures. What they add
+is the wiring, so pictures of the modder's own need nothing but the PNGs.
+
+How a level gets a picture of its own through Custom Missions, as `test_level` does for the big one and the Vermintide
+1 mini-missions port for both:
 
 - a PNG, with a `.texture` next to it in the `texture_categories/gui` category;
 - a `.material` with the `gui:DIFFUSE_MAP` shader and the texture as its `diffuse_map`. Its one entry is named after
-  the picture, `level_image_<level_name>`. Custom Missions registers the picture with VMF by that name;
+  the picture. Custom Missions registers the big picture with VMF by that name, and adds the small one to the game's
+  textures that aren't in an atlas;
 - the material in the mod's package, under `material`;
-- `level_image = "level_image_<level_name>"` and `level_image_material = "<the material's path>"` in the level's
-  definition. Custom Missions gives the material to every UI renderer that draws mission pictures.
+- the picture's name and its material's path in the level's definition: `level_image` and `level_image_material`,
+  `small_level_image` and `small_level_image_material`. Custom Missions gives the materials to the UI renderers that
+  draw them.
 
 So `vmb add level` makes, where they're missing, in the level's folder `levels/<mod_name>/<level_name>`:
 
-- `level_image.png`, the default picture;
-- `level_image.texture`, as `test_level`'s, with `levels/<mod_name>/<level_name>/level_image` as its input;
-- `level_image.material`, with the entry `level_image_<level_name>`.
+- `level_image.png` and `small_level_image.png`, the defaults;
+- a `.texture` for each, as `test_level`'s, with the PNG's path without its extension as its input;
+- a `.material` for each, with the entries `level_image_<level_name>` and `level_image_<level_name>_small`, the
+  names the mini-missions port uses.
 
-It adds `levels/<mod_name>/<level_name>/level_image` under `material` in the mod's package, and `level.lua` gets
-`level_image` and `level_image_material`. The level's folder is linked into the Content, so ToolCenter compiles the
-picture with the level. The level's name is unique among the game's levels and the mod's, so the picture's name is too.
+It adds both materials under `material` in the mod's package, and `level.lua` gets the four fields. The level's folder
+is linked into the Content, so ToolCenter compiles the pictures with the level. The level's name is unique among the
+game's levels and the mod's, so the pictures' names are too.
 
-To use a picture of their own, the modder overwrites `level_image.png` with a 168 by 168 picture cut to the same
-octagon, with the corners transparent. The README says how.
+To use pictures of their own, the modder overwrites the PNGs with pictures of the same size and shape. The README
+says how.
 
-`vmb remove level` takes the material out of the mod's package. The files stay with the level's folder.
+`vmb remove level` takes both materials out of the mod's package. The files stay with the level's folder.
 
-The small picture for the lobby browser (97 by 58) isn't made: without one, the game shows its own "any" small
-picture, `any_small_image`.
+The loading screen isn't one of them. Custom Missions has no field for it, and the game picks it by
+`loading_ui_package_name`, loading `materials/ui/loading_screens/<name>` (`LoadingView.texture_resource_loaded`). Red
+Moon Inn gets its own with a hook on that function. It stays on the "Not decided" list.
 
 Open:
 
 - levels added before this. Their `level.lua` is the modder's and vmb doesn't edit it, so running `vmb add level`
-  again would make the files and the package entry, but the modder adds the two fields to `level.lua` by hand.
+  again would make the files and the package entries, but the modder adds the four fields to `level.lua` by hand.
 
 ## vmb remove
 
@@ -653,6 +665,7 @@ removed.
       10 unit tests.
 - [x] Each bank's file kept in `config.json`, and `vmb add soundbank` without a file exports banks again from it.
 - [ ] A bank added this way, built, and heard in the game and in a ToolCenter test run.
-- [x] The plan for the level's default map picture (2026-12-05).
-- [ ] The default map picture made by `vmb add level`, with unit tests.
-- [ ] A level with the default picture, then with its PNG replaced, built and seen on the map in the game.
+- [x] The plan for the level's default pictures, the big one and the small one (2026-12-05).
+- [ ] The default pictures made by `vmb add level`, with unit tests.
+- [ ] A level with the default pictures, then with its PNGs replaced, built and seen on the map and in the lobby
+      browser in the game.
