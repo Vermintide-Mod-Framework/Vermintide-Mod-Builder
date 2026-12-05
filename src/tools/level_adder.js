@@ -139,11 +139,19 @@ export function removeLevel(modName, levelName) {
     modConfig.write(modName, settings);
     done.push(`Removed the level from "${modConfig.filePath(modName)}"`);
 
-    const loadingScreen = _pictures(modName, levelName).at(-1).material;
-    done.push(
-        `Kept the level's folder "${_mod(modName, _levelDir(modName, levelName))}" and its loading screen's material ` +
-            `"${_mod(modName, `${loadingScreen}.material`)}". Delete them if you don't need them.`
-    );
+    // Names only the files that are there
+    const levelFolder = _mod(modName, _levelDir(modName, levelName));
+    const loadingScreen = _mod(modName, `${_pictures(modName, levelName).at(-1).material}.material`);
+    const kept = [
+        fs.existsSync(levelFolder) && `the level's folder "${levelFolder}"`,
+        fs.existsSync(loadingScreen) && `the level's loading screen material "${loadingScreen}"`
+    ].filter(Boolean);
+    const them = kept.length > 1 ? 'them' : 'it';
+
+    if (kept.length > 0) {
+        done.push(`Kept ${kept.join(' and ')}. Delete ${them} if you don't need ${them}.`);
+    }
+
     return done;
 }
 

@@ -321,6 +321,27 @@ test("remove level undoes add level, but keeps the level's folder", () => {
     assert.ok(exists(modDir, `${LOADING_SCREEN}.material`));
 });
 
+test('remove level only names the kept files that are there', () => {
+    addLevel();
+    const kept = done => done.filter(line => line.startsWith('Kept'));
+
+    assert.deepEqual(kept(levelAdder.removeLevel(MOD, LEVEL)), [
+        `Kept the level's folder "${modDir}/${LEVEL_DIR}" and the level's loading screen material ` +
+            `"${modDir}/${LOADING_SCREEN}.material". Delete them if you don't need them.`
+    ]);
+
+    addLevel();
+    fs.rmSync(`${modDir}/${LOADING_SCREEN}.material`);
+    assert.deepEqual(kept(levelAdder.removeLevel(MOD, LEVEL)), [
+        `Kept the level's folder "${modDir}/${LEVEL_DIR}". Delete it if you don't need it.`
+    ]);
+
+    addLevel();
+    fs.rmSync(`${modDir}/${LOADING_SCREEN}.material`);
+    fs.rmSync(`${modDir}/${LEVEL_DIR}`, { recursive: true });
+    assert.deepEqual(kept(levelAdder.removeLevel(MOD, LEVEL)), []);
+});
+
 test("removing a level the mod doesn't have is an error", () => {
     assert.throws(() => levelAdder.removeLevel(MOD, LEVEL), /test_mod has no level "my_level" in its config\.json/);
 });
