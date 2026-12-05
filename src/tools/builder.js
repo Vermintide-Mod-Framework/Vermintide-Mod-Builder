@@ -1,6 +1,5 @@
 import childProcess from 'node:child_process';
-
-import vinyl from 'vinyl-fs';
+import fs from 'node:fs';
 
 import * as print from '../print.js';
 
@@ -12,6 +11,7 @@ import * as config from '../modules/config.js';
 import * as cfg from '../modules/cfg.js';
 
 import * as modTools from './mod_tools.js';
+import * as modConfig from './mod_config.js';
 import * as sources from './sources.js';
 
 // Builds modName, optionally deleting its temp folder, and copies it to the bundle and workshop dirs
@@ -68,7 +68,6 @@ export async function buildMod(toolsDir, modName, params) {
 
     // Run stingray and process its output
     const modDir = modTools.getModDir(modName);
-    const sdkDir = await modTools.getModToolsDir();
 
     // Mods with sources.txt compile from a staging folder that also has the game files they use
     let sourceDir = modDir;
@@ -77,24 +76,23 @@ export async function buildMod(toolsDir, modName, params) {
         await sources.stage(modDir, sourceDir, bundleDirs);
     }
 
-    const stingrayExitCode = await _runStingray(toolsDir, sourceDir, dataDir, buildDir, sdkDir, verbose, useModCore);
+    const stingrayExitCode = await _runStingray(toolsDir, sourceDir, dataDir, buildDir, verbose, useModCore);
     await _processStingrayOutput(modName, dataDir, stingrayExitCode, ignoreBuildErrors);
 
     // Remove bundle and .mod files from bundle folders
-    await _cleanBundleDir(bundleDir);
+    await cleanBundleDir(bundleDir);
 
     let modWorkshopDir;
     if (makeWorkshopCopy) {
         modWorkshopDir = await _getModWorkshopDir(modName, modId);
-        await _cleanBundleDir(modWorkshopDir);
+        await cleanBundleDir(modWorkshopDir);
     }
 
     // Copy bundle and .mod file to bundleDir and optionally modWorkshopDir
     await _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir);
 
-    // Copy source code, ignoring bundle dirs, item previews and .cfg files
     if (copySource) {
-        await _copySource(modName, bundleDir, bundleDirs, itemPreviews);
+        await copySource(modDir, bundleDir, bundleDirs, itemPreviews);
     }
 
     console.log(`Successfully built ${modName}`);
@@ -122,7 +120,7 @@ async function _getTempDir(modName, shouldRemove) {
 }
 
 // Builds the bundle
-async function _runStingray(toolsDir, modDir, dataDir, buildDir, sdkDir, verbose, useModCore) {
+async function _runStingray(toolsDir, modDir, dataDir, buildDir, verbose, useModCore) {
     const stingrayParams = [
         '--compile-for',
         'win32',
@@ -136,7 +134,7 @@ async function _runStingray(toolsDir, modDir, dataDir, buildDir, sdkDir, verbose
 
     // Use the SDK's core folder unless told to use the mod's
     if (!useModCore) {
-        stingrayParams.push('--map-source-dir', 'core', path.combine(sdkDir, 'sdk'));
+        stingrayParams.push('--map-source-dir', 'core', path.combine(toolsDir, 'sdk'));
     }
 
     // Needs the full path: spawn doesn't look for the exe in cwd
@@ -267,7 +265,7 @@ async function _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir) {
 }
 
 // Removes bundle, .stream and .mod files from bundleDir
-async function _cleanBundleDir(bundleDir) {
+export async function cleanBundleDir(bundleDir) {
     if (!(await pfs.accessibleDir(bundleDir))) {
         return;
     }
@@ -300,7 +298,7 @@ export async function getBundleDirs(modName) {
 }
 
 // Returns arrays with bundle dirs and item previews from all .cfg files
-export async function getRelevantCfgParams(modName, targetBundleDir, targetItemPreview) {
+async function getRelevantCfgParams(modName, targetBundleDir, targetItemPreview) {
     const modDir = modTools.getModDir(modName);
     const bundleDirs = targetBundleDir ? [targetBundleDir] : [];
     const itemPreviews = targetItemPreview ? [targetItemPreview] : [];
@@ -360,26 +358,46 @@ async function _deleteSource(bundleDirs = []) {
     }
 }
 
-// Copies source code, ignoring bundle dirs, ignoredDirsPerMod, item previews and .cfg files
-async function _copySource(modName, targetBundleDir, bundleDirs = [], itemPreviews = []) {
-    const modDir = modTools.getModDir(modName);
-    const ignoredDirs = [...bundleDirs, ...config.get('ignoredDirsPerMod').map(dir => path.combine(modDir, dir))];
-
-    const src = [
-        path.combine(modDir, '/**/*'),
-        '!' + path.combine(modDir, '/*.cfg'),
-        ...ignoredDirs.flatMap(dir => ['!' + dir, '!' + dir + '/**']),
-        ...itemPreviews.map(itemPreview => '!' + itemPreview)
-    ];
-
+// Copies the mod's source to <targetBundleDir>/source, without bundle folders, the mod's ignored_dirs, item previews,
+// .cfg files in the mod's folder, and dot files unless include_dot_files is set
+export async function copySource(modDir, targetBundleDir, bundleDirs = [], itemPreviews = []) {
+    const skipped = [...bundleDirs, ...modConfig.ignoredDirs(modDir), ...itemPreviews].map(file =>
+        path.fix(file).toLowerCase()
+    );
+    const includeDotFiles = config.get('includeDotFiles');
     const sourcePath = path.combine(targetBundleDir, 'source');
 
+    const isCopied = source => {
+        const file = path.fix(source);
+        const relative = path.relative(modDir, file).split(path.sep).join('/');
+
+        if (!relative) {
+            return true;
+        }
+
+        if (!includeDotFiles && relative.split('/').some(name => name.startsWith('.'))) {
+            return false;
+        }
+
+        if (!relative.includes('/') && relative.endsWith('.cfg')) {
+            return false;
+        }
+
+        const lower = file.toLowerCase();
+        return !skipped.some(skippedPath => lower === skippedPath || lower.startsWith(skippedPath + '/'));
+    };
+
+    // File by file: fs.cp won't copy a folder into its own subfolder, and the source goes into the mod's bundle folder
     console.log(`Copying source files to "${sourcePath}"`);
-    return await new Promise((resolve, reject) => {
-        vinyl
-            .src(src, { base: modDir, dot: config.get('includeDotFiles'), encoding: false })
-            .pipe(vinyl.dest(sourcePath, { encoding: false }))
-            .on('error', reject)
-            .on('end', resolve);
-    });
+    for (const entry of fs.readdirSync(modDir, { recursive: true, withFileTypes: true })) {
+        const file = path.combine(entry.parentPath, entry.name);
+
+        if (!entry.isFile() || !isCopied(file)) {
+            continue;
+        }
+
+        const target = path.combine(sourcePath, path.relative(modDir, file));
+        await pfs.mkdir(path.dirname(target), { recursive: true });
+        await pfs.copyFile(file, target);
+    }
 }

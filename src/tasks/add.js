@@ -11,17 +11,15 @@ const KINDS = {
     level: addLevel
 };
 
-const USAGE = `Usage: vmb add <kind> <mod_name> <name>, with <kind> one of: ${Object.keys(KINDS).join(', ')}`;
-
 // vmb add <kind> <mod_name> <name>
 export default async function taskAdd() {
     const [kind, modName, name] = cl.getPlainArgs();
 
     let error;
     if (!kind || !modName || !name) {
-        error = USAGE;
+        error = 'Missing arguments. Run vmb help add.';
     } else if (!KINDS[kind]) {
-        error = `Unknown kind "${kind}". ${USAGE}`;
+        error = `vmb add can't add "${kind}". Run vmb help add.`;
     } else {
         error = await modTools.modFolderError(modName);
     }

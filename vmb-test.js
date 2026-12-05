@@ -9,11 +9,8 @@ await cleanup();
 
 await runTest('create', ['create', 'test']);
 await runTest('build', ['build', 'test']);
-await runTest('publish', ['publish', 'test', '-g', '1']);
-await runTest('config', ['config', '--game', '1']);
-await runTest('upload 1', ['upload', 'test']);
-await runTest('reset', ['config', '--reset']);
-await runTest('upload 2', ['upload', 'test']);
+await runTest('upload', ['upload', 'test', '-n', 'vmb test']);
+await runTest('info', ['info', 'test']);
 
 console.log(`Succesfully finished all tests`);
 

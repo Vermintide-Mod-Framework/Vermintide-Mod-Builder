@@ -2,14 +2,13 @@ import watch from 'glob-watcher';
 
 import * as print from '../print.js';
 
-import * as path from '../lib/path.js';
-
 import * as cl from '../modules/cl.js';
 import * as config from '../modules/config.js';
 
 import * as modTools from '../tools/mod_tools.js';
 import * as builder from '../tools/builder.js';
 import * as levelAdder from '../tools/level_adder.js';
+import * as modConfig from '../tools/mod_config.js';
 import * as sources from '../tools/sources.js';
 
 // In run order. sync goes first since it writes levels.lua and the package, which resolve and build read.
@@ -47,13 +46,15 @@ export default async function taskWatch() {
         return { exitCode: 1, finished: true };
     }
 
-    // Get path to sdk
-    let toolsDir;
-    try {
-        toolsDir = await modTools.getModToolsDir();
-    } catch (error) {
-        print.error(error);
-        return { exitCode: 1, finished: true };
+    // Only build needs the SDK
+    let toolsDir = null;
+    if (actions.includes('build')) {
+        try {
+            toolsDir = await modTools.getModToolsDir();
+        } catch (error) {
+            print.error(error);
+            return { exitCode: 1, finished: true };
+        }
     }
 
     // Only sync and refresh need the Content
@@ -151,12 +152,21 @@ export default async function taskWatch() {
         const bundleDirs = await builder.getBundleDirs(modName);
         mods[modName] = { modDir, bundleDirs };
 
+        let ignoredDirs;
+        try {
+            ignoredDirs = modConfig.ignoredDirs(modDir);
+        } catch (configError) {
+            print.error(configError);
+            exitCode = 1;
+            continue;
+        }
+
         const ignoredSrc = [
             // Ignore temp files stingray creates
             `${modDir}/*.tmp`,
             ...EDITOR_FILES.map(pattern => `${modDir}/**/${pattern}`),
             ...bundleDirs.map(bundleDir => `${bundleDir}/**`),
-            ...config.get('ignoredDirsPerMod').map(ignoredDir => `${path.combine(modDir, ignoredDir)}/**`)
+            ...ignoredDirs.map(ignoredDir => `${ignoredDir}/**`)
         ];
 
         if (cl.get('verbose')) {

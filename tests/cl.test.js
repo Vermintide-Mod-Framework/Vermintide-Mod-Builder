@@ -28,3 +28,24 @@ test('--no-x is a flag of its own, and flags with values still take them', () =>
     assert.equal(cl.get('id'), 5);
     assert.deepEqual(cl.get('_'), ['watch', 'my_mod']);
 });
+
+test('aliases give the same value as the name they belong to', () => {
+    cl.init(['create', 'my_mod', '-t', 'My Mod', '-c', 'bundleBeta', '--desc', 'Hi']);
+
+    assert.equal(cl.get('title'), 'My Mod');
+    assert.equal(cl.get('content'), 'bundleBeta');
+    assert.equal(cl.get('description'), 'Hi');
+});
+
+test('flags a command does not take are listed as typed', () => {
+    cl.init(['build', 'my_mod', '--clen', '-ex', '--folder=mods', '--', '--after']);
+
+    assert.deepEqual(cl.unknownFlags('build'), ['--clen', '-x']);
+    assert.deepEqual(cl.unknownFlags('config'), []);
+});
+
+test('mod names that look like numbers stay strings', () => {
+    cl.init(['build', '123']);
+
+    assert.deepEqual(cl.get('_'), ['build', '123']);
+});

@@ -14,4 +14,4 @@ In the Content, this links `levels/<mod_name>` (and `wwise/<mod_name>`, if the m
 
 ### Notes
 
-Levels need an occlusion culling tome to build. Once the level has geometry, compute occlusion culling in the level editor and run [sync](Command-Sync).
+A new level has no occlusion culling tome. Once the level has geometry, compute occlusion culling in the level editor and run [sync](Command-Sync) to add the tome to the packages.

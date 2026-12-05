@@ -322,6 +322,29 @@ A review agent read vmb 2 (2026-12-05) and the user asked for its bugs to be fix
 
 Unit tests cover 1, 3, 4, 5 and 6. 7 to 10 need the SDK or Steam and aren't tested.
 
+The user then asked for the review's improvements too:
+
+- `src/flags.js` declares every flag: its aliases, whether it takes a value, and which commands take it. The parser
+  gets its value-less flags and aliases from it, so code asks for one name (`cl.get('ignore-errors')`). The command
+  comes first: an unknown command, or a flag the command doesn't take, is an error with exit code 1. `vmb config`
+  takes any flag, for .vmbrc keys. Mod names that look like numbers stay strings.
+- `add`, `remove`, `sync` and `refresh` no longer print their own usage line. They say what's wrong and point to
+  `vmb help <command>` (the user asked).
+- The build uses the SDK folder it's given instead of looking it up again, and `vmb watch` only looks it up when
+  `build` is one of its actions.
+- vinyl-fs, gulp-replace and gulp-rename are gone. `vmb create` walks the template itself: files matching the
+  preview or `template_core_files` (now patterns relative to the template, checked with `path.matchesGlob`) are
+  copied as they are; the others get the mod's name in their path, and text files get the replacements. Files with a
+  zero byte count as binary and are copied as they are. `build --source` copies file by file, since `fs.cp` won't
+  copy a folder into its own subfolder. `copyIfDoesntExist` uses `fs.copyFile`.
+- `ignored_dirs_per_mod` moved from .vmbrc to each mod's `config.json` as `ignored_dirs` (the user asked). A
+  non-empty `ignored_dirs_per_mod` left in .vmbrc is an error that says where it moved.
+- Dead code: `taskManager.addTask` and `getCurrentTask`, the `pfs.appendFile` export, and exports used only inside
+  their own file. `config.set` stays for the tests. `vmb-test.js` runs create, build, upload and info, without the
+  Vermintide 1 flags (not run: it needs Steam and makes a Workshop item).
+- New tests: flags and aliases, unknown flags, config defaults and overrides, cfg values, `copySource` and
+  `cleanBundleDir`.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.

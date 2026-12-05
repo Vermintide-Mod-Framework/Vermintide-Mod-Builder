@@ -9,7 +9,7 @@ import * as levelAdder from '../tools/level_adder.js';
 export default async function taskSync() {
     const [modName] = cl.getPlainArgs();
 
-    const error = modName ? await modTools.modFolderError(modName) : 'Usage: vmb sync <mod_name>';
+    const error = modName ? await modTools.modFolderError(modName) : 'No mod name given. Run vmb help sync.';
 
     if (error) {
         print.error(error);

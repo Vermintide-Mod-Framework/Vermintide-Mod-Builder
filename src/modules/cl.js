@@ -2,47 +2,24 @@
 
 import minimist from '../lib/minimist.js';
 
-// Flags that take no value. Without this list, `vmb build --clean my_mod` reads my_mod as the value of --clean.
-const BOOLEAN_FLAGS = [
-    'all',
-    'clean',
-    'core',
-    'copy-source-code',
-    'source',
-    'cwd',
-    'debug',
-    'dot',
-    'include-dot-files',
-    'e',
-    'ignore-errors',
-    'ignore-build-errors',
-    'h',
-    'help',
-    'no-workshop',
-    'no-sync',
-    'no-resolve',
-    'no-build',
-    'no-refresh',
-    'o',
-    'open',
-    'reset',
-    's',
-    'skip',
-    'show-cfg',
-    'use-fallback',
-    'verbose',
-    'version'
-];
+import * as flags from '../flags.js';
 
+let args = [];
 let argv = {};
 let plainArgs = [];
 
-export function init(args) {
-    argv = minimist(args, { boolean: BOOLEAN_FLAGS });
+export function init(newArgs) {
+    args = [...newArgs];
+    argv = minimist(args, flags.parserOptions());
     plainArgs = [];
 }
 
-// Returns the value of the first key that's set, e.g. get('f', 'folder')
+// The flags given that the command doesn't take
+export function unknownFlags(command) {
+    return flags.unknownFlags(args, command);
+}
+
+// Returns the value of the first key that's set. Aliases from flags.js give the same value, so one name is enough.
 export function get(...keys) {
     for (const key of keys) {
         if (argv[key] !== undefined) {

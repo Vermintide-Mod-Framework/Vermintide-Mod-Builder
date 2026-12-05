@@ -28,11 +28,11 @@ export default async function taskUpload() {
         console.log('No mods to upload');
     }
 
-    const changenoteArg = cl.get('n', 'note', 'changenote');
+    const changenoteArg = cl.get('changenote');
     const changenote = typeof changenoteArg === 'string' ? changenoteArg : '';
 
-    const shouldOpen = cl.get('o', 'open');
-    const skip = cl.get('s', 'skip');
+    const shouldOpen = cl.get('open');
+    const skip = cl.get('skip');
 
     // Get path to sdk
     let modToolsDir;

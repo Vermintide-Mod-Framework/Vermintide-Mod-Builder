@@ -33,7 +33,7 @@ export function init() {
 }
 
 // Sets the name of .cfg file
-export function setBase(newBase) {
+function setBase(newBase) {
     base = newBase;
 }
 
@@ -43,7 +43,7 @@ export function getBase() {
 }
 
 // Sets dir path of .cfg file
-export function setRelativeDir(newDir) {
+function setRelativeDir(newDir) {
     relativeDir = newDir;
 }
 

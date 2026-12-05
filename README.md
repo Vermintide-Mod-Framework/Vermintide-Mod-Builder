@@ -69,7 +69,7 @@ In the mod, it adds the level to `config.json`, creates the level's files in `le
 
 In the Content, it links `levels/<mod_name>` to the mod (and `wwise/<mod_name>`, if the mod has sound banks), and registers the level so you can play it from ToolCenter with `-auto-host-level <level_name>`. It also adds `editor_requires.lua` if it's missing. Without it, the editor's Path Generator fails with `loop or previous error loading module 'scripts/settings/dlcs/morris/morris_buff_settings'`. Compile in ToolCenter and restart the editor after it's added.
 
-Every level needs an occlusion culling tome to build, and the editor can't compute one for an empty level. Once the level has geometry, compute occlusion culling in the editor and run `vmb sync <mod_name>` to add the tome to the packages.
+A new level has no occlusion culling tome, since the editor can't compute one for an empty level. Once the level has geometry, compute occlusion culling in the editor and run `vmb sync <mod_name>` to add the tome to the packages.
 
 `vmb remove level <mod_name> <level_name>` undoes `vmb add level`, but keeps the level's folder.
 

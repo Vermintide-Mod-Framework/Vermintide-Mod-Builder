@@ -9,17 +9,15 @@ const KINDS = {
     level: removeLevel
 };
 
-const USAGE = `Usage: vmb remove <kind> <mod_name> <name>, with <kind> one of: ${Object.keys(KINDS).join(', ')}`;
-
 // vmb remove <kind> <mod_name> <name>: undoes vmb add
 export default async function taskRemove() {
     const [kind, modName, name] = cl.getPlainArgs();
 
     let error;
     if (!kind || !modName || !name) {
-        error = USAGE;
+        error = 'Missing arguments. Run vmb help remove.';
     } else if (!KINDS[kind]) {
-        error = `Unknown kind "${kind}". ${USAGE}`;
+        error = `vmb remove can't remove "${kind}". Run vmb help remove.`;
     } else {
         error = await modTools.modFolderError(modName);
     }

@@ -42,8 +42,6 @@ const defaultData = {
 
     ignored_dirs: [],
 
-    ignored_dirs_per_mod: [],
-
     // Extra folders for vmb resolve to look in, besides the Content. Resource paths are relative to them.
     source_dirs: [],
 
@@ -73,7 +71,6 @@ const values = {
     fallbackSteamAppsDir: undefined, // Fallback steamapps folder
     includeDotFiles: undefined, // Whether to ignore files & folders starting with .
     ignoredDirs: undefined, // Folders that are ignored when scanning for mods
-    ignoredDirsPerMod: undefined, // Folders that are ignored when watching a mod or copying its sourse code
     sourceDirs: undefined, // Folders mods can take resources from besides the Modding Tools Content
     watchActions: undefined, // What vmb watch does when a mod changes
 
@@ -86,8 +83,7 @@ const values = {
     templateDescription: '%%description',
 
     // Files in template
-    coreSrc: undefined, // Blob of files to copy without changes
-    modSrc: undefined, // Blob of files to copy and replace
+    templateCoreFiles: undefined, // Globs, relative to the template, of files create copies without changes
 
     defaultBundleDir: 'bundleV2', // Default folder in which the built bundle is gonna be stored
     bundleExtension: '.mod_bundle', // Extension of built bundle file
@@ -161,7 +157,7 @@ export async function parseData() {
     values.gameId = data.game_id;
     values.toolsId = data.tools_id;
 
-    values.includeDotFiles = cl.get('dot', 'include-dot-files') ?? data.include_dot_files;
+    values.includeDotFiles = cl.get('dot') ?? data.include_dot_files;
 
     // Other config params
     values.fallbackToolsDir = path.absolutify(data.fallback_tools_dir);
@@ -169,7 +165,6 @@ export async function parseData() {
     values.contentId = data.content_id;
     values.fallbackContentDir = path.absolutify(data.fallback_content_dir);
     values.ignoredDirs = data.ignored_dirs;
-    values.ignoredDirsPerMod = data.ignored_dirs_per_mod;
     values.sourceDirs = _getSourceDirs(data.source_dirs);
     values.watchActions = data.watch_actions;
 
@@ -177,13 +172,11 @@ export async function parseData() {
     values.itemPreview = data.template_preview_image;
 
     // Files in template
-    const { coreSrc, modSrc } = _getTemplateSrc(data.template_core_files, values.templateDir);
-    values.coreSrc = coreSrc;
-    values.modSrc = modSrc;
+    values.templateCoreFiles = [values.itemPreview, ...data.template_core_files];
 
     values.ignoreBuildErrors = data.ignore_build_errors;
     values.useFallback = cl.get('use-fallback') ?? data.use_fallback;
-    values.copySource = cl.get('source', 'copy-source-code') ?? data.copy_source_code;
+    values.copySource = cl.get('source') ?? data.copy_source_code;
 }
 
 // Returns a shallow copy of data
@@ -238,7 +231,7 @@ async function _getConfigDir(filename, cwd, exeDir) {
     const rcHomePath = homedir && path.combine(homedir, filename);
     let rcClModsDirPath = '';
 
-    let clModsDir = cl.get('f', 'folder') || '';
+    let clModsDir = cl.get('folder') || '';
     if (clModsDir) {
         clModsDir = path.absolutify(String(clModsDir));
         rcClModsDirPath = path.combine(clModsDir, filename);
@@ -291,6 +284,15 @@ function _validateData(shouldReset) {
             );
         }
     }
+
+    // Moved to each mod's config.json as ignored_dirs
+    if (data.ignored_dirs_per_mod?.length > 0) {
+        throw new Error(
+            `"ignored_dirs_per_mod" in ${values.filename} is now "ignored_dirs" in each mod's config.json. Move it there.`
+        );
+    }
+
+    delete data.ignored_dirs_per_mod;
 }
 
 // Reads and parses json data from file, writes default data to it if shouldReset is true
@@ -338,7 +340,7 @@ async function _getModsDir(modsDir, tempDir) {
     }
 
     // Get mods dir from cl
-    const newModsDir = cl.get('f', 'folder') || '';
+    const newModsDir = cl.get('folder') || '';
 
     if (newModsDir) {
         modsDir = path.fix(String(newModsDir));
@@ -398,7 +400,7 @@ async function _getTemplateDir(templateDir) {
     const templateExePath = path.combine(values.exeDir, templateDir);
     const templateModsDir = path.combine(values.modsDir, templateDir);
     const templateModsDirAccessible = await pfs.accessibleDir(templateModsDir);
-    const clModsDir = cl.get('f', 'folder') || '';
+    const clModsDir = cl.get('folder') || '';
 
     if (clModsDir && templateModsDirAccessible) {
         // Use template from modsDir set via cl param
@@ -416,17 +418,4 @@ async function _getTemplateDir(templateDir) {
         // Use template from the folder with exe
         return templateExePath;
     }
-}
-
-function _getTemplateSrc(configCoreSrc, templateDir) {
-    // Static files from config
-    const coreSrc = [
-        path.combine(templateDir, values.itemPreview),
-        ...configCoreSrc.map(src => path.combine(templateDir, src))
-    ];
-
-    // Folders with mod specific files, without the core files, which aren't altered
-    const modSrc = [templateDir + '/**', ...coreSrc.map(src => '!' + src)];
-
-    return { coreSrc, modSrc };
 }

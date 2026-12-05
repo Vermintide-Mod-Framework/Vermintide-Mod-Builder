@@ -32,8 +32,7 @@ test('create copies binary template files unchanged and fills in the name in tex
         templateName: '%%name',
         templateTitle: '%%title',
         templateDescription: '%%description',
-        coreSrc: [`${templateDir}/core/**`],
-        modSrc: [`${templateDir}/**`, `!${templateDir}/core/**`]
+        templateCoreFiles: ['item_preview.png', 'core/**']
     };
     config.set(...Object.entries(settings).flat(1));
 

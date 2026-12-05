@@ -1,6 +1,4 @@
-import vinyl from 'vinyl-fs';
-import replace from 'gulp-replace';
-import rename from 'gulp-rename';
+import fs from 'node:fs';
 
 import * as pfs from '../lib/pfs.js';
 import * as path from '../lib/path.js';
@@ -32,42 +30,53 @@ export async function copyTemplate(params) {
     // Check that template is valid
     await validateTemplate(templateDir);
 
-    // RegEx's to replace %%name, %%title and %%description
     const regexName = new RegExp(config.get('templateName'), 'g');
-    const regexTitle = new RegExp(config.get('templateTitle'), 'g');
-    const regexDescription = new RegExp(config.get('templateDescription'), 'g');
+    const replacements = [
+        [regexName, modName],
+        [new RegExp(config.get('templateTitle'), 'g'), params.title],
+        [new RegExp(config.get('templateDescription'), 'g'), params.description]
+    ];
+    const coreFiles = config.get('templateCoreFiles');
 
-    // Copy folder, renaming files and dirs and replacing contents
-    // config already has a blob definition for which files should be copied and modified
-    // vinyl-fs reads and writes files as UTF-8 unless encoding is false, which breaks images.
-    // gulp-replace skips binary files.
-    await new Promise((resolve, reject) => {
-        vinyl
-            .src(config.get('modSrc'), { base: templateDir, encoding: false })
-            .pipe(replace(regexName, modName))
-            .pipe(replace(regexTitle, params.title))
-            .pipe(replace(regexDescription, params.description))
-            .pipe(
-                rename(p => {
-                    p.dirname = p.dirname.replace(regexName, modName);
-                    p.basename = p.basename.replace(regexName, modName);
-                })
-            )
-            .pipe(vinyl.dest(modDir, { encoding: false }))
-            .on('error', reject)
-            .on('end', resolve);
-    });
+    for (const relative of _templateFiles(templateDir)) {
+        const source = path.combine(templateDir, relative);
 
-    // Copy files that shouldn't be modified
-    if (config.get('coreSrc').length > 0) {
-        await new Promise((resolve, reject) => {
-            vinyl
-                .src(config.get('coreSrc'), { base: templateDir, encoding: false })
-                .pipe(vinyl.dest(modDir, { encoding: false }))
-                .on('error', reject)
-                .on('end', resolve);
-        });
+        // Core files are copied as they are, everything else gets the mod's name in its path and text
+        if (coreFiles.some(pattern => path.matchesGlob(relative, pattern))) {
+            await _copyFile(source, path.combine(modDir, relative));
+            continue;
+        }
+
+        const target = path.combine(modDir, relative.replace(regexName, modName));
+        const contents = await pfs.readFile(source);
+
+        if (contents.includes(0)) {
+            await _copyFile(source, target);
+            continue;
+        }
+
+        let text = contents.toString('utf8');
+        for (const [regex, value] of replacements) {
+            text = text.replace(regex, () => value);
+        }
+
+        await pfs.mkdir(path.dirname(target), { recursive: true });
+        await pfs.writeFile(target, text);
     }
+}
+
+// Files in the template, relative to it, with forward slashes. Skips names starting with a dot.
+function _templateFiles(templateDir) {
+    return fs
+        .readdirSync(templateDir, { recursive: true, withFileTypes: true })
+        .filter(entry => entry.isFile())
+        .map(entry => path.relative(templateDir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+        .filter(relative => !relative.split('/').some(name => name.startsWith('.')));
+}
+
+async function _copyFile(source, target) {
+    await pfs.mkdir(path.dirname(target), { recursive: true });
+    await pfs.copyFile(source, target);
 }
 
 // Copies contents of placeholder.mod file to modsDir/modName/bundleDir/modName.mod

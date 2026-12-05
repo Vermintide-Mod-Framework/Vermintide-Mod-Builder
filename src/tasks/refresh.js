@@ -9,7 +9,7 @@ import * as levelAdder from '../tools/level_adder.js';
 export default async function taskRefresh() {
     const [modName] = cl.getPlainArgs();
 
-    const error = modName ? await modTools.modFolderError(modName) : 'Usage: vmb refresh <mod_name>';
+    const error = modName ? await modTools.modFolderError(modName) : 'No mod name given. Run vmb help refresh.';
 
     if (error) {
         print.error(error);

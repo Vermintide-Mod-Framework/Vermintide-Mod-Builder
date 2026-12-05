@@ -97,7 +97,7 @@ async function _findSteamAppsDir(libraryDirs, appManifestName) {
 }
 
 // Return steamapps folder path of a specific app
-export async function getSteamAppsDir(appId) {
+async function getSteamAppsDir(appId) {
     const appKey = 'HKEY_CURRENT_USER\\Software\\Valve\\Steam';
     const value = 'SteamPath';
     let steamDir;
@@ -158,7 +158,7 @@ export async function getSteamAppsDir(appId) {
 }
 
 // Returns the folder of a steam app
-export async function getAppDir(appId) {
+async function getAppDir(appId) {
     // Find in which steamapps folder the app manifest file is
     const steamAppsDir = await getSteamAppsDir(appId);
 
@@ -307,15 +307,15 @@ export function getDefaultBundleDir(modName) {
 // Returns an object with all create/upload/publish params
 export function getWorkshopParams() {
     const modName = getFirstModName();
-    const modTitle = cl.get('t', 'title') || modName;
+    const modTitle = cl.get('title') || modName;
 
     return {
         name: modName,
         title: modTitle,
-        description: cl.get('d', 'desc', 'description') || modTitle + ' description',
-        language: cl.get('l', 'language') || 'english',
-        visibility: cl.get('v', 'visibility') || 'private',
-        content: cl.get('c', 'content'),
+        description: cl.get('description') || modTitle + ' description',
+        language: cl.get('language') || 'english',
+        visibility: cl.get('visibility') || 'private',
+        content: cl.get('content'),
         tags: cl.get('tags') || ''
     };
 }
@@ -358,7 +358,7 @@ export async function getBuildParams() {
 
     const modId = modNames.length === 1 ? cl.get('id') : null;
     const makeWorkshopCopy = !cl.get('no-workshop');
-    const ignoreBuildErrors = cl.get('e', 'ignore-errors', 'ignore-build-errors') ?? config.get('ignoreBuildErrors');
+    const ignoreBuildErrors = cl.get('ignore-errors') ?? config.get('ignoreBuildErrors');
 
     const copySource = config.get('copySource');
 

@@ -1,14 +1,22 @@
 // node:fs/promises plus helpers
 
-import fs from 'node:fs';
-import { access, lstat, readdir, rmdir, stat, unlink } from 'node:fs/promises';
-
-import vinyl from 'vinyl-fs';
-import rename from 'gulp-rename';
+import { access, copyFile, lstat, mkdir, readdir, rmdir, stat, unlink } from 'node:fs/promises';
 
 import * as path from './path.js';
 
-export { access, appendFile, lstat, mkdir, readdir, readFile, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
+export {
+    access,
+    copyFile,
+    cp,
+    lstat,
+    mkdir,
+    readdir,
+    readFile,
+    rmdir,
+    stat,
+    unlink,
+    writeFile
+} from 'node:fs/promises';
 
 // Returns the names of the files in dir, except the ones in except
 export async function getFileNames(dir, except) {
@@ -39,7 +47,7 @@ async function _entriesOfKind(dir, except, wantDirs) {
 }
 
 // Returns if file can be accessed
-export async function accessible(file) {
+async function accessible(file) {
     try {
         await access(file);
         return true;
@@ -56,7 +64,7 @@ export async function accessibleDir(file) {
     return await accessibleFileOrDir(file, true);
 }
 
-export async function accessibleFileOrDir(file, isDir) {
+async function accessibleFileOrDir(file, isDir) {
     try {
         const stats = await stat(file);
         return isDir ? stats.isDirectory() : stats.isFile();
@@ -66,7 +74,7 @@ export async function accessibleFileOrDir(file, isDir) {
 }
 
 // Safely deletes file or directory
-export async function deleteFile(dir, file) {
+async function deleteFile(dir, file) {
     const filePath = path.combine(dir, file);
     const stats = await lstat(filePath);
 
@@ -91,34 +99,10 @@ export async function deleteDirectory(dir) {
 
 // Copy sourceFile to destFile if it doesn't exist
 export async function copyIfDoesntExist(sourceFile, destFile) {
-    const sourcePath = path.parse(sourceFile);
-    const destPath = path.parse(destFile);
-
     if (await accessible(destFile)) {
         return;
     }
 
-    return await new Promise((resolve, reject) => {
-        vinyl
-            .src(sourceFile, { base: sourcePath.dir, encoding: false })
-            .pipe(
-                rename(p => {
-                    p.basename = destPath.name;
-                    p.extname = destPath.ext;
-                })
-            )
-            .pipe(vinyl.dest(destPath.dir, { encoding: false }))
-            .on('error', reject)
-            .on('end', resolve);
-    });
-}
-
-export async function copyFile(sourceFile, destFile) {
-    return await new Promise((resolve, reject) => {
-        fs.createReadStream(sourceFile)
-            .on('error', reject)
-            .pipe(fs.createWriteStream(destFile))
-            .on('error', reject)
-            .on('close', resolve);
-    });
+    await mkdir(path.dirname(destFile), { recursive: true });
+    await copyFile(sourceFile, destFile);
 }

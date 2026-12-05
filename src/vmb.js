@@ -22,12 +22,23 @@ export async function vmb(argv, configData) {
     // Init tasks
     taskManager.init(tasks);
 
-    // Get current task from commandline
-    const { taskName, plainArgs } = taskManager.getCurrentTask(cl.get('_'));
+    // The command comes first, then its arguments
+    const [taskName = '', ...plainArgs] = cl.get('_');
     cl.setPlainArgs(plainArgs);
 
+    if (taskName && !taskManager.hasTask(taskName)) {
+        print.error(`Unknown command "${taskName}". Run vmb help for the list.`);
+        return { exitCode: 1, finished: true };
+    }
+
+    const unknownFlags = cl.unknownFlags(taskName || 'help');
+    if (unknownFlags.length > 0) {
+        print.error(`vmb ${taskName || 'help'} doesn't take ${unknownFlags.join(', ')}. Run vmb help ${taskName}.`);
+        return { exitCode: 1, finished: true };
+    }
+
     // Early execution and exit for help task
-    if (cl.get('h', 'help') || !taskName || taskName === 'help') {
+    if (cl.get('help') || !taskName || taskName === 'help') {
         return await taskManager.runTask('help', taskName);
     }
 
