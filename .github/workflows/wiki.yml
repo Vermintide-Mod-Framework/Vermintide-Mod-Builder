@@ -1,0 +1,39 @@
+# Replaces the pages of the wiki repo in the WIKI_REPO variable (owner/name) with docs/. Run by hand.
+# WIKI_TOKEN is a token that can push to that repo. For this repo's own wiki, WIKI_REPO is
+# Vermintide-Mod-Framework/Vermintide-Mod-Builder.wiki
+
+name: VMB wiki
+
+on: workflow_dispatch
+
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Push docs to the wiki repo
+        env:
+          WIKI_REPO: ${{ vars.WIKI_REPO }}
+          WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
+        run: |
+          if [ -z "$WIKI_REPO" ] || [ -z "$WIKI_TOKEN" ]; then
+            echo "::error::Set the WIKI_REPO variable and the WIKI_TOKEN secret"
+            exit 1
+          fi
+
+          git clone "https://x-access-token:$WIKI_TOKEN@github.com/$WIKI_REPO.git" wiki
+          find wiki -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r docs/. wiki/
+
+          cd wiki
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is up to date"
+            exit 0
+          fi
+
+          git -c user.name="github-actions[bot]" -c user.email="41898299+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Pages from $GITHUB_REPOSITORY@${GITHUB_SHA::7}"
+          git push origin HEAD

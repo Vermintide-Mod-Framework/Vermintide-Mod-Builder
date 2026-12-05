@@ -25,6 +25,8 @@
 
 !/embedded
 !/embedded/**
+!/docs
+!/docs/**
 !/logo
 
 !/.template

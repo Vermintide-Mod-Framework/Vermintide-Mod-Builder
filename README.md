@@ -31,7 +31,7 @@ Made in [Node.js](https://nodejs.org/en/) 26. Compiled with [pkg](https://github
 
     vmb <command> [command-specific params]
 
-See **[wiki](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki)**.
+`vmb help` prints the overview, and `vmb help <command>` a command's page. The pages are in [docs](docs), are packed into the executable, and are published to the **[wiki](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki)** by the `VMB wiki` workflow, which you run by hand. It replaces the wiki's pages with `docs`, so edit the pages there, not on the wiki. The workflow pushes to the repo in the `WIKI_REPO` variable (`owner/name`) with the token in the `WIKI_TOKEN` secret.
 
 ### Workshop visibility
 

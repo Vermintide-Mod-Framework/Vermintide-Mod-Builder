@@ -1,17 +1,15 @@
-import openUrl from '../lib/open_url.js';
+import * as print from '../print.js';
 
 import * as cl from '../modules/cl.js';
 
+import * as docs from '../tools/docs.js';
+
 import version from '../version.js';
 
-// Commands that have a wiki page
-const help = ['build', 'config', 'create', 'info', 'open', 'publish', 'upload', 'watch'];
-
-const wikiLink = 'https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki';
-
-export default async function taskHelp(taskName) {
+// vmb with no command prints the usage, vmb help the home page, and vmb help <topic> or vmb <command> --help a page
+export default function taskHelp(taskName) {
     if (taskName === 'help') {
-        taskName = cl.getPlainArgs()[0] || taskName;
+        taskName = cl.getPlainArgs()[0] || 'home';
     }
 
     if (!taskName) {
@@ -42,18 +40,20 @@ export default async function taskHelp(taskName) {
                 'For more information on specific commands:\n' +
                 '  vmb help <command>\n' +
                 '  vmb      <command> --help \n\n' +
-                'For information about command-agnostic parameters:\n' +
+                'For information about command-agnostic parameters and other topics:\n' +
                 '  vmb help\n\n' +
                 `Vermintide Mod Builder v${version}`
         );
-    } else if (taskName === 'help') {
-        await openUrl(wikiLink);
-    } else if (help.includes(taskName)) {
-        await openUrl(`${wikiLink}/command-:-${taskName}`);
-    } else {
-        console.log(`Unknown command '${taskName}'`);
-        console.log(`Try one of these: ${help.join(', ')}`);
+        return { exitCode: 0, finished: true };
     }
 
-    return { exitCode: 0, finished: false };
+    const page = docs.readPage(taskName);
+
+    if (page === null) {
+        print.error(`No help for "${taskName}". Topics: ${docs.topics().join(', ')}`);
+        return { exitCode: 1, finished: true };
+    }
+
+    console.log(docs.toText(page));
+    return { exitCode: 0, finished: true };
 }

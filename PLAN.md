@@ -263,6 +263,26 @@ The user asked (2026-12-05) for plain comments, written like a normal programmer
 code, no long chains of possessives. Every comment in vmb's code, configs, workflows and EJS templates was rewritten
 that way, and minimist's header now says what was changed in it: `--no-x` sets `no-x` instead of `x = false`.
 
+## Docs and the wiki
+
+The user asked (2026-12-05) to keep the wiki in vmb's repo, pack it into the executable for `vmb help`, and publish it
+to the wiki from there.
+
+- The pages are in `docs`, named as wiki pages without the `:` the old ones had (`Command-:-Build` is `Command-Build`),
+  which Windows can't have in a file name. The user chose to drop it, though vmb 1.8 and alphas 1 to 5 link to the
+  old names; there are no stub pages under them.
+- The old wiki's pages were for vmb 1.x. They're updated for vmb 2: no `-g` or Vermintide 1 folders, `itemV2.cfg`,
+  `keep_as_is`, `--dot`, the .vmbrc options vmb 2 has. Pages for `resolve`, `add`, `remove`, `sync` and `refresh`
+  are new, from the README. The Linux guide, for the 1.x `linux_support` branch, is dropped (the user asked).
+- `pkg` packs `docs` into vmb.exe. `vmb` with no command prints the usage as before; `vmb help` prints `Home`, and
+  `vmb help <topic>` or `vmb <command> --help` a page: a command's name or another page's name, in any case. Markdown
+  is stripped for the terminal, and links to other pages say which `vmb help` shows them. An unknown topic lists the
+  topics.
+- `.github/workflows/wiki.yml`, run by hand, replaces the pages of the repo in the `WIKI_REPO` variable with `docs`,
+  pushing with the `WIKI_TOKEN` secret. For now the user points it at a private repo of their own, not the wiki.
+- Unit tests check that every command has a page, that links between pages point to pages that exist, and the
+  terminal text.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.
@@ -351,5 +371,8 @@ that way, and minimist's header now says what was changed in it: `--no-x` sets `
       every file as UTF-8, so `vmb create` mangled the template's `item_preview.png` (found in test_level_123, made with
       alpha4), and `publish` and `build --source` would mangle binaries too. They pass `encoding: false` now; a unit
       test checks `create` and the preview copy.
+- [x] Docs in `docs`, printed by `vmb help` from source and from the exe; the wiki workflow's push steps work against
+      an empty repo and an up-to-date one (run locally).
+- [ ] The wiki workflow run on GitHub, against the user's private repo, once `WIKI_REPO` and `WIKI_TOKEN` are set.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
       run with its terror events.
