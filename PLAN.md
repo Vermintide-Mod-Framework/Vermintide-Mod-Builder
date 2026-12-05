@@ -487,6 +487,8 @@ the same version.
 
 `vmb update [--pre]` replaces vmb with the newest release from GitHub (the user asked, 2026-12-06).
 
+0. It checks that it can write in vmb's own folder, `path.dirname(process.execPath)`, before downloading anything. A
+   folder it can't write to, such as one under Program Files, is an error that says so.
 1. It asks GitHub's API for the repository's releases (`/repos/<owner>/<repo>/releases`). The "latest" endpoint skips
    pre-releases, so it reads the list. Without `--pre` it only takes full releases; with it, pre-releases too. The
    2.0 alphas are pre-releases, so until 2.0.0 is out, updating from an alpha needs `--pre`. The repository is in one
@@ -504,19 +506,21 @@ the same version.
    Windows' own `tar.exe` was the first idea, but it only ships with Windows 10 1803 and later, and in Git Bash GNU tar
    comes first on the PATH and can't read zip files. It checks that the extracted files include `vmb.exe` before
    touching anything.
-5. Only then it replaces everything the zip has in vmb's own folder, `path.dirname(process.execPath)`, not the current
-   folder or `.vmbrc`'s (the user's choice): `vmb.exe`, `.template`, `.template-vmf`, `resources` and `LICENSE`. Each
-   folder is deleted before the new one goes in, so files a release dropped don't stay behind. Changes the modder made
-   to a template are lost; the README says so. The `mods` folder is left alone, since the zip's is empty.
-6. Windows won't let a running exe be overwritten, but it lets it be renamed. So `vmb.exe` becomes `vmb.exe.old`, and
-   the new one takes its place. If a step after the rename fails, `vmb.exe.old` is renamed back. vmb deletes
-   `vmb.exe.old` when it next starts; while an old `vmb watch` still runs it, that fails, which is ignored and tried
-   again on the next start. A running `vmb watch` keeps using the old one until it's started again.
+5. Only then it replaces everything the zip has in vmb's own folder, not the current folder or `.vmbrc`'s (the user's
+   choice): `vmb.exe`, `.template`, `.template-vmf`, `resources` and `LICENSE`. Changes the modder made to a template
+   are lost; the README says so. The `mods` folder is left alone, since the zip's is empty.
+6. Each of them is first renamed aside, to `<name>.old`, then the new one is moved in. A whole folder is replaced, so
+   files a release dropped don't stay behind. Renaming also works for the running `vmb.exe`, which Windows won't let
+   be overwritten. When every one is in, the `.old` ones are deleted. If any step fails, the new ones are removed and
+   each `.old` is renamed back, so a failed update leaves vmb as it was.
 7. It prints the old version and the new one.
 
-It only works from the exe (`process.pkg`). Run from source, it says to update with git instead.
+A `.old` left from an earlier update is deleted first. If it can't be, because an old `vmb watch` still runs that
+`vmb.exe.old`, the next free name is used instead (`vmb.exe.old2` and so on), since Windows won't rename onto an
+existing file. When vmb starts, it deletes every `vmb.exe.old*` and other `.old` it finds in its folder. One still in
+use is left for the next start. A running `vmb watch` keeps using the old exe until it's started again.
 
-Items 2, 3, 4, 5 and 6 above were sharpened by a review of the plan (the user had it sent, 2026-12-06).
+It only works from the exe (`process.pkg`). Run from source, it says to update with git instead.
 
 It's an explicit command (the user's choice). Commands don't check for updates on their own, apart from the notice
 below.
@@ -529,8 +533,9 @@ how to get it (`vmb update`, or `vmb update --pre`) (the user asked, 2026-12-06)
 - The running version decides which releases count: a pre-release hears about pre-releases too, a full release only
   about full releases.
 - The check starts with the command and never delays it. vmb doesn't call `process.exit`, so Node would wait for an
-  unfinished request: once the command's work is done, the request is aborted with an `AbortController`. Its answer is
-  printed only if it came before then. A failed or aborted check prints nothing.
+  unfinished request: when `vmb()` has the command's exit code, it aborts the request with an `AbortController`, in
+  that one place for every command. Its answer is printed only if it came before then. A failed or aborted check
+  prints nothing.
 - The day of the last check is kept in a small file in the user's folder (`os.homedir()`), `.vmb-update-check` (the
   user's choice, 2026-12-06), not in `.vmbrc`, so the modder's settings aren't rewritten every day. It's written only
   after a check succeeds, so a day offline doesn't silence the notice until the next day.
