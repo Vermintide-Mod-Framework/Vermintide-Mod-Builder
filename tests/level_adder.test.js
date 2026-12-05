@@ -10,6 +10,7 @@ import { makeTempDir, writeFiles, read, exists, removeTempDir, makeContent, make
 const MOD = 'test_mod';
 const LEVEL = 'my_level';
 const LEVEL_DIR = `levels/${MOD}/${LEVEL}`;
+const LOADING_SCREEN = `materials/ui/loading_screens/loading_screen_${MOD}_${LEVEL}`;
 const LEVEL_SETTINGS = 'scripts/settings/dlcs/mod_tools/level_settings_mod_tools.lua';
 const MOD_TOOLS_PACKAGE = 'resource_packages/dlcs/mod_tools.package';
 const VMB_LEVELS = 'scripts/settings/dlcs/vmb/vmb_levels.lua';
@@ -72,6 +73,54 @@ test("add level writes levels.lua and adds the level to the mod's script, packag
     const localization = read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`);
     assert.match(localization, /\tlevel_my_level = \{\n\t\ten = "My Level",\n\t\},/);
     assert.match(localization, /\tlevel_my_level_description = \{\n\t\ten = "",\n\t\},\n\}\n$/);
+});
+
+test('add level gives the level default pictures, wired into level.lua and the package', () => {
+    addLevel();
+
+    const sizes = { level_image: [168, 168], small_level_image: [97, 58], loading_screen: [1920, 1080] };
+    for (const [name, size] of Object.entries(sizes)) {
+        const png = fs.readFileSync(`${modDir}/${LEVEL_DIR}/${name}.png`);
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], size, name);
+        assert.match(
+            read(modDir, `${LEVEL_DIR}/${name}.texture`),
+            new RegExp(`filename = "levels/test_mod/my_level/${name}"\\n[^]*category = "texture_categories/gui"`)
+        );
+    }
+
+    assert.match(
+        read(modDir, `${LEVEL_DIR}/level_image.material`),
+        /^level_image_test_mod_my_level = \{\n[^]*shader = "gui:DIFFUSE_MAP"\n[^]*diffuse_map = "levels\/test_mod\/my_level\/level_image"\n/
+    );
+    assert.match(
+        read(modDir, `${LEVEL_DIR}/small_level_image.material`),
+        /^level_image_test_mod_my_level_small = \{\n/
+    );
+
+    const loadingScreen = read(modDir, `${LOADING_SCREEN}.material`);
+    assert.match(loadingScreen, /^loading_screen = \{\n[^]*\nloading_screen_point_sample = \{\n/);
+    assert.match(loadingScreen, /shader = "gui:DIFFUSE_MAP:POINT_SAMPLE"/);
+    assert.equal(loadingScreen.match(/diffuse_map = "levels\/test_mod\/my_level\/loading_screen"/g).length, 2);
+
+    const level = read(modDir, `${LEVEL_DIR}/level.lua`);
+    assert.match(level, /\tlevel_image = "level_image_test_mod_my_level",\n/);
+    assert.match(level, /\tlevel_image_material = "levels\/test_mod\/my_level\/level_image",\n/);
+    assert.match(level, /\tsmall_level_image = "level_image_test_mod_my_level_small",\n/);
+    assert.match(level, /\tsmall_level_image_material = "levels\/test_mod\/my_level\/small_level_image",\n/);
+    assert.match(level, /\tloading_screen = "loading_screen_test_mod_my_level",\n/);
+
+    assert.match(
+        read(modDir, `resource_packages/${MOD}/${MOD}.package`),
+        /material = \[\n\t"levels\/test_mod\/my_level\/level_image"\n\t"levels\/test_mod\/my_level\/small_level_image"\n\t"materials\/ui\/loading_screens\/loading_screen_test_mod_my_level"\n\]/
+    );
+});
+
+test("add level keeps the modder's own pictures", () => {
+    writeFiles(modDir, { [`${LEVEL_DIR}/level_image.png`]: 'mine', [`${LOADING_SCREEN}.material`]: 'mine' });
+    addLevel();
+
+    assert.equal(read(modDir, `${LEVEL_DIR}/level_image.png`), 'mine');
+    assert.equal(read(modDir, `${LOADING_SCREEN}.material`), 'mine');
 });
 
 test("add level sets the Content up in vmb's own files, and only adds DLCSettings.vmb to the game's", () => {
@@ -241,6 +290,7 @@ test("remove level undoes add level, but keeps the level's folder", () => {
     assert.ok(!exists(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`));
     assert.match(read(content, VMB_LEVELS), /"other_level"/);
     assert.ok(exists(modDir, `${LEVEL_DIR}/world.level`));
+    assert.ok(exists(modDir, `${LOADING_SCREEN}.material`));
 });
 
 test("removing a level the mod doesn't have is an error", () => {

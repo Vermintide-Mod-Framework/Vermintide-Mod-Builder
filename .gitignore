@@ -29,6 +29,8 @@
 !/docs
 !/docs/**
 !/logo
+!/resources
+!/resources/**
 
 !/.template
 !/.template-vmf

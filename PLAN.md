@@ -692,7 +692,12 @@ removed.
 - [x] Each bank's file kept in `config.json`, and `vmb add soundbank` without a file exports banks again from it.
 - [ ] A bank added this way, built, and heard in the game and in a ToolCenter test run.
 - [x] The plan for the level's default pictures: the big one, the small one and the loading screen (2026-12-05).
-- [ ] The default pictures made by `vmb add level`, with unit tests.
-- [ ] `resources/` with the level picture's mask and the loading screen's fades, in the release zip.
+- [x] The default pictures made by `vmb add level`, with 2 unit tests. Added a level to a copy of Example Mission and
+      the Content's files: it made the three PNGs, textures and materials, the five fields and the package entries, and
+      the copy built with the SDK.
+- [x] `resources/` with the level picture's mask and the loading screen's fades, in the release zip. Checked against
+      Well Watch's pictures: the fades over its source screenshot give its loading screen to within 16/255. Its map
+      picture is 180 by 180, the 168 octagon with a 6 pixel transparent border; the mask and the default stay at the
+      game's 168 (the user's choice, 2026-12-05).
 - [ ] A level with the default pictures, then with its PNGs replaced, built and seen on the map, in the lobby browser
       and on the loading screen in the game.

@@ -13,6 +13,8 @@ Level names can only have lower case letters, digits and `_`, and must start wit
 
 In the mod, this adds the level to `config.json`, creates the level's files, writes `scripts/mods/<mod_name>/levels.lua` (don't edit it) and adds the level to the mod's script, package and localization. Then it runs [resolve](Command-Resolve).
 
+The level gets question mark pictures in its folder: `level_image.png` for the map, `small_level_image.png` for the lobby browser and `loading_screen.png`. Overwrite them with your own pictures of the same size. The `resources` folder in vmb's download has a mask for the map picture's shape and the dark bands for the loading screen.
+
 In the Content, this links `levels/<mod_name>` (and `wwise/<mod_name>`, if the mod has it) to the mod's folder and registers the level, so you can play it from ToolCenter with `-auto-host-level <level_name>`. It also adds `editor_requires.lua` if it's missing; without it the editor's Path Generator fails.
 
 #### soundbank

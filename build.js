@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import { ZipArchive } from 'archiver';
 import pkg from '@yao-pkg/pkg';
 
-// Plus an empty mods folder
-const ZIP_FOLDERS = ['.template', '.template-vmf'];
+// Plus an empty mods folder. resources has files that help modders make a level's pictures.
+const ZIP_FOLDERS = ['.template', '.template-vmf', 'resources'];
 const ZIP_FILES = ['vmb.exe', 'LICENSE'];
 
 try {

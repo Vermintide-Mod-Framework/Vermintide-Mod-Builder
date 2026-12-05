@@ -69,6 +69,8 @@ In the mod, it adds the level to `config.json`, creates the level's files in `le
 
 In the Content, it links `levels/<mod_name>` to the mod (and `wwise/<mod_name>`, if the mod has sound banks), and registers the level so you can play it from ToolCenter with `-auto-host-level <level_name>`. It also adds `editor_requires.lua` if it's missing. Without it, the editor's Path Generator fails with `loop or previous error loading module 'scripts/settings/dlcs/morris/morris_buff_settings'`. Restart the editor after it's added.
 
+A new level gets three question mark pictures in its folder: `level_image.png` for the map (168 by 168), `small_level_image.png` for the lobby browser (97 by 58) and `loading_screen.png` (1920 by 1080). To use your own, overwrite them with pictures of the same size. The `resources` folder next to vmb.exe helps with that. Use `level_image_mask.png` as a layer mask to cut the map picture to the game's octagon. Put `loading_screen_fades.png` over the loading screen to add the game's dark bands where the loading text goes.
+
 A new level has no occlusion culling tome, since the editor can't compute one for an empty level. Once the level has geometry, compute occlusion culling in the editor and run `vmb sync <mod_name>` to add the tome to the packages.
 
 `vmb remove level <mod_name> <level_name>` undoes `vmb add level`, but keeps the level's folder.

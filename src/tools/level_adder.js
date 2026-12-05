@@ -23,6 +23,9 @@ import * as templates from './templates.js';
 // Plain Lua tables next to level.lua. Editor test runs load them too.
 const LEVEL_DATA_FILES = ['level_settings', 'missions', 'terror_events'];
 
+const GUI_SHADER = 'gui:DIFFUSE_MAP';
+const GUI_POINT_SAMPLE_SHADER = 'gui:DIFFUSE_MAP:POINT_SAMPLE';
+
 // Path in the Modding Tools Content
 function _content(relative = '') {
     return path.combine(config.get('contentDir'), relative);
@@ -136,8 +139,10 @@ export function removeLevel(modName, levelName) {
     modConfig.write(modName, settings);
     done.push(`Removed the level from "${modConfig.filePath(modName)}"`);
 
+    const loadingScreen = _pictures(modName, levelName).at(-1).material;
     done.push(
-        `Kept the level's folder "${_mod(modName, _levelDir(modName, levelName))}". Delete it if you don't need it.`
+        `Kept the level's folder "${_mod(modName, _levelDir(modName, levelName))}" and its loading screen's material ` +
+            `"${_mod(modName, `${loadingScreen}.material`)}". Delete them if you don't need them.`
     );
     return done;
 }
@@ -197,7 +202,7 @@ function _addSoundbanks(modName, levelName, done) {
     }
 }
 
-// Creates level.lua and the data files if they don't exist
+// Creates level.lua, the data files and the pictures if they don't exist
 function _makeLevelFiles(modName, levelName, done) {
     const levelDir = _levelDir(modName, levelName);
     const data = {
@@ -205,7 +210,8 @@ function _makeLevelFiles(modName, levelName, done) {
         levelName,
         levelDir,
         levelResource: _levelResource(modName, levelName),
-        title: _titleOf(levelName)
+        title: _titleOf(levelName),
+        pictures: _pictureNames(modName, levelName)
     };
 
     for (const name of ['level', ...LEVEL_DATA_FILES]) {
@@ -216,6 +222,75 @@ function _makeLevelFiles(modName, levelName, done) {
             done.push(`Made "${file}"`);
         }
     }
+
+    for (const { picture, material, entries } of _pictures(modName, levelName)) {
+        const made = [];
+        const png = _mod(modName, `${picture}.png`);
+        const texture = _mod(modName, `${picture}.texture`);
+        const materialFile = _mod(modName, `${material}.material`);
+
+        if (!fs.existsSync(png)) {
+            templates.copy(`level/${path.basename(picture)}.png`, png);
+            made.push(png);
+        }
+
+        if (!fs.existsSync(texture)) {
+            fs.writeFileSync(texture, templates.render('level/picture.texture', { picture }));
+            made.push(texture);
+        }
+
+        if (!fs.existsSync(materialFile)) {
+            fs.mkdirSync(path.dirname(materialFile), { recursive: true });
+            fs.writeFileSync(materialFile, templates.render('level/picture.material', { picture, entries }));
+            made.push(materialFile);
+        }
+
+        made.forEach(file => done.push(`Made "${file}"`));
+    }
+}
+
+// The names level.lua gives Custom Missions for the level's pictures. Level names only have to be unique within a
+// mod, so they have the mod's name too.
+function _pictureNames(modName, levelName) {
+    const levelDir = _levelDir(modName, levelName);
+    const name = `${modName}_${levelName}`;
+
+    return {
+        levelImage: `level_image_${name}`,
+        levelImageMaterial: `${levelDir}/level_image`,
+        smallLevelImage: `level_image_${name}_small`,
+        smallLevelImageMaterial: `${levelDir}/small_level_image`,
+        loadingScreen: `loading_screen_${name}`
+    };
+}
+
+// The level's pictures. picture is the path of the PNG and its texture, without the extension.
+// The game only looks for a loading screen's material in materials/ui/loading_screens, so it isn't in the level's
+// folder. Its entries have the names the game's own loading screens use.
+function _pictures(modName, levelName) {
+    const levelDir = _levelDir(modName, levelName);
+    const names = _pictureNames(modName, levelName);
+
+    return [
+        {
+            picture: `${levelDir}/level_image`,
+            material: names.levelImageMaterial,
+            entries: [{ name: names.levelImage, shader: GUI_SHADER }]
+        },
+        {
+            picture: `${levelDir}/small_level_image`,
+            material: names.smallLevelImageMaterial,
+            entries: [{ name: names.smallLevelImage, shader: GUI_SHADER }]
+        },
+        {
+            picture: `${levelDir}/loading_screen`,
+            material: `materials/ui/loading_screens/${names.loadingScreen}`,
+            entries: [
+                { name: 'loading_screen', shader: GUI_SHADER },
+                { name: 'loading_screen_point_sample', shader: GUI_POINT_SAMPLE_SHADER }
+            ]
+        }
+    ];
 }
 
 // Adds the level to the mod's package, the levels.lua dofile to the mod's script, and the level's name and
@@ -232,9 +307,18 @@ function _addToMod(modName, levelName, done) {
     } else {
         const addedLevel = packageFile.addToList(modPackage, 'level', levelResource);
         const addedLua = packageFile.addToList(modPackage, 'lua', `${path.dirname(levelResource)}/*`);
+        let addedPictures = false;
+
+        for (const { material } of _pictures(modName, levelName)) {
+            addedPictures = packageFile.addToList(modPackage, 'material', material) || addedPictures;
+        }
 
         if (addedLevel || addedLua) {
             done.push(`Listed the level in "${modPackage}"`);
+        }
+
+        if (addedPictures) {
+            done.push(`Listed the level's pictures in "${modPackage}"`);
         }
     }
 
@@ -299,6 +383,10 @@ function _removeFromMod(modName, levelName, done) {
         }
 
         removed = packageFile.removeFromList(modPackage, `${path.dirname(levelResource)}/*`) || removed;
+
+        for (const { material } of _pictures(modName, levelName)) {
+            removed = packageFile.removeFromList(modPackage, material) || removed;
+        }
 
         if (removed) {
             done.push(`Removed the level from "${modPackage}"`);
