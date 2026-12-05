@@ -31,7 +31,7 @@ Made in [Node.js](https://nodejs.org/en/) 26. Compiled with [pkg](https://github
 
     vmb <command> [command-specific params]
 
-See **[wiki](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki)** or `vmb help <command>`. Wiki pages are edited in [docs](docs).
+See **[wiki](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki)** or `vmb help <command>`.
 
 ### Workshop visibility
 
