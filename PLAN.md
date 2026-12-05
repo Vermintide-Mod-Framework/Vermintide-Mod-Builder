@@ -489,21 +489,31 @@ the same version.
 
 1. It asks GitHub's API for the repository's releases (`/repos/<owner>/<repo>/releases`). The "latest" endpoint skips
    pre-releases, so it reads the list. Without `--pre` it only takes full releases; with it, pre-releases too. The
-   2.0 alphas are pre-releases, so until 2.0.0 is out, updating from an alpha needs `--pre`.
-2. It takes the newest release whose version is higher than the running one, by semver: `2.0.0-alpha6` is below
-   `2.0.0`, and `1.9.1` is below both, so it never goes back. With none, it says vmb is up to date.
+   2.0 alphas are pre-releases, so until 2.0.0 is out, updating from an alpha needs `--pre`. The repository is in one
+   constant, and the requests send `User-Agent: vmb`, which GitHub's API wants.
+2. It takes the newest release whose version is higher than the running one: `2.0.0-alpha6` is below `2.0.0`, and
+   `1.9.1` is below both, so it never goes back. With none, it says vmb is up to date. Plain semver would compare
+   `alpha6` and `alpha10` as text and put `alpha10` first, so the comparison splits a pre-release part into its word
+   and its number (`alpha6` and `alpha.6` both read as alpha, 6). The tags stay as they are.
 3. It downloads the release's `vmb-<version>.zip` to a temporary folder and checks its SHA-256 against the `digest`
-   GitHub lists for the file. A mismatch is an error, and nothing is changed.
-4. It extracts the zip with Windows' own `tar.exe`, which reads zip files, so vmb needs no zip library.
-5. It replaces everything the zip has, next to `vmb.exe` (the user's choice): `vmb.exe`, `.template`, `.template-vmf`,
-   `resources` and `LICENSE`. Changes the modder made to a template are lost; the README says so. The `mods` folder is
-   left alone, since the zip's is empty.
+   GitHub lists for the file. A mismatch is an error, and so is a release without that zip or without a digest.
+   Either way nothing is changed.
+4. It extracts the zip in the temporary folder with Windows' own tar, by its full path
+   (`C:\Windows\System32\tar.exe`), which reads zip files, so vmb needs no zip library. In Git Bash, GNU tar comes first
+   on the PATH and can't read zip files. It checks that the extracted files include `vmb.exe` before touching anything.
+5. Only then it replaces everything the zip has in vmb's own folder, `path.dirname(process.execPath)`, not the current
+   folder or `.vmbrc`'s (the user's choice): `vmb.exe`, `.template`, `.template-vmf`, `resources` and `LICENSE`. Each
+   folder is deleted before the new one goes in, so files a release dropped don't stay behind. Changes the modder made
+   to a template are lost; the README says so. The `mods` folder is left alone, since the zip's is empty.
 6. Windows won't let a running exe be overwritten, but it lets it be renamed. So `vmb.exe` becomes `vmb.exe.old`, and
-   the new one takes its place. vmb deletes `vmb.exe.old` when it next starts. A running `vmb watch` keeps using the old
-   one until it's started again.
+   the new one takes its place. If a step after the rename fails, `vmb.exe.old` is renamed back. vmb deletes
+   `vmb.exe.old` when it next starts; while an old `vmb watch` still runs it, that fails, which is ignored and tried
+   again on the next start. A running `vmb watch` keeps using the old one until it's started again.
 7. It prints the old version and the new one.
 
 It only works from the exe (`process.pkg`). Run from source, it says to update with git instead.
+
+Items 2, 3, 4, 5 and 6 above were sharpened by a review of the plan (the user had it sent, 2026-12-06).
 
 It's an explicit command (the user's choice). Commands don't check for updates on their own, apart from the notice
 below.
@@ -515,11 +525,13 @@ how to get it (`vmb update`, or `vmb update --pre`) (the user asked, 2026-12-06)
 
 - The running version decides which releases count: a pre-release hears about pre-releases too, a full release only
   about full releases.
-- The check starts with the command and never delays it: it gives up after a few seconds
-  (`AbortSignal.timeout`), and its answer is printed only if it came before the command finished. A failed check
-  prints nothing.
+- The check starts with the command and never delays it. vmb doesn't call `process.exit`, so Node would wait for an
+  unfinished request: once the command's work is done, the request is aborted with an `AbortController`. Its answer is
+  printed only if it came before then. A failed or aborted check prints nothing.
 - The day of the last check is kept in a small file in the user's folder (`os.homedir()`), `.vmb-update-check` (the
-  user's choice, 2026-12-06), not in `.vmbrc`, so the modder's settings aren't rewritten every day.
+  user's choice, 2026-12-06), not in `.vmbrc`, so the modder's settings aren't rewritten every day. It's written only
+  after a check succeeds, so a day offline doesn't silence the notice until the next day.
+- `vmb watch` prints it once, after the first actions run, and aborts the request then if it hasn't answered.
 - `vmb update` itself doesn't print the notice.
 
 GitHub allows 60 unauthenticated API requests an hour, so once a day is far below it.
