@@ -15,6 +15,7 @@
 !/mods/.gitkeep
 
 !/embedded
+!/embedded/**
 !/logo
 
 !/.template

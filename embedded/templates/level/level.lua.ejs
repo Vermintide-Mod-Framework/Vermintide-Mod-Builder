@@ -1,0 +1,14 @@
+local mod = get_mod("<%- modName %>")
+
+-- <%- title %> level definition, passed to mod.levels:add in levels.lua
+local terror_events = mod:dofile("<%- levelDir %>/terror_events")
+
+return {
+	display_name = "level_<%- levelName %>",
+	description_text = "level_<%- levelName %>_description",
+	level_name = "<%- levelResource %>",
+	level_settings = mod:dofile("<%- levelDir %>/level_settings"),
+	missions = mod:dofile("<%- levelDir %>/missions"),
+	terror_events = terror_events.terror_events,
+	weighted_random_terror_events = terror_events.weighted_random_terror_events,
+}

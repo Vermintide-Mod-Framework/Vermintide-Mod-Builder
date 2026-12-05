@@ -176,6 +176,14 @@ package, which resolve and build read. An unknown action is an error.
   watch see a change of its own and run again.
 - Changes to several files at once queue the mod once.
 
+## Templates
+
+The files and text vmb generates are EJS templates in `embedded/templates` (the user asked, 2026-12-05), which pkg
+includes in vmb.exe with the rest of `embedded`: `level/` for a new level's files, `mod/` for `levels.lua` and the lines
+added to the mod's script and localization, and `content/` for what goes in the Content. `scripts/tools/templates.js`
+renders them. They put values in with `<%- %>`, as they write Lua and SJSON, not HTML. Text added to a file gets the
+file's line ends. EJS is 3.1.10, installed with Node 10's npm 6 so the lockfile stays in its version 1 format.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.
@@ -218,5 +226,8 @@ package, which resolve and build read. An unknown action is an error.
   including a horse cadaver and `units/props/armory/*.unit` took them and what they refer to; a setting that isn't a
   list is an error.
 - [x] `vmb create` making `config.json`: `vmb create vmb_create_test` made it with empty `levels` and `resolve`.
+- [x] EJS templates. Adding a level to a copy of Example Mission and the Content, and adding the line to a copy of its
+  script, gave byte for byte what the code before them gave; the packaged vmb.exe's sync of Example Mission rendered
+  `levels.lua` and the statistics file and changed nothing.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.
