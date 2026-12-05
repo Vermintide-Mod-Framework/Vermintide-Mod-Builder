@@ -57,9 +57,10 @@ async function addLevel(modName, levelName) {
     }
 
     console.log(
-        `\nOpen levels/${modName}/${levelName}/world in the level editor.\n` +
-            `To play it from ToolCenter, run with -auto-host-level ${levelName} -disable-tutorial-at-start.\n` +
-            `Run vmb watch ${modName} to rebuild the mod and update the Content every time you save.\n` +
-            `To play it in the game, enable Custom Missions and ${modName} in the launcher, with Custom Missions first, then pick the level on the map.`
+        `\nIn Toolcenter, open Level Editor and then open levels/${modName}/${levelName}/world. ` +
+            `To run the level from Toolcenter, add -auto-host-level ${levelName} -disable-tutorial-at-start to run parameters, then Compile and Run.\n` +
+            `Run vmb watch ${modName} to build the mod and sync it with the Toolcenter.\n` +
+            `To play it in game, pick it through Custom Missions on the map. ` +
+            `Make sure the Custom Missions Support mod appears before your mod in the list.`
     );
 }
