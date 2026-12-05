@@ -2,6 +2,8 @@ import fs from 'node:fs';
 
 import * as path from '../lib/path.js';
 
+import * as config from '../modules/config.js';
+
 import * as modConfig from './mod_config.js';
 import * as templates from './templates.js';
 
@@ -17,6 +19,7 @@ import * as templates from './templates.js';
 // Don't put the package in resource_packages/levels/debug. The game drops those levels from its level list and then
 // crashes at level end when it looks up their statistics.
 //
+// The Content folder comes from config: call modTools.getContentDir() first.
 // Generated files come from the EJS templates in embedded/templates.
 
 const MOD_TOOLS_PACKAGE = 'resource_packages/dlcs/mod_tools.package';
@@ -28,13 +31,23 @@ const EDITOR_REQUIRES = 'editor_requires.lua';
 // Plain Lua tables next to level.lua. Editor test runs load them too.
 const LEVEL_DATA_FILES = ['level_settings', 'missions', 'terror_events'];
 
+// Path in the Modding Tools Content
+function _content(relative = '') {
+    return path.combine(config.get('contentDir'), relative);
+}
+
+// Path in the mod's folder
+function _mod(modName, relative = '') {
+    return path.combine(config.modDir(modName), relative);
+}
+
 // Returns a list of messages describing what was done.
-export function addLevel(contentDir, modDir, modName, levelName) {
+export function addLevel(modName, levelName) {
     const done = [];
 
-    _checkLevelKeyFree(contentDir, levelName, _levelResource(modName, levelName));
+    _checkLevelKeyFree(levelName, _levelResource(modName, levelName));
 
-    const levelFile = _levelFile(modDir, modName, levelName);
+    const levelFile = _mod(modName, `${_levelResource(modName, levelName)}.level`);
 
     if (fs.existsSync(levelFile)) {
         done.push(`Kept the level that is already in "${levelFile}"`);
@@ -44,29 +57,29 @@ export function addLevel(contentDir, modDir, modName, levelName) {
         done.push(`Made "${levelFile}"`);
     }
 
-    _makeLevelFiles(modDir, modName, levelName, done);
+    _makeLevelFiles(modName, levelName, done);
 
-    const config = modConfig.read(modDir);
-    if (!config.levels[levelName]) {
-        config.levels[levelName] = {};
-        modConfig.write(modDir, config);
-        done.push(`Listed the level in "${modConfig.filePath(modDir)}"`);
+    const settings = modConfig.read(modName);
+    if (!settings.levels[levelName]) {
+        settings.levels[levelName] = {};
+        modConfig.write(modName, settings);
+        done.push(`Listed the level in "${modConfig.filePath(modName)}"`);
     }
 
-    _writeLevelsScript(modDir, modName, Object.keys(config.levels), done);
-    _addToMod(modDir, modName, levelName, done);
-    _linkLevels(contentDir, modDir, modName, done);
-    _addEditorRequires(contentDir, done);
-    _registerLevel(contentDir, modName, levelName, done);
-    _addTome(contentDir, modDir, modName, levelName, done, []);
+    _writeLevelsScript(modName, Object.keys(settings.levels), done);
+    _addToMod(modName, levelName, done);
+    _linkLevels(modName, done);
+    _addEditorRequires(done);
+    _registerLevel(modName, levelName, done);
+    _addTome(modName, levelName, done, []);
 
     return done;
 }
 
 // The Content doesn't ship editor_requires.lua, and without it the level editor's Path Generator fails.
 // A file that's already there is kept.
-function _addEditorRequires(contentDir, done) {
-    const file = path.combine(contentDir, EDITOR_REQUIRES);
+function _addEditorRequires(done) {
+    const file = _content(EDITOR_REQUIRES);
 
     if (!fs.existsSync(file)) {
         fs.writeFileSync(file, templates.render('content/editor_requires.lua'));
@@ -76,10 +89,10 @@ function _addEditorRequires(contentDir, done) {
 
 // Adds the level's tome to the mod's package and the Content's level package. A package with a missing tome won't
 // build, and the editor can't compute one for an empty level, so if there's no tome yet we just warn.
-function _addTome(contentDir, modDir, modName, levelName, done, warnings) {
+function _addTome(modName, levelName, done, warnings) {
     const levelResource = _levelResource(modName, levelName);
 
-    if (!fs.existsSync(path.combine(modDir, `${levelResource}.tome`))) {
+    if (!fs.existsSync(_mod(modName, `${levelResource}.tome`))) {
         warnings.push(
             `${levelName} has no world.tome yet. Compute occlusion culling in the level editor, then run vmb sync ${modName}.`
         );
@@ -87,8 +100,8 @@ function _addTome(contentDir, modDir, modName, levelName, done, warnings) {
     }
 
     const packageFiles = [
-        path.combine(modDir, `resource_packages/${modName}/${modName}.package`),
-        path.combine(contentDir, `resource_packages/levels/${modName}/${levelName}.package`)
+        _mod(modName, `resource_packages/${modName}/${modName}.package`),
+        _content(`resource_packages/levels/${modName}/${levelName}.package`)
     ];
 
     for (const packageFile of packageFiles) {
@@ -99,7 +112,7 @@ function _addTome(contentDir, modDir, modName, levelName, done, warnings) {
 }
 
 // Creates level.lua and the data files if they don't exist
-function _makeLevelFiles(modDir, modName, levelName, done) {
+function _makeLevelFiles(modName, levelName, done) {
     const levelDir = _levelDir(modName, levelName);
     const data = {
         modName,
@@ -110,7 +123,7 @@ function _makeLevelFiles(modDir, modName, levelName, done) {
     };
 
     for (const name of ['level', ...LEVEL_DATA_FILES]) {
-        const file = path.combine(modDir, `${levelDir}/${name}.lua`);
+        const file = _mod(modName, `${levelDir}/${name}.lua`);
 
         if (!fs.existsSync(file)) {
             fs.writeFileSync(file, templates.render(`level/${name}.lua`, data));
@@ -121,13 +134,13 @@ function _makeLevelFiles(modDir, modName, levelName, done) {
 
 // Adds the level to the mod's package, the levels.lua dofile to the mod's script, and the level's name and
 // description to the localization. Skips anything that's already there and any file the mod doesn't have.
-function _addToMod(modDir, modName, levelName, done) {
+function _addToMod(modName, levelName, done) {
     const levelResource = _levelResource(modName, levelName);
     const displayName = `level_${levelName}`;
     const descriptionText = `level_${levelName}_description`;
 
     // The level, plus the Lua files the editor's bake tools write next to it
-    const packageFile = path.combine(modDir, `resource_packages/${modName}/${modName}.package`);
+    const packageFile = _mod(modName, `resource_packages/${modName}/${modName}.package`);
     if (!fs.existsSync(packageFile)) {
         done.push(`Left out the mod's package: there is no "${packageFile}"`);
     } else {
@@ -139,7 +152,7 @@ function _addToMod(modDir, modName, levelName, done) {
         }
     }
 
-    const scriptFile = path.combine(modDir, `scripts/mods/${modName}/${modName}.lua`);
+    const scriptFile = _mod(modName, `scripts/mods/${modName}/${modName}.lua`);
     const dofileLine = `local levels = mod:dofile("${_levelsScript(modName)}")`;
     if (!fs.existsSync(scriptFile)) {
         done.push(`Left out "${dofileLine}": there is no "${scriptFile}"`);
@@ -156,7 +169,7 @@ function _addToMod(modDir, modName, levelName, done) {
     }
 
     // An empty description shows as no description on the map
-    const localizationFile = path.combine(modDir, `scripts/mods/${modName}/${modName}_localization.lua`);
+    const localizationFile = _mod(modName, `scripts/mods/${modName}/${modName}_localization.lua`);
     if (!fs.existsSync(localizationFile)) {
         done.push(`Left out the level's texts: there is no "${localizationFile}"`);
         return;
@@ -188,8 +201,8 @@ function _addToMod(modDir, modName, levelName, done) {
 }
 
 // Mod name from _data.lua, falling back to modName
-function _readableName(modDir, modName) {
-    const dataFile = path.combine(modDir, `scripts/mods/${modName}/${modName}_data.lua`);
+function _readableName(modName) {
+    const dataFile = _mod(modName, `scripts/mods/${modName}/${modName}_data.lua`);
 
     if (!fs.existsSync(dataFile)) {
         return modName;
@@ -209,59 +222,59 @@ function _titleOf(levelName) {
 
 // Rewrites levels.lua and re-adds anything missing in the Content for every level in config.json.
 // Returns the level names, messages and warnings.
-export function syncLevels(contentDir, modDir, modName) {
+export function syncLevels(modName) {
     const done = [];
     const warnings = [];
-    const levelNames = Object.keys(modConfig.read(modDir).levels);
+    const levelNames = Object.keys(modConfig.read(modName).levels);
 
     for (const levelName of levelNames) {
-        _checkLevelKeyFree(contentDir, levelName, _levelResource(modName, levelName));
+        _checkLevelKeyFree(levelName, _levelResource(modName, levelName));
     }
 
     if (levelNames.length > 0) {
-        _writeLevelsScript(modDir, modName, levelNames, done);
-        _linkLevels(contentDir, modDir, modName, done);
-        _addEditorRequires(contentDir, done);
+        _writeLevelsScript(modName, levelNames, done);
+        _linkLevels(modName, done);
+        _addEditorRequires(done);
     }
 
     for (const levelName of levelNames) {
-        _registerLevel(contentDir, modName, levelName, done);
-        _addTome(contentDir, modDir, modName, levelName, done, warnings);
+        _registerLevel(modName, levelName, done);
+        _addTome(modName, levelName, done, warnings);
     }
 
     return { levelNames, done, warnings };
 }
 
 // Undoes addLevel, but keeps the level's folder. Returns a list of messages.
-export function removeLevel(contentDir, modDir, modName, levelName) {
+export function removeLevel(modName, levelName) {
     const done = [];
-    const config = modConfig.read(modDir);
+    const settings = modConfig.read(modName);
 
-    if (!config.levels[levelName]) {
+    if (!settings.levels[levelName]) {
         throw new Error(`${modName} has no level "${levelName}" in its ${modConfig.CONFIG_FILE}`);
     }
 
-    _checkLevelKeyFree(contentDir, levelName, _levelResource(modName, levelName));
+    _checkLevelKeyFree(levelName, _levelResource(modName, levelName));
 
-    _removeFromMod(modDir, modName, levelName, done);
-    _unregisterLevel(contentDir, modName, levelName, done);
+    _removeFromMod(modName, levelName, done);
+    _unregisterLevel(modName, levelName, done);
 
     // Last, so a failure above can be retried with vmb remove level
-    delete config.levels[levelName];
-    _writeLevelsScript(modDir, modName, Object.keys(config.levels), done);
-    modConfig.write(modDir, config);
-    done.push(`Removed the level from "${modConfig.filePath(modDir)}"`);
+    delete settings.levels[levelName];
+    _writeLevelsScript(modName, Object.keys(settings.levels), done);
+    modConfig.write(modName, settings);
+    done.push(`Removed the level from "${modConfig.filePath(modName)}"`);
 
     done.push(
-        `Kept the level's folder "${path.combine(modDir, _levelDir(modName, levelName))}". Delete it if you don't need it.`
+        `Kept the level's folder "${_mod(modName, _levelDir(modName, levelName))}". Delete it if you don't need it.`
     );
     return done;
 }
 
-function _removeFromMod(modDir, modName, levelName, done) {
+function _removeFromMod(modName, levelName, done) {
     const levelResource = _levelResource(modName, levelName);
 
-    const packageFile = path.combine(modDir, `resource_packages/${modName}/${modName}.package`);
+    const packageFile = _mod(modName, `resource_packages/${modName}/${modName}.package`);
     if (fs.existsSync(packageFile)) {
         let removed = false;
 
@@ -277,7 +290,7 @@ function _removeFromMod(modDir, modName, levelName, done) {
         }
     }
 
-    const localizationFile = path.combine(modDir, `scripts/mods/${modName}/${modName}_localization.lua`);
+    const localizationFile = _mod(modName, `scripts/mods/${modName}/${modName}_localization.lua`);
     if (!fs.existsSync(localizationFile)) {
         return;
     }
@@ -300,13 +313,13 @@ function _removeFromMod(modDir, modName, levelName, done) {
     }
 }
 
-function _unregisterLevel(contentDir, modName, levelName, done) {
+function _unregisterLevel(modName, levelName, done) {
     const levelDir = _levelDir(modName, levelName);
     const packageResource = `resource_packages/levels/${modName}/${levelName}`;
     const terrorEventsResource = `scripts/settings/terror_events/terror_events_${levelName}`;
 
     for (const file of [`${packageResource}.package`, `${terrorEventsResource}.lua`]) {
-        const fullPath = path.combine(contentDir, file);
+        const fullPath = _content(file);
 
         if (fs.existsSync(fullPath)) {
             fs.unlinkSync(fullPath);
@@ -314,13 +327,13 @@ function _unregisterLevel(contentDir, modName, levelName, done) {
         }
     }
 
-    const modToolsPackage = path.combine(contentDir, MOD_TOOLS_PACKAGE);
+    const modToolsPackage = _content(MOD_TOOLS_PACKAGE);
     const entries = [packageResource, terrorEventsResource, ...LEVEL_DATA_FILES.map(name => `${levelDir}/${name}`)];
     if (entries.map(entry => _removeFromList(modToolsPackage, entry)).some(removed => removed)) {
         done.push(`Removed the level from "${modToolsPackage}"`);
     }
 
-    const levelSettingsFile = path.combine(contentDir, MOD_TOOLS_LEVEL_SETTINGS);
+    const levelSettingsFile = _content(MOD_TOOLS_LEVEL_SETTINGS);
     const text = fs.readFileSync(levelSettingsFile, 'utf8');
     const lines = text.split(/\r?\n/);
     const removedEntry = _removeBlock(lines, new RegExp(`^LevelSettings\\.${levelName}\\s*=`), '}');
@@ -335,7 +348,7 @@ function _unregisterLevel(contentDir, modName, levelName, done) {
         done.push(`Removed LevelSettings.${levelName} from "${levelSettingsFile}"`);
     }
 
-    const statisticsFile = path.combine(contentDir, `${MOD_TOOLS_STATISTICS}.lua`);
+    const statisticsFile = _content(`${MOD_TOOLS_STATISTICS}.lua`);
     const levelNames = _statisticsLevels(statisticsFile);
     if (levelNames.includes(levelName)) {
         _writeStatistics(
@@ -373,11 +386,11 @@ function _removeBlock(lines, start, end) {
 }
 
 // levels.lua is generated, never edited by hand
-function _writeLevelsScript(modDir, modName, levelNames, done) {
-    const file = path.combine(modDir, `${_levelsScript(modName)}.lua`);
+function _writeLevelsScript(modName, levelNames, done) {
+    const file = _mod(modName, `${_levelsScript(modName)}.lua`);
     const text = templates.render('mod/levels.lua', {
         modName,
-        readableName: _readableName(modDir, modName),
+        readableName: _readableName(modName),
         levels: levelNames.map(levelName => ({ name: levelName, dir: _levelDir(modName, levelName) }))
     });
 
@@ -400,27 +413,23 @@ function _levelResource(modName, levelName) {
     return `levels/${modName}/${levelName}/world`;
 }
 
-function _levelFile(modDir, modName, levelName) {
-    return path.combine(modDir, `${_levelResource(modName, levelName)}.level`);
-}
-
 // The game only loads sound banks from wwise, so the mod's banks need a link there too
-function _linkLevels(contentDir, modDir, modName, done) {
-    _linkFolder(contentDir, modDir, `levels/${modName}`, done);
+function _linkLevels(modName, done) {
+    _linkFolder(modName, `levels/${modName}`, done);
 
-    if (fs.existsSync(path.combine(modDir, `wwise/${modName}`))) {
-        _linkFolder(contentDir, modDir, `wwise/${modName}`, done);
+    if (fs.existsSync(_mod(modName, `wwise/${modName}`))) {
+        _linkFolder(modName, `wwise/${modName}`, done);
     }
 }
 
 // Recreates the junctions so the Content's compiler notices changes in them. Its file watcher doesn't see changes
 // inside a junction, but it does see a new junction. With onlyLinked, skips folders that aren't linked yet.
-export function refreshLinks(contentDir, modDir, modName, onlyLinked) {
+export function refreshLinks(modName, onlyLinked) {
     const done = [];
 
     for (const folder of _linkableFolders(modName)) {
-        const modFolder = path.combine(modDir, folder);
-        const link = path.combine(contentDir, folder);
+        const modFolder = _mod(modName, folder);
+        const link = _content(folder);
 
         if (!fs.existsSync(modFolder)) {
             continue;
@@ -463,40 +472,39 @@ function _checkLinkTarget(link, target, modFolder) {
 }
 
 // Returns what vmb sync would add to the Content for this level. Empty when it's all set up.
-export function missingSetup(contentDir, modDir, modName, levelName) {
+export function missingSetup(modName, levelName) {
     const missing = [];
     const folder = `levels/${modName}`;
     let target = null;
 
     try {
-        target = _linkTarget(path.combine(contentDir, folder));
+        target = _linkTarget(_content(folder));
     } catch {
         // A real folder in place of the link
     }
 
-    if (target === null || path.fix(target).toLowerCase() !== path.combine(modDir, folder).toLowerCase()) {
+    if (target === null || path.fix(target).toLowerCase() !== _mod(modName, folder).toLowerCase()) {
         missing.push(`link to ${folder}`);
     }
 
     const packageResource = `resource_packages/levels/${modName}/${levelName}`;
-    if (!fs.existsSync(path.combine(contentDir, `${packageResource}.package`))) {
+    if (!fs.existsSync(_content(`${packageResource}.package`))) {
         missing.push('level package');
     }
 
-    const modToolsPackage = _readIfExists(path.combine(contentDir, MOD_TOOLS_PACKAGE));
-    if (!modToolsPackage.includes(`"${packageResource}"`)) {
+    if (!_readIfExists(_content(MOD_TOOLS_PACKAGE)).includes(`"${packageResource}"`)) {
         missing.push('entry in mod_tools.package');
     }
 
-    if (!_definesLevelKey(_readIfExists(path.combine(contentDir, MOD_TOOLS_LEVEL_SETTINGS)), levelName)) {
+    if (!_definesLevelKey(_readIfExists(_content(MOD_TOOLS_LEVEL_SETTINGS)), levelName)) {
         missing.push('LevelSettings entry');
     }
 
-    if (!_statisticsLevels(path.combine(contentDir, `${MOD_TOOLS_STATISTICS}.lua`)).includes(levelName)) {
+    if (!_statisticsLevels(_content(`${MOD_TOOLS_STATISTICS}.lua`)).includes(levelName)) {
         missing.push('level statistics');
     }
 
-    if (!fs.existsSync(path.combine(contentDir, EDITOR_REQUIRES))) {
+    if (!fs.existsSync(_content(EDITOR_REQUIRES))) {
         missing.push(EDITOR_REQUIRES);
     }
 
@@ -508,9 +516,9 @@ function _readIfExists(file) {
 }
 
 // Creates the junction unless it already exists. Replaces one that points at a folder that's gone.
-function _linkFolder(contentDir, modDir, folder, done) {
-    const modFolder = path.combine(modDir, folder);
-    const link = path.combine(contentDir, folder);
+function _linkFolder(modName, folder, done) {
+    const modFolder = _mod(modName, folder);
+    const link = _content(folder);
     const target = _linkTarget(link);
 
     if (target !== null && _checkLinkTarget(link, target, modFolder)) {
@@ -526,25 +534,25 @@ function _linkFolder(contentDir, modDir, folder, done) {
 }
 
 // Adds whatever is missing to the mod_tools DLC
-function _registerLevel(contentDir, modName, levelName, done) {
+function _registerLevel(modName, levelName, done) {
     const levelResource = _levelResource(modName, levelName);
     const levelDir = _levelDir(modName, levelName);
     const packageResource = `resource_packages/levels/${modName}/${levelName}`;
 
-    const packageFile = path.combine(contentDir, `${packageResource}.package`);
+    const packageFile = _content(`${packageResource}.package`);
     if (!fs.existsSync(packageFile)) {
         fs.mkdirSync(path.dirname(packageFile), { recursive: true });
         fs.writeFileSync(packageFile, templates.render('content/level.package', { levelResource, levelDir }));
         done.push(`Made "${packageFile}"`);
     }
 
-    const modToolsPackage = path.combine(contentDir, MOD_TOOLS_PACKAGE);
+    const modToolsPackage = _content(MOD_TOOLS_PACKAGE);
     if (_addToList(modToolsPackage, 'package', packageResource)) {
         done.push(`Listed the package in "${modToolsPackage}"`);
     }
 
     const terrorEventsResource = `scripts/settings/terror_events/terror_events_${levelName}`;
-    const terrorEventsFile = path.combine(contentDir, `${terrorEventsResource}.lua`);
+    const terrorEventsFile = _content(`${terrorEventsResource}.lua`);
     if (!fs.existsSync(terrorEventsFile)) {
         fs.mkdirSync(path.dirname(terrorEventsFile), { recursive: true });
         fs.writeFileSync(terrorEventsFile, templates.render('content/terror_events.lua', { levelName, levelDir }));
@@ -557,7 +565,7 @@ function _registerLevel(contentDir, modName, levelName, done) {
         done.push(`Listed the level's Lua files in "${modToolsPackage}"`);
     }
 
-    const levelSettingsFile = path.combine(contentDir, MOD_TOOLS_LEVEL_SETTINGS);
+    const levelSettingsFile = _content(MOD_TOOLS_LEVEL_SETTINGS);
     const levelSettings = fs.readFileSync(levelSettingsFile, 'utf8');
     if (!_definesLevelKey(levelSettings, levelName)) {
         const entry = templates.render(
@@ -569,7 +577,7 @@ function _registerLevel(contentDir, modName, levelName, done) {
         done.push(`Added LevelSettings.${levelName} to "${levelSettingsFile}"`);
     }
 
-    _addStatistics(contentDir, levelName, done);
+    _addStatistics(levelName, done);
 }
 
 function _statisticsLevels(statisticsFile) {
@@ -595,8 +603,8 @@ function _writeStatistics(statisticsFile, levelNames) {
 
 // The game needs the level's statistics when it's won. In the game the Custom Missions mod adds them, but a game
 // launched from ToolCenter has no mods, so we add them to the mod_tools DLC.
-function _addStatistics(contentDir, levelName, done) {
-    const statisticsFile = path.combine(contentDir, `${MOD_TOOLS_STATISTICS}.lua`);
+function _addStatistics(levelName, done) {
+    const statisticsFile = _content(`${MOD_TOOLS_STATISTICS}.lua`);
     const levelNames = _statisticsLevels(statisticsFile);
     const added = !levelNames.includes(levelName);
 
@@ -608,13 +616,13 @@ function _addStatistics(contentDir, levelName, done) {
         done.push(added ? `Added ${levelName}'s statistics to "${statisticsFile}"` : `Updated "${statisticsFile}"`);
     }
 
-    const modToolsPackage = path.combine(contentDir, MOD_TOOLS_PACKAGE);
+    const modToolsPackage = _content(MOD_TOOLS_PACKAGE);
     if (_addToList(modToolsPackage, 'lua', MOD_TOOLS_STATISTICS)) {
         done.push(`Listed the statistics file in "${modToolsPackage}"`);
     }
 
     // Register the file in mod_tools' DLCSettings entry
-    const dlcSettingsFile = path.combine(contentDir, DLC_SETTINGS);
+    const dlcSettingsFile = _content(DLC_SETTINGS);
     const dlcSettings = fs.readFileSync(dlcSettingsFile, 'utf8');
 
     if (dlcSettings.includes(`"${MOD_TOOLS_STATISTICS}"`)) {
@@ -639,8 +647,8 @@ function _addStatistics(contentDir, levelName, done) {
 }
 
 // Throws if the name is taken by a game level or by another mod's level
-function _checkLevelKeyFree(contentDir, levelKey, levelResource) {
-    for (const file of _luaFilesIn(path.combine(contentDir, 'scripts'))) {
+function _checkLevelKeyFree(levelKey, levelResource) {
+    for (const file of _luaFilesIn(_content('scripts'))) {
         const text = fs.readFileSync(file, 'utf8');
 
         if (!_definesLevelKey(text, levelKey)) {

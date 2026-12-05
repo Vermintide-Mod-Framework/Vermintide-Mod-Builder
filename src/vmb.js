@@ -66,6 +66,11 @@ export async function vmb(argv, configData) {
     // Init item cfg reader
     cfg.init();
 
-    // Run task
-    return await taskManager.runTask(taskName);
+    // Errors a command doesn't catch itself are printed like the others, with the stack only with --debug
+    try {
+        return await taskManager.runTask(taskName);
+    } catch (error) {
+        print.error(error);
+        return { exitCode: 1, finished: true };
+    }
 }

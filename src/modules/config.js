@@ -68,6 +68,7 @@ const values = {
     fallbackToolsDir: undefined, // Fallback Vermintide SDK folder
     contentId: undefined, // Steam app id of the Modding Tools Content
     fallbackContentDir: undefined, // Fallback Modding Tools Content folder
+    contentDir: undefined, // The Content's "content" folder, set by modTools.getContentDir
     fallbackSteamAppsDir: undefined, // Fallback steamapps folder
     includeDotFiles: undefined, // Whether to ignore files & folders starting with .
     ignoredDirs: undefined, // Folders that are ignored when scanning for mods
@@ -109,6 +110,15 @@ export function get(key) {
     }
 
     return values[key];
+}
+
+export function has(key) {
+    return values[key] !== undefined;
+}
+
+// modsDir/modName
+export function modDir(modName) {
+    return path.combine(get('modsDir'), modName);
 }
 
 // Sets pairs of keys and values

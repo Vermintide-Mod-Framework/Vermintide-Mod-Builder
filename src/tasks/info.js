@@ -16,7 +16,7 @@ import * as uploader from '../tools/uploader.js';
 
 export default async function taskInfo() {
     let exitCode = 0;
-    let contentDir;
+    let triedContent = false;
 
     const modNames = await modTools.getModNames();
     const showCfg = cl.get('show-cfg') || false;
@@ -107,34 +107,35 @@ export default async function taskInfo() {
             print.warn(`No ${cfgBase} in "${cfgDir}"`);
         }
 
-        const listedCount = sources.listedCount(modDir);
+        const listedCount = sources.listedCount(modName);
         console.log(listedCount === null ? 'No sources.txt' : `Game files: ${listedCount} in sources.txt`);
 
         let levelNames;
         try {
-            levelNames = Object.keys(modConfig.read(modDir).levels);
+            levelNames = Object.keys(modConfig.read(modName).levels);
         } catch (configError) {
-            print.warn(`Couldn't read "${modConfig.filePath(modDir)}": ${configError.message}`);
+            print.warn(`Couldn't read "${modConfig.filePath(modName)}": ${configError.message}`);
             continue;
         }
 
-        if (levelNames.length > 0 && contentDir === undefined) {
+        if (levelNames.length > 0 && !triedContent) {
+            triedContent = true;
+
             try {
-                contentDir = await modTools.getContentDir();
+                await modTools.getContentDir();
             } catch (contentError) {
                 print.warn(`${contentError.message}\nCan't check the levels in the Modding Tools Content.`);
-                contentDir = null;
             }
         }
 
-        levelLines(levelNames, contentDir, modDir, modName).forEach(line => console.log(line));
+        levelLines(modName, levelNames).forEach(line => console.log(line));
     }
 
     return { exitCode, finished: true };
 }
 
-// contentDir null skips the Content check
-export function levelLines(levelNames, contentDir, modDir, modName) {
+// Without the Content in config, the levels are listed without the Content check
+export function levelLines(modName, levelNames) {
     if (levelNames.length === 0) {
         return ['No levels'];
     }
@@ -142,11 +143,11 @@ export function levelLines(levelNames, contentDir, modDir, modName) {
     return [
         'Levels:',
         ...levelNames.map(levelName => {
-            if (!contentDir) {
+            if (!config.has('contentDir')) {
                 return `  ${levelName}`;
             }
 
-            const missing = levelAdder.missingSetup(contentDir, modDir, modName, levelName);
+            const missing = levelAdder.missingSetup(modName, levelName);
 
             return missing.length === 0
                 ? `  ${levelName}`

@@ -51,44 +51,45 @@ const MAX_TEXT_FILE_SIZE = 8 * 1024 * 1024;
 // A quoted resource path, e.g. "units/props/barrel_01"
 const REFERENCE_PATTERN = /"([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.-]+)+)"/g;
 
-let roots = null;
-
 // The Content first, then source_dirs
 async function _getRoots() {
-    roots ??= [await modTools.getContentDir(), ...config.get('sourceDirs')];
-    return roots;
+    return [await modTools.getContentDir(), ...config.get('sourceDirs')];
 }
 
-export function hasList(modDir) {
-    return fs.existsSync(path.combine(modDir, LIST_FILE));
+function _listFile(modName) {
+    return path.combine(config.modDir(modName), LIST_FILE);
+}
+
+export function hasList(modName) {
+    return fs.existsSync(_listFile(modName));
 }
 
 // Returns null if the mod has no sources.txt
-export function listedCount(modDir) {
-    if (!hasList(modDir)) {
+export function listedCount(modName) {
+    if (!hasList(modName)) {
         return null;
     }
 
     return fs
-        .readFileSync(path.combine(modDir, LIST_FILE), 'utf8')
+        .readFileSync(_listFile(modName), 'utf8')
         .split(/\r?\n/)
         .filter(line => line).length;
 }
 
-// Writes sources.txt, but only if it changed, so vmb watch doesn't see a change that isn't there.
-// skippedDirs: absolute paths of mod folders that aren't compiled, like the bundle folder.
-// sourceRoots defaults to the Content and source_dirs.
-export async function resolve(modDir, skippedDirs, sourceRoots) {
-    sourceRoots ??= await _getRoots();
-    const settings = _resolveSettings(modDir);
+// Writes sources.txt, but only if it changed, so vmb watch doesn't see a change that isn't there
+export async function resolve(modName) {
+    const modDir = config.modDir(modName);
+    const sourceRoots = await _getRoots();
+    const settings = _resolveSettings(modName);
 
     const topLevelFiles = TOP_LEVEL_FILES.filter(name =>
         sourceRoots.some(root => fs.existsSync(path.combine(root, name)))
     );
-    const used = _filesUsed(_modFiles(modDir, skippedDirs), sourceRoots, new Map(), modDir, settings);
+    const modFiles = _modFiles(modDir, await modTools.getBundleDirs(modName));
+    const used = _filesUsed(modFiles, sourceRoots, new Map(), modDir, settings);
 
     const lines = [...topLevelFiles, ...[...used.keys()].sort()];
-    const listFile = path.combine(modDir, LIST_FILE);
+    const listFile = _listFile(modName);
     const text = lines.join('\n') + '\n';
     const changed = !fs.existsSync(listFile) || fs.readFileSync(listFile, 'utf8') !== text;
 
@@ -104,15 +105,15 @@ export async function resolve(modDir, skippedDirs, sourceRoots) {
 // include: files to add even though nothing references them, like a path the mod's Lua builds at runtime.
 // Patterns are resource paths with an optional extension. * matches within a name, ** matches any number of
 // folders. ignore beats include.
-function _resolveSettings(modDir) {
-    const resolveSettings = modConfig.read(modDir).resolve;
+function _resolveSettings(modName) {
+    const resolveSettings = modConfig.read(modName).resolve;
     const settings = {};
 
     for (const name of ['ignore', 'include']) {
         const patterns = resolveSettings[name] ?? [];
 
         if (!Array.isArray(patterns) || patterns.some(pattern => typeof pattern !== 'string' || !pattern)) {
-            throw new Error(`"resolve.${name}" in "${modConfig.filePath(modDir)}" must be a list of resource paths`);
+            throw new Error(`"resolve.${name}" in "${modConfig.filePath(modName)}" must be a list of resource paths`);
         }
 
         settings[name] = patterns;
@@ -174,14 +175,15 @@ function _includedFiles(patterns, sourceRoots, listings) {
     return files;
 }
 
-// Syncs stagingDir with the mod's files plus everything in sources.txt.
-// sourceRoots defaults to the Content and source_dirs.
-export async function stage(modDir, stagingDir, skippedDirs, sourceRoots) {
-    sourceRoots ??= await _getRoots();
+// Syncs stagingDir with the mod's files plus everything in sources.txt
+export async function stage(modName, stagingDir) {
+    const modDir = config.modDir(modName);
+    const sourceRoots = await _getRoots();
+    const skippedDirs = await modTools.getBundleDirs(modName);
 
     // relative path -> source file. The mod's files come last, so they win over game files with the same path.
     const needed = new Map([
-        ..._filesListed(path.combine(modDir, LIST_FILE), sourceRoots),
+        ..._filesListed(_listFile(modName), sourceRoots),
         ..._modFiles(modDir, skippedDirs).map(file => [_relative(modDir, file), file])
     ]);
 

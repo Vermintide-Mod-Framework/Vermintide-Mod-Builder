@@ -17,7 +17,8 @@ export default async function taskRefresh() {
     }
 
     try {
-        const done = levelAdder.refreshLinks(await modTools.getContentDir(), modTools.getModDir(modName), modName);
+        await modTools.getContentDir();
+        const done = levelAdder.refreshLinks(modName);
 
         if (done.length === 0) {
             console.log(`${modName} has no levels/${modName} or wwise/${modName} folder to link.`);

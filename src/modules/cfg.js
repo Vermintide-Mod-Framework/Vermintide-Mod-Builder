@@ -5,8 +5,6 @@ import * as str from '../lib/str.js';
 import * as config from './config.js';
 import * as cl from './cl.js';
 
-import * as modTools from '../tools/mod_tools.js';
-
 let base = '';
 let relativeDir = '';
 
@@ -54,8 +52,7 @@ export function getPath(modName) {
 
 // Gets dir path of .cfg file
 export function getDir(modName) {
-    const modDir = modTools.getModDir(modName);
-    return path.absolutify(relativeDir, modDir);
+    return path.absolutify(relativeDir, config.modDir(modName));
 }
 
 // Creates item.cfg file

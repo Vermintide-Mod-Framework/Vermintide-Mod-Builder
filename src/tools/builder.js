@@ -44,7 +44,7 @@ export async function buildMod(toolsDir, modName, params) {
     }
 
     // Only read bundle folder from .cfg file if it exists, otherwise use default folder
-    const cfgParams = cfgExists ? _getParamsFromCfgData(modName, cfgPath, cfgData) : {};
+    const cfgParams = cfgExists ? modTools.getParamsFromCfgData(modName, cfgPath, cfgData) : {};
     const { itemPreview, error } = cfgParams;
     let { bundleDir } = cfgParams;
 
@@ -59,21 +59,18 @@ export async function buildMod(toolsDir, modName, params) {
     }
 
     // Get bundle dirs and item previews from all .cfg files
-    const { bundleDirs, itemPreviews } = await getRelevantCfgParams(modName, bundleDir, itemPreview);
+    const { bundleDirs, itemPreviews } = await modTools.getRelevantCfgParams(modName, bundleDir, itemPreview);
 
     // Remove source code from all bundle dirs
     await _deleteSource(bundleDirs);
 
     console.log(`Building ${modName}`);
 
-    // Run stingray and process its output
-    const modDir = modTools.getModDir(modName);
-
     // Mods with sources.txt compile from a staging folder that also has the game files they use
-    let sourceDir = modDir;
-    if (sources.hasList(modDir)) {
+    let sourceDir = modTools.getModDir(modName);
+    if (sources.hasList(modName)) {
         sourceDir = path.combine(modTempDir, 'source');
-        await sources.stage(modDir, sourceDir, bundleDirs);
+        await sources.stage(modName, sourceDir);
     }
 
     const stingrayExitCode = await _runStingray(toolsDir, sourceDir, dataDir, buildDir, verbose, useModCore);
@@ -92,7 +89,7 @@ export async function buildMod(toolsDir, modName, params) {
     await _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir);
 
     if (copySource) {
-        await copySource(modDir, bundleDir, bundleDirs, itemPreviews);
+        await copySource(modName, bundleDir, bundleDirs, itemPreviews);
     }
 
     console.log(`Successfully built ${modName}`);
@@ -283,68 +280,6 @@ export async function cleanBundleDir(bundleDir) {
     }
 }
 
-// Bundle folders from all of the mod's .cfg files, or the default one. These aren't compiled.
-export async function getBundleDirs(modName) {
-    let bundleDir;
-
-    try {
-        bundleDir = await modTools.getBundleDir(modName);
-    } catch {
-        bundleDir = modTools.getDefaultBundleDir(modName);
-    }
-
-    const { bundleDirs } = await getRelevantCfgParams(modName, bundleDir);
-    return bundleDirs;
-}
-
-// Returns arrays with bundle dirs and item previews from all .cfg files
-async function getRelevantCfgParams(modName, targetBundleDir, targetItemPreview) {
-    const modDir = modTools.getModDir(modName);
-    const bundleDirs = targetBundleDir ? [targetBundleDir] : [];
-    const itemPreviews = targetItemPreview ? [targetItemPreview] : [];
-
-    for (const fileName of await pfs.getFileNames(modDir)) {
-        const filePath = path.combine(modDir, fileName);
-
-        if (path.parse(filePath).ext !== '.cfg' || !(await pfs.accessibleFile(filePath))) {
-            continue;
-        }
-
-        const cfgData = await pfs.readFile(filePath, 'utf8');
-        const { bundleDir, itemPreview } = _getParamsFromCfgData(modName, filePath, cfgData);
-
-        if (bundleDir && !bundleDirs.includes(bundleDir)) {
-            bundleDirs.push(bundleDir);
-        }
-
-        if (itemPreview && !itemPreviews.includes(itemPreview)) {
-            itemPreviews.push(itemPreview);
-        }
-    }
-
-    return { bundleDirs, itemPreviews };
-}
-
-function _getParamsFromCfgData(modName, cfgPath, cfgData) {
-    const modDir = modTools.getModDir(modName);
-    let bundleDir, itemPreview, error;
-
-    try {
-        bundleDir = path.absolutify(path.fix(cfg.getMappedValue(cfgPath, cfgData, 'bundleDir')), modDir);
-    } catch (cfgError) {
-        bundleDir = null;
-        error = cfgError;
-    }
-
-    try {
-        itemPreview = path.absolutify(path.fix(cfg.getMappedValue(cfgPath, cfgData, 'itemPreview')), modDir);
-    } catch {
-        itemPreview = null;
-    }
-
-    return { bundleDir, itemPreview, error };
-}
-
 async function _deleteSource(bundleDirs = []) {
     console.log('Deleting old source files');
 
@@ -360,8 +295,9 @@ async function _deleteSource(bundleDirs = []) {
 
 // Copies the mod's source to <targetBundleDir>/source, without bundle folders, the mod's ignored_dirs, item previews,
 // .cfg files in the mod's folder, and dot files unless include_dot_files is set
-export async function copySource(modDir, targetBundleDir, bundleDirs = [], itemPreviews = []) {
-    const skipped = [...bundleDirs, ...modConfig.ignoredDirs(modDir), ...itemPreviews].map(file =>
+export async function copySource(modName, targetBundleDir, bundleDirs = [], itemPreviews = []) {
+    const modDir = modTools.getModDir(modName);
+    const skipped = [...bundleDirs, ...modConfig.ignoredDirs(modName), ...itemPreviews].map(file =>
         path.fix(file).toLowerCase()
     );
     const includeDotFiles = config.get('includeDotFiles');

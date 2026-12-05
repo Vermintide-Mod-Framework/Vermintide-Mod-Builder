@@ -1,6 +1,9 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
+import * as cl from '../src/modules/cl.js';
+import * as cfg from '../src/modules/cfg.js';
+import * as config from '../src/modules/config.js';
 import * as sources from '../src/tools/sources.js';
 import { makeTempDir, writeFiles, read, removeTempDir } from './helpers.js';
 
@@ -12,6 +15,9 @@ beforeEach(() => {
     dir = makeTempDir();
     content = dir + '/content';
     modDir = dir + '/mods/my_mod';
+    config.set('modsDir', dir + '/mods', 'contentDir', content, 'sourceDirs', []);
+    cl.init([]);
+    cfg.init();
 
     writeFiles(content, {
         'global.script_flow_nodes': 'nodes = []',
@@ -46,7 +52,7 @@ function setResolve(settings) {
 }
 
 test('lists what the mod refers to and what that refers to, and never game Lua or packages', async () => {
-    const { count, changed } = await sources.resolve(modDir, [], [content]);
+    const { count, changed } = await sources.resolve('my_mod');
 
     assert.deepEqual(listed(), [
         'global.script_flow_nodes',
@@ -62,14 +68,14 @@ test('lists what the mod refers to and what that refers to, and never game Lua o
 });
 
 test('writes the list only when it changes', async () => {
-    await sources.resolve(modDir, [], [content]);
+    await sources.resolve('my_mod');
 
-    assert.equal((await sources.resolve(modDir, [], [content])).changed, false);
+    assert.equal((await sources.resolve('my_mod')).changed, false);
 });
 
 test('ignore leaves out what matches, and what only it refers to', async () => {
     setResolve({ ignore: ['units/enemies/**', 'units/props/barrel/barrel_mat'] });
-    await sources.resolve(modDir, [], [content]);
+    await sources.resolve('my_mod');
 
     assert.deepEqual(listed(), [
         'global.script_flow_nodes',
@@ -80,7 +86,7 @@ test('ignore leaves out what matches, and what only it refers to', async () => {
 
 test('include takes what matches and follows it, with * for part of a name', async () => {
     setResolve({ include: ['units/extra/*.unit'] });
-    await sources.resolve(modDir, [], [content]);
+    await sources.resolve('my_mod');
 
     const files = listed();
     assert.ok(files.includes('units/extra/crate.unit'));
@@ -90,7 +96,7 @@ test('include takes what matches and follows it, with * for part of a name', asy
 
 test('include without a wildcard takes the resource with every extension', async () => {
     setResolve({ include: ['units/extra/crate'] });
-    await sources.resolve(modDir, [], [content]);
+    await sources.resolve('my_mod');
 
     const files = listed();
     assert.ok(files.includes('units/extra/crate.unit'));
@@ -99,7 +105,7 @@ test('include without a wildcard takes the resource with every extension', async
 
 test('ignore wins over include', async () => {
     setResolve({ include: ['units/extra/crate'], ignore: ['units/extra/**'] });
-    await sources.resolve(modDir, [], [content]);
+    await sources.resolve('my_mod');
 
     assert.ok(!listed().some(file => file.startsWith('units/extra/')));
 });
@@ -107,21 +113,18 @@ test('ignore wins over include', async () => {
 test("a setting that isn't a list of paths is an error", async () => {
     setResolve({ ignore: 'units/**' });
 
-    await assert.rejects(
-        sources.resolve(modDir, [], [content]),
-        /"resolve\.ignore" .* must be a list of resource paths/
-    );
+    await assert.rejects(sources.resolve('my_mod'), /"resolve\.ignore" .* must be a list of resource paths/);
 });
 
 test("the mod's own copy of a game file isn't listed, and is the one staged", async () => {
     writeFiles(modDir, { 'units/props/barrel/barrel.unit': 'mine\n' });
-    await sources.resolve(modDir, [], [content]);
+    await sources.resolve('my_mod');
 
     assert.ok(!listed().includes('units/props/barrel/barrel.unit'));
     assert.ok(!listed().includes('units/props/barrel/barrel_mat.material'));
 
     writeFiles(modDir, { 'sources.txt': 'units/props/barrel/barrel.unit\n' });
-    await sources.stage(modDir, `${dir}/staging`, [], [content]);
+    await sources.stage('my_mod', `${dir}/staging`);
 
     assert.equal(read(`${dir}/staging`, 'units/props/barrel/barrel.unit'), 'mine\n');
 });

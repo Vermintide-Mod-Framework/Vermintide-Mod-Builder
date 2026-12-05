@@ -3,7 +3,6 @@ import * as print from '../print.js';
 import * as cl from '../modules/cl.js';
 
 import * as modTools from '../tools/mod_tools.js';
-import * as builder from '../tools/builder.js';
 import * as levelAdder from '../tools/level_adder.js';
 import * as sources from '../tools/sources.js';
 
@@ -30,7 +29,7 @@ export default async function taskAdd() {
     }
 
     try {
-        await KINDS[kind](modTools.getModDir(modName), modName, name);
+        await KINDS[kind](modName, name);
     } catch (addError) {
         print.error(addError);
         return { exitCode: 1, finished: true };
@@ -39,19 +38,19 @@ export default async function taskAdd() {
     return { exitCode: 0, finished: true };
 }
 
-async function addLevel(modDir, modName, levelName) {
+async function addLevel(modName, levelName) {
     if (!/^[a-z][a-z0-9_]*$/.test(levelName)) {
         throw new Error(`Level name "${levelName}" must be lower case letters, digits and _, starting with a letter`);
     }
 
-    const contentDir = await modTools.getContentDir();
+    await modTools.getContentDir();
 
-    for (const line of levelAdder.addLevel(contentDir, modDir, modName, levelName)) {
+    for (const line of levelAdder.addLevel(modName, levelName)) {
         console.log(line);
     }
 
     // The new level uses the game's skydome and environment, so it won't build without sources.txt
-    const { listFile, count, changed } = await sources.resolve(modDir, await builder.getBundleDirs(modName));
+    const { listFile, count, changed } = await sources.resolve(modName);
 
     if (changed) {
         console.log(`Listed ${count} files from the game's sources in "${listFile}"`);

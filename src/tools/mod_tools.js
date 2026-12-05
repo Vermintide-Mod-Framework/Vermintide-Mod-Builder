@@ -216,8 +216,13 @@ export async function getModToolsDir() {
     return toolsDir;
 }
 
-// Returns the Content's "content" folder, from Steam or the fallback path
+// Returns the Content's "content" folder, from Steam or the fallback path. Looked up once, then kept in config, where
+// the level and resolve code reads it.
 export async function getContentDir() {
+    if (config.has('contentDir')) {
+        return config.get('contentDir');
+    }
+
     const contentId = config.get('contentId');
     let appDir;
 
@@ -243,6 +248,7 @@ export async function getContentDir() {
         );
     }
 
+    config.set('contentDir', contentDir);
     return contentDir;
 }
 
@@ -281,9 +287,8 @@ export async function getWorkshopDir() {
     return workshopDir;
 }
 
-// Returns modsDir/modName
 export function getModDir(modName) {
-    return path.combine(config.get('modsDir'), modName);
+    return config.modDir(modName);
 }
 
 // returns tempDir/modNameV2
@@ -297,6 +302,68 @@ export async function getBundleDir(modName) {
     const cfgData = await cfg.readFile(cfgPath);
     const bundleDir = cfg.getMappedValue(cfgPath, cfgData, 'bundleDir');
     return path.absolutify(path.fix(bundleDir), getModDir(modName));
+}
+
+// Bundle folders from all of the mod's .cfg files, or the default one. These aren't compiled.
+export async function getBundleDirs(modName) {
+    let bundleDir;
+
+    try {
+        bundleDir = await getBundleDir(modName);
+    } catch {
+        bundleDir = getDefaultBundleDir(modName);
+    }
+
+    const { bundleDirs } = await getRelevantCfgParams(modName, bundleDir);
+    return bundleDirs;
+}
+
+// Returns arrays with bundle dirs and item previews from all .cfg files
+export async function getRelevantCfgParams(modName, targetBundleDir, targetItemPreview) {
+    const modDir = getModDir(modName);
+    const bundleDirs = targetBundleDir ? [targetBundleDir] : [];
+    const itemPreviews = targetItemPreview ? [targetItemPreview] : [];
+
+    for (const fileName of await pfs.getFileNames(modDir)) {
+        const filePath = path.combine(modDir, fileName);
+
+        if (path.parse(filePath).ext !== '.cfg' || !(await pfs.accessibleFile(filePath))) {
+            continue;
+        }
+
+        const cfgData = await pfs.readFile(filePath, 'utf8');
+        const { bundleDir, itemPreview } = getParamsFromCfgData(modName, filePath, cfgData);
+
+        if (bundleDir && !bundleDirs.includes(bundleDir)) {
+            bundleDirs.push(bundleDir);
+        }
+
+        if (itemPreview && !itemPreviews.includes(itemPreview)) {
+            itemPreviews.push(itemPreview);
+        }
+    }
+
+    return { bundleDirs, itemPreviews };
+}
+
+export function getParamsFromCfgData(modName, cfgPath, cfgData) {
+    const modDir = getModDir(modName);
+    let bundleDir, itemPreview, error;
+
+    try {
+        bundleDir = path.absolutify(path.fix(cfg.getMappedValue(cfgPath, cfgData, 'bundleDir')), modDir);
+    } catch (cfgError) {
+        bundleDir = null;
+        error = cfgError;
+    }
+
+    try {
+        itemPreview = path.absolutify(path.fix(cfg.getMappedValue(cfgPath, cfgData, 'itemPreview')), modDir);
+    } catch {
+        itemPreview = null;
+    }
+
+    return { bundleDir, itemPreview, error };
 }
 
 // Returns defaultBundleDir/modName

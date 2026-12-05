@@ -2,6 +2,8 @@ import fs from 'node:fs';
 
 import * as path from '../lib/path.js';
 
+import * as config from '../modules/config.js';
+
 // A mod's config.json:
 //   levels: the mod's levels, by name
 //   resolve: settings for vmb resolve
@@ -10,41 +12,41 @@ import * as path from '../lib/path.js';
 
 export const CONFIG_FILE = 'config.json';
 
-export function filePath(modDir) {
-    return path.combine(modDir, CONFIG_FILE);
+export function filePath(modName) {
+    return path.combine(config.modDir(modName), CONFIG_FILE);
 }
 
-export function read(modDir) {
-    const file = filePath(modDir);
-    const config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+export function read(modName) {
+    const file = filePath(modName);
+    const settings = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 
-    config.levels ??= {};
-    config.resolve ??= {};
-    config.ignored_dirs ??= [];
-    return config;
+    settings.levels ??= {};
+    settings.resolve ??= {};
+    settings.ignored_dirs ??= [];
+    return settings;
 }
 
 // Returns absolute paths
-export function ignoredDirs(modDir) {
-    const dirs = read(modDir).ignored_dirs;
+export function ignoredDirs(modName) {
+    const dirs = read(modName).ignored_dirs;
 
     if (!Array.isArray(dirs) || dirs.some(dir => typeof dir !== 'string' || !dir)) {
-        throw new Error(`"ignored_dirs" in "${filePath(modDir)}" must be a list of folders`);
+        throw new Error(`"ignored_dirs" in "${filePath(modName)}" must be a list of folders`);
     }
 
-    return dirs.map(dir => path.combine(modDir, dir));
+    return dirs.map(dir => path.combine(config.modDir(modName), dir));
 }
 
-export function write(modDir, config) {
-    fs.writeFileSync(filePath(modDir), JSON.stringify(config, null, '\t') + '\n');
+export function write(modName, settings) {
+    fs.writeFileSync(filePath(modName), JSON.stringify(settings, null, '\t') + '\n');
 }
 
 // Writes an empty config. Returns false if the mod already has one.
-export function create(modDir) {
-    if (fs.existsSync(filePath(modDir))) {
+export function create(modName) {
+    if (fs.existsSync(filePath(modName))) {
         return false;
     }
 
-    write(modDir, read(modDir));
+    write(modName, read(modName));
     return true;
 }

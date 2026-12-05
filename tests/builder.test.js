@@ -12,7 +12,7 @@ let dir, modDir;
 beforeEach(() => {
     dir = makeTempDir();
     modDir = `${dir}/my_mod`;
-    config.set('includeDotFiles', false);
+    config.set('includeDotFiles', false, 'modsDir', dir);
 });
 afterEach(() => removeTempDir(dir));
 
@@ -30,7 +30,7 @@ test('copySource skips bundle folders, ignored_dirs, previews, top-level .cfg fi
     fs.mkdirSync(`${modDir}/textures`);
     fs.writeFileSync(`${modDir}/textures/icon.png`, IMAGE);
 
-    await builder.copySource(modDir, `${modDir}/bundleV2`, [`${modDir}/bundleV2`], [`${modDir}/item_preview.png`]);
+    await builder.copySource('my_mod', `${modDir}/bundleV2`, [`${modDir}/bundleV2`], [`${modDir}/item_preview.png`]);
 
     const source = `${modDir}/bundleV2/source`;
     assert.ok(exists(source, 'scripts/mods/my_mod/my_mod.lua'));

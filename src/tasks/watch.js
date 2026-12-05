@@ -58,10 +58,9 @@ export default async function taskWatch() {
     }
 
     // Only sync and refresh need the Content
-    let contentDir = null;
     if (actions.includes('sync') || actions.includes('refresh')) {
         try {
-            contentDir = await modTools.getContentDir();
+            await modTools.getContentDir();
         } catch (error) {
             print.error(error);
             return { exitCode: 1, finished: true };
@@ -73,18 +72,14 @@ export default async function taskWatch() {
 
     let isRunning = false;
     const queue = [];
-    const mods = {};
-
     const runAction = async (action, modName) => {
-        const { modDir, bundleDirs } = mods[modName];
-
         switch (action) {
             case 'resolve': {
-                if (!sources.hasList(modDir)) {
+                if (!sources.hasList(modName)) {
                     break;
                 }
 
-                const { listFile, count, changed } = await sources.resolve(modDir, bundleDirs);
+                const { listFile, count, changed } = await sources.resolve(modName);
 
                 if (changed) {
                     console.log(`${modName}: ${count} files from the game's sources, listed in "${listFile}"`);
@@ -93,7 +88,7 @@ export default async function taskWatch() {
             }
 
             case 'sync': {
-                const { done, warnings } = levelAdder.syncLevels(contentDir, modDir, modName);
+                const { done, warnings } = levelAdder.syncLevels(modName);
                 done.forEach(line => console.log(line));
                 warnings.forEach(warning => print.warn(warning));
                 break;
@@ -113,7 +108,7 @@ export default async function taskWatch() {
 
             // Don't create links that don't exist yet
             case 'refresh':
-                levelAdder.refreshLinks(contentDir, modDir, modName, true).forEach(line => console.log(line));
+                levelAdder.refreshLinks(modName, true).forEach(line => console.log(line));
                 break;
         }
     };
@@ -149,12 +144,11 @@ export default async function taskWatch() {
 
         console.log(`Watching ${modName}...`);
 
-        const bundleDirs = await builder.getBundleDirs(modName);
-        mods[modName] = { modDir, bundleDirs };
+        const bundleDirs = await modTools.getBundleDirs(modName);
 
         let ignoredDirs;
         try {
-            ignoredDirs = modConfig.ignoredDirs(modDir);
+            ignoredDirs = modConfig.ignoredDirs(modName);
         } catch (configError) {
             print.error(configError);
             exitCode = 1;

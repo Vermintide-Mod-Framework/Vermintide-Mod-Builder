@@ -28,7 +28,7 @@ export default async function taskRemove() {
     }
 
     try {
-        await KINDS[kind](modTools.getModDir(modName), modName, name);
+        await KINDS[kind](modName, name);
     } catch (removeError) {
         print.error(removeError);
         return { exitCode: 1, finished: true };
@@ -37,10 +37,10 @@ export default async function taskRemove() {
     return { exitCode: 0, finished: true };
 }
 
-async function removeLevel(modDir, modName, levelName) {
-    const contentDir = await modTools.getContentDir();
+async function removeLevel(modName, levelName) {
+    await modTools.getContentDir();
 
-    for (const line of levelAdder.removeLevel(contentDir, modDir, modName, levelName)) {
+    for (const line of levelAdder.removeLevel(modName, levelName)) {
         console.log(line);
     }
 }

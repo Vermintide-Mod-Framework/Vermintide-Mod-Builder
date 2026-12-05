@@ -345,6 +345,21 @@ The user then asked for the review's improvements too:
 - New tests: flags and aliases, unknown flags, config defaults and overrides, cfg values, `copySource` and
   `cleanBundleDir`.
 
+## Settings from the config modules, not arguments
+
+The user pointed out (2026-12-05) that the 1.x code reads settings from the modules the driver sets up once (`config`,
+`cl`, `cfg`), while the v2 code passed raw folders from function to function. The v2 code now does what the 1.x code
+does:
+
+- `modTools.getContentDir()` looks the Content up once and keeps it in config as `contentDir`. Commands call it
+  first; the level and resolve code reads it from config.
+- `level_adder`, `sources`, `mod_config`, `info` and `builder.copySource` take mod and level names. They get the mod's
+  folder from `config.modDir(modName)` and its bundle folders from `modTools.getBundleDirs(modName)`, which moved
+  there from builder.js.
+- `config.modDir` breaks the import cycle between `cfg.js` and `mod_tools.js`.
+- `vmb()` catches what a command doesn't, and prints it like the others.
+- Tests set `modsDir` and `contentDir` with `config.set`.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.

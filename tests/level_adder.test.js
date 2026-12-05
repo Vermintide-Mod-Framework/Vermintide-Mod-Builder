@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
+import * as config from '../src/modules/config.js';
 import * as levelAdder from '../src/tools/level_adder.js';
 import * as modConfig from '../src/tools/mod_config.js';
 import { makeTempDir, writeFiles, read, exists, removeTempDir, makeContent, makeMod } from './helpers.js';
@@ -21,12 +22,13 @@ beforeEach(() => {
     modDir = dir + '/mods/' + MOD;
     makeContent(content);
     makeMod(modDir, MOD);
+    config.set('modsDir', dir + '/mods', 'contentDir', content);
 });
 
 afterEach(() => removeTempDir(dir));
 
 function addLevel(levelName = LEVEL) {
-    return levelAdder.addLevel(content, modDir, MOD, levelName);
+    return levelAdder.addLevel(MOD, levelName);
 }
 
 function linkTarget(relative) {
@@ -45,7 +47,7 @@ test("add level makes the level's files and lists it in config.json", () => {
     }
     assert.match(read(modDir, `${LEVEL_DIR}/world.level`), /^editor_metadata = \{/);
     assert.match(read(modDir, `${LEVEL_DIR}/level.lua`), /level_name = "levels\/test_mod\/my_level\/world"/);
-    assert.deepEqual(modConfig.read(modDir).levels, { [LEVEL]: {} });
+    assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
 });
 
 test("add level writes levels.lua and adds the level to the mod's script, package and localization", () => {
@@ -103,12 +105,12 @@ test('add level and sync add editor_requires.lua to the Content, but keep one th
     assert.match(read(content, 'editor_requires.lua'), /\nrequire "scripts\/helpers\/dlc_utils"\n/);
 
     fs.unlinkSync(content + '/editor_requires.lua');
-    levelAdder.syncLevels(content, modDir, MOD);
+    levelAdder.syncLevels(MOD);
     assert.ok(exists(content, 'editor_requires.lua'));
 
     writeFiles(content, { 'editor_requires.lua': '-- mine\n' });
     addLevel('other_level');
-    levelAdder.syncLevels(content, modDir, MOD);
+    levelAdder.syncLevels(MOD);
     assert.equal(read(content, 'editor_requires.lua'), '-- mine\n');
 });
 
@@ -154,11 +156,11 @@ test('a name a level of the game already has is refused', () => {
 test('sync lists the tome once there is one, and warns until then', () => {
     addLevel();
 
-    const { warnings } = levelAdder.syncLevels(content, modDir, MOD);
+    const { warnings } = levelAdder.syncLevels(MOD);
     assert.match(warnings[0], /my_level has no world\.tome yet/);
 
     writeFiles(modDir, { [`${LEVEL_DIR}/world.tome`]: 'tome' });
-    const result = levelAdder.syncLevels(content, modDir, MOD);
+    const result = levelAdder.syncLevels(MOD);
 
     assert.deepEqual(result.warnings, []);
     assert.match(
@@ -173,7 +175,7 @@ test('sync makes again what the Content lost', () => {
     fs.unlinkSync(content + `/scripts/settings/terror_events/terror_events_${LEVEL}.lua`);
     fs.rmdirSync(content + `/levels/${MOD}`);
 
-    const { done } = levelAdder.syncLevels(content, modDir, MOD);
+    const { done } = levelAdder.syncLevels(MOD);
 
     assert.ok(exists(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`));
     assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
@@ -211,7 +213,7 @@ test("remove level undoes add level, but keeps the level's folder", () => {
     ];
     addLevel();
 
-    levelAdder.removeLevel(content, modDir, MOD, LEVEL);
+    levelAdder.removeLevel(MOD, LEVEL);
 
     assert.deepEqual(
         [
@@ -223,7 +225,7 @@ test("remove level undoes add level, but keeps the level's folder", () => {
         withOther
     );
     assert.notDeepEqual(withOther, before);
-    assert.deepEqual(modConfig.read(modDir).levels, { other_level: {} });
+    assert.deepEqual(modConfig.read(MOD).levels, { other_level: {} });
     assert.doesNotMatch(read(modDir, `scripts/mods/${MOD}/levels.lua`), /my_level/);
     assert.ok(!exists(content, `resource_packages/levels/${MOD}/${LEVEL}.package`));
     assert.ok(!exists(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`));
@@ -233,10 +235,7 @@ test("remove level undoes add level, but keeps the level's folder", () => {
 });
 
 test("removing a level the mod doesn't have is an error", () => {
-    assert.throws(
-        () => levelAdder.removeLevel(content, modDir, MOD, LEVEL),
-        /test_mod has no level "my_level" in its config\.json/
-    );
+    assert.throws(() => levelAdder.removeLevel(MOD, LEVEL), /test_mod has no level "my_level" in its config\.json/);
 });
 
 test("refresh makes the Content's links again, and only those it has with onlyLinked", () => {
@@ -244,35 +243,35 @@ test("refresh makes the Content's links again, and only those it has with onlyLi
     writeFiles(modDir, { [`wwise/${MOD}/bank.bnk`]: 'bank' });
     fs.mkdirSync(content + '/wwise');
 
-    assert.deepEqual(levelAdder.refreshLinks(content, modDir, MOD, true), [
+    assert.deepEqual(levelAdder.refreshLinks(MOD, true), [
         `Linked "${content}/levels/${MOD}" to "${modDir}/levels/${MOD}" again`
     ]);
     assert.ok(!exists(content, `wwise/${MOD}`));
 
-    assert.equal(levelAdder.refreshLinks(content, modDir, MOD).length, 2);
+    assert.equal(levelAdder.refreshLinks(MOD).length, 2);
     assert.equal(linkTarget(`wwise/${MOD}`), `${modDir}/wwise/${MOD}`.toLowerCase());
 });
 
 test('missingSetup is empty after add level, and names what sync would add back', () => {
     addLevel();
-    assert.deepEqual(levelAdder.missingSetup(content, modDir, MOD, LEVEL), []);
+    assert.deepEqual(levelAdder.missingSetup(MOD, LEVEL), []);
 
     fs.rmdirSync(`${content}/levels/${MOD}`);
     fs.unlinkSync(`${content}/resource_packages/levels/${MOD}/${LEVEL}.package`);
     fs.unlinkSync(`${content}/editor_requires.lua`);
 
-    assert.deepEqual(levelAdder.missingSetup(content, modDir, MOD, LEVEL), [
+    assert.deepEqual(levelAdder.missingSetup(MOD, LEVEL), [
         `link to levels/${MOD}`,
         'level package',
         'editor_requires.lua'
     ]);
 
-    levelAdder.syncLevels(content, modDir, MOD);
-    assert.deepEqual(levelAdder.missingSetup(content, modDir, MOD, LEVEL), []);
+    levelAdder.syncLevels(MOD);
+    assert.deepEqual(levelAdder.missingSetup(MOD, LEVEL), []);
 });
 
 test('missingSetup names everything for a level that was never added', () => {
-    assert.deepEqual(levelAdder.missingSetup(content, modDir, MOD, LEVEL), [
+    assert.deepEqual(levelAdder.missingSetup(MOD, LEVEL), [
         `link to levels/${MOD}`,
         'level package',
         'entry in mod_tools.package',
@@ -287,8 +286,9 @@ test('sync links the Content to the mod again after the mod moves', () => {
     const movedDir = dir + '/moved/' + MOD;
     fs.mkdirSync(dir + '/moved');
     fs.renameSync(modDir, movedDir);
+    config.set('modsDir', dir + '/moved');
 
-    levelAdder.syncLevels(content, movedDir, MOD);
+    levelAdder.syncLevels(MOD);
 
     assert.equal(linkTarget(`levels/${MOD}`), `${movedDir}/levels/${MOD}`.toLowerCase());
 });
@@ -297,9 +297,10 @@ test("sync won't replace a link to another folder that exists", () => {
     addLevel();
     const otherDir = dir + '/other/' + MOD;
     fs.mkdirSync(`${otherDir}/levels/${MOD}`, { recursive: true });
-    modConfig.write(otherDir, { levels: { [LEVEL]: {} }, resolve: {} });
+    config.set('modsDir', dir + '/other');
+    modConfig.write(MOD, { levels: { [LEVEL]: {} }, resolve: {} });
 
-    assert.throws(() => levelAdder.syncLevels(content, otherDir, MOD), /already exists and links to/);
+    assert.throws(() => levelAdder.syncLevels(MOD), /already exists and links to/);
 });
 
 test('remove level can be retried after it fails in the Content', () => {
@@ -307,12 +308,12 @@ test('remove level can be retried after it fails in the Content', () => {
     const levelSettings = read(content, LEVEL_SETTINGS);
     fs.unlinkSync(`${content}/${LEVEL_SETTINGS}`);
 
-    assert.throws(() => levelAdder.removeLevel(content, modDir, MOD, LEVEL));
-    assert.ok(modConfig.read(modDir).levels[LEVEL]);
+    assert.throws(() => levelAdder.removeLevel(MOD, LEVEL));
+    assert.ok(modConfig.read(MOD).levels[LEVEL]);
 
     writeFiles(content, { [LEVEL_SETTINGS]: levelSettings });
-    levelAdder.removeLevel(content, modDir, MOD, LEVEL);
+    levelAdder.removeLevel(MOD, LEVEL);
 
-    assert.ok(!modConfig.read(modDir).levels[LEVEL]);
+    assert.ok(!modConfig.read(MOD).levels[LEVEL]);
     assert.ok(!read(content, LEVEL_SETTINGS).includes(`LevelSettings.${LEVEL}`));
 });

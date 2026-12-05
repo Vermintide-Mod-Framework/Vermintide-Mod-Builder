@@ -17,8 +17,8 @@ export default async function taskSync() {
     }
 
     try {
-        const contentDir = await modTools.getContentDir();
-        const { levelNames, done, warnings } = levelAdder.syncLevels(contentDir, modTools.getModDir(modName), modName);
+        await modTools.getContentDir();
+        const { levelNames, done, warnings } = levelAdder.syncLevels(modName);
 
         if (levelNames.length === 0) {
             console.log(`${modName} has no levels in its config.json. vmb add level adds them there.`);
