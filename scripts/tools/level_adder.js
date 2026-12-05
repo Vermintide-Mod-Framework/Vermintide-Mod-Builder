@@ -2,6 +2,8 @@ const fs = require('fs');
 
 const path = require('../lib/path');
 
+const modConfig = require('./mod_config');
+
 // Adds a level to a mod and sets the Modding Tools Content's level editor up to work on it (vmb add level), takes it
 // out again (vmb remove level), or sets the Content up again for the levels a mod has (vmb sync). A mod's levels are
 // listed in its config.json.
@@ -69,9 +71,6 @@ local function add_level_statistics(level_key)
 end
 
 `;
-
-// The mod's list of its levels
-const CONFIG_FILE = 'config.json';
 
 // The Lua files of a level besides level.lua, which editor test runs load too, so they are plain tables
 const LEVEL_DATA_FILES = ['level_settings', 'missions', 'terror_events'];
@@ -329,11 +328,11 @@ function addLevel(contentDir, modDir, modName, levelName) {
 
     _makeLevelFiles(modDir, modName, levelName, done);
 
-    let config = readConfig(modDir);
+    let config = modConfig.read(modDir);
     if (!config.levels[levelName]) {
         config.levels[levelName] = {};
-        _writeConfig(modDir, config);
-        done.push(`Listed the level in "${path.combine(modDir, CONFIG_FILE)}"`);
+        modConfig.write(modDir, config);
+        done.push(`Listed the level in "${modConfig.filePath(modDir)}"`);
     }
 
     _writeLevelsScript(modDir, modName, Object.keys(config.levels), done);
@@ -526,7 +525,7 @@ function _titleOf(levelName) {
 // that have no tome yet, line by line.
 function syncLevels(contentDir, modDir, modName) {
     let done = [];
-    let levelNames = Object.keys(readConfig(modDir).levels);
+    let levelNames = Object.keys(modConfig.read(modDir).levels);
 
     for (let levelName of levelNames) {
         _checkLevelKeyFree(contentDir, levelName, _levelResource(modName, levelName));
@@ -551,17 +550,17 @@ function syncLevels(contentDir, modDir, modName) {
 // Returns what was done, line by line.
 function removeLevel(contentDir, modDir, modName, levelName) {
     let done = [];
-    let config = readConfig(modDir);
+    let config = modConfig.read(modDir);
 
     if (!config.levels[levelName]) {
-        throw new Error(`${modName} has no level "${levelName}" in its ${CONFIG_FILE}`);
+        throw new Error(`${modName} has no level "${levelName}" in its ${modConfig.CONFIG_FILE}`);
     }
 
     _checkLevelKeyFree(contentDir, levelName, _levelResource(modName, levelName));
 
     delete config.levels[levelName];
-    _writeConfig(modDir, config);
-    done.push(`Removed the level from "${path.combine(modDir, CONFIG_FILE)}"`);
+    modConfig.write(modDir, config);
+    done.push(`Removed the level from "${modConfig.filePath(modDir)}"`);
 
     _writeLevelsScript(modDir, modName, Object.keys(config.levels), done);
     _removeFromMod(modDir, modName, levelName, done);
@@ -679,18 +678,6 @@ function _removeBlock(lines, start, end) {
     return true;
 }
 
-// The mod's config.json, which lists its levels by name. A mod without one has none.
-function readConfig(modDir) {
-    let file = path.combine(modDir, CONFIG_FILE);
-    let config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
-
-    config.levels = config.levels || {};
-    return config;
-}
-
-function _writeConfig(modDir, config) {
-    fs.writeFileSync(path.combine(modDir, CONFIG_FILE), JSON.stringify(config, null, '\t') + '\n');
-}
 
 // Writes the mod's levels.lua, which vmb owns: it adds each level to the game through the Custom Missions mod, with
 // the level's level.lua, and returns the levels by name
@@ -1038,4 +1025,4 @@ function _makeDir(dir) {
     fs.mkdirSync(dir);
 }
 
-module.exports = { addLevel, removeLevel, syncLevels, refreshLinks, readConfig };
+module.exports = { addLevel, removeLevel, syncLevels, refreshLinks };

@@ -5,6 +5,7 @@ const path = require('../lib/path');
 const config = require('../modules/config');
 
 const modTools = require('./mod_tools');
+const modConfig = require('./mod_config');
 
 // Lets a mod use the game's resources from the Modding Tools Content, and from any other folders in source_dirs.
 //
@@ -62,9 +63,10 @@ function hasList(modDir) {
 // skippedDirs are the absolute paths of the mod's folders that are not compiled, such as its bundle folders.
 async function resolve(modDir, skippedDirs) {
     let roots = await _getRoots();
+    let settings = _resolveSettings(modDir);
 
     let topLevelFiles = TOP_LEVEL_FILES.filter(name => roots.some(root => fs.existsSync(path.combine(root, name))));
-    let used = _filesUsed(_modFiles(modDir, skippedDirs), roots, new Map(), modDir);
+    let used = _filesUsed(_modFiles(modDir, skippedDirs), roots, new Map(), modDir, settings);
 
     let lines = topLevelFiles.concat(Array.from(used.keys()).sort());
     let listFile = path.combine(modDir, LIST_FILE);
@@ -76,6 +78,89 @@ async function resolve(modDir, skippedDirs) {
     }
 
     return { listFile, count: lines.length, changed };
+}
+
+// The mod's resolve settings in its config.json, as patterns:
+//   "resolve": { "ignore": [...], "include": [...] }
+// ignore: game files that aren't taken, and whose references aren't followed, such as resources the mod uses from the
+// game's own packages at runtime.
+// include: game files that are taken, and followed, even though none of the mod's files names them, such as a
+// resource whose path the mod's Lua puts together.
+// A pattern is a resource path, with or without its file's extension. * stands for any part of a folder or file name,
+// and ** for any number of folders. ignore wins over include.
+function _resolveSettings(modDir) {
+    let resolveSettings = modConfig.read(modDir).resolve;
+    let settings = {};
+
+    for (let name of ['ignore', 'include']) {
+        let patterns = resolveSettings[name] || [];
+
+        if (!Array.isArray(patterns) || patterns.some(pattern => typeof pattern !== 'string' || !pattern)) {
+            throw new Error(`"resolve.${name}" in "${modConfig.filePath(modDir)}" must be a list of resource paths`);
+        }
+
+        settings[name] = patterns;
+    }
+
+    let ignorePatterns = settings.ignore.map(_patternRegExp);
+    settings.isIgnored = relative => ignorePatterns.some(pattern => _matches(pattern, relative));
+
+    return settings;
+}
+
+// A pattern as a regular expression for a whole path: * is any part of one name, ** any number of folders
+function _patternRegExp(pattern) {
+    let parts = pattern.split('**').map(part => part.split('*').map(_escapeRegExp).join('[^/]*'));
+    return new RegExp('^' + parts.join('.*') + '$');
+}
+
+function _escapeRegExp(text) {
+    return text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Whether a file's path matches a pattern, with or without its extension
+function _matches(regExp, relative) {
+    let withoutExtension = relative.slice(0, relative.length - path.extname(relative).length);
+    return regExp.test(relative) || regExp.test(withoutExtension);
+}
+
+// The files in the source folders that the include patterns name, as _filesFor returns them
+function _includedFiles(patterns, roots, listings) {
+    let files = [];
+
+    for (let pattern of patterns) {
+
+        // A pattern without wildcards is a resource path, as a reference is
+        if (!pattern.includes('*')) {
+            files.push(..._filesFor(pattern, roots, listings));
+            continue;
+        }
+
+        // The folders before the first wildcard are searched
+        let fixedDirs = pattern.slice(0, pattern.indexOf('*')).split('/').slice(0, -1).join('/');
+        let regExp = _patternRegExp(pattern);
+        let found = new Set();
+
+        for (let root of roots) {
+            let searchDir = path.combine(root, fixedDirs);
+
+            if (!fs.existsSync(searchDir)) {
+                continue;
+            }
+
+            for (let file of _allFilesIn(searchDir, [])) {
+                let relative = _relative(root, file);
+
+                if (_matches(regExp, relative) && !found.has(relative) &&
+                    !SKIPPED_EXTENSIONS.includes(path.extname(file).toLowerCase())) {
+                    found.add(relative);
+                    files.push({ relative, file });
+                }
+            }
+        }
+    }
+
+    return files;
 }
 
 // Copies the mod in modDir and the files in its list into stagingDir, and removes staged files it no longer uses
@@ -104,29 +189,32 @@ function _modFiles(modDir, skippedDirs) {
 // The files the mod's files refer to in the source folders, the files those refer to, and so on: relative path -> source file.
 // Files that are the mod's own are left out: the build takes them from the mod's folder. A source folder can reach them
 // through a link, as the Content does through the junction vmb add level makes to the mod's levels.
-function _filesUsed(modFiles, roots, listings, modDir) {
+function _filesUsed(modFiles, roots, listings, modDir, settings) {
     let used = new Map();
     let queue = modFiles.filter(_isText);
     let modRealDir = _realPath(modDir);
     let realDirs = new Map();
 
+    let use = source => {
+        if (used.has(source.relative) || settings.isIgnored(source.relative) ||
+            _isInside(_realDir(source.file, realDirs), modRealDir)) {
+            return;
+        }
+
+        used.set(source.relative, source.file);
+
+        if (_isText(source.file)) {
+            queue.push(source.file);
+        }
+    };
+
+    _includedFiles(settings.include, roots, listings).forEach(use);
+
     while (queue.length > 0) {
         let file = queue.pop();
 
         for (let reference of _referencesIn(file)) {
-
-            for (let source of _filesFor(reference, roots, listings)) {
-
-                if (used.has(source.relative) || _isInside(_realDir(source.file, realDirs), modRealDir)) {
-                    continue;
-                }
-
-                used.set(source.relative, source.file);
-
-                if (_isText(source.file)) {
-                    queue.push(source.file);
-                }
-            }
+            _filesFor(reference, roots, listings).forEach(use);
         }
     }
 

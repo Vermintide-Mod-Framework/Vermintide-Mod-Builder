@@ -8,6 +8,7 @@ const cfg = require('../modules/cfg');
 const config = require('../modules/config');
 
 const modTools = require('../tools/mod_tools');
+const modConfig = require('../tools/mod_config');
 const uploader = require('../tools/uploader');
 const templater = require('../tools/templater');
 
@@ -49,6 +50,11 @@ module.exports = async function taskCreate() {
 
         // Copy placeholder .mod file
         await templater.createPlaceholderModFile(modName, params.content);
+
+        // The mod's config.json, with its sections empty, unless the template has one
+        if (modConfig.create(modDir)) {
+            console.log(`Made "${modConfig.filePath(modDir)}"`);
+        }
 
         // Create .cfg file
         params.filePath = cfg.getPath(modName);

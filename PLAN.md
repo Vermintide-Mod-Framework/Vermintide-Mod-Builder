@@ -23,7 +23,14 @@ files is fragile). It is JSON:
 }
 ```
 
-`vmb add level` adds a level to it, and `vmb sync` reads it. A level's object is empty for now; settings vmb may need
+`vmb create` makes it with empty top-level sections, `levels` and `resolve` (the user asked, 2026-12-05), unless the
+template has one. `vmb add level` adds a level to it, and `vmb sync` reads it.
+
+`resolve` changes what `vmb resolve` takes (the user asked, 2026-12-05): `ignore` lists game files it doesn't take or
+follow, such as resources the mod uses from the game's packages while it runs, which resolve would otherwise take from
+the paths in the mod's Lua; `include` lists game files it takes and follows though no file of the mod names them. Each
+entry is a resource path, with or without the extension, where `*` is any part of a name and `**` any number of folders.
+`ignore` wins over `include`. A setting that isn't a list of paths is an error. A level's object is empty for now; settings vmb may need
 for a level later go there. A mod without `config.json` has no levels as far as vmb knows, so mods set up by hand, like
 the ones made before this, are left alone.
 
@@ -207,5 +214,9 @@ package, which resolve and build read. An unknown action is an error.
 - [x] The level statistics for ToolCenter runs. Tested on copies of Example Mission and the Content: sync made the file,
   the DLC settings entry and the package entry, a second sync changed nothing, and `vmb remove level` took the level's
   line out. The user won Example Mission from ToolCenter and the level finished (2026-12-05).
+- [x] `resolve` settings, tested on Example Mission: ignoring `environment/**` left out its 21 environment files;
+  including a horse cadaver and `units/props/armory/*.unit` took them and what they refer to; a setting that isn't a
+  list is an error.
+- [x] `vmb create` making `config.json`: `vmb create vmb_create_test` made it with empty `levels` and `resolve`.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.
