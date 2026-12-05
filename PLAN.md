@@ -410,6 +410,14 @@ count as definitions.
 Stale levels (those of deleted or moved mods) aren't cleaned up: the user doesn't want add or sync to do it, and
 remove goes by the mod's `config.json`.
 
+## Resolve speed
+
+The user asked (2026-12-05) for a hash-based cache for resolve. What each scanned file references is kept in
+`resolve_references.json` in the temp folder, keyed by the file's path, size and modification time, so a file is only
+read again when it changes. Profiling showed most of the time went to folder listings, which stat-ed every file of
+every folder a reference points into; they now take the file types from `readdir`. On a copy of Example Mission
+against the real Content, resolve went from about 610 ms to about 90 ms, and about 66 ms with the cache filled.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.

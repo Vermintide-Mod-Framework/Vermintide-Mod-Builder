@@ -49,6 +49,9 @@ const BINARY_EXTENSIONS = [
 ];
 const MAX_TEXT_FILE_SIZE = 8 * 1024 * 1024;
 
+// In the temp folder: what each scanned file references, see _referencesIn
+const REFERENCES_CACHE = 'resolve_references.json';
+
 // A resource path in double or single quotes, e.g. "units/props/barrel_01" or 'units/props/inn/*'
 const REFERENCE_PATTERN = /(["'])([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.*-]+)+)\1/g;
 
@@ -88,7 +91,9 @@ export async function resolve(modName) {
     );
     // The mod's ignored_dirs aren't compiled, so what they reference isn't needed
     const skippedDirs = [...(await modTools.getBundleDirs(modName)), ...modConfig.ignoredDirs(modName)];
-    const used = _filesUsed(_modFiles(modDir, skippedDirs), sourceRoots, new Map(), modDir, settings);
+    const cache = _loadReferencesCache();
+    const used = _filesUsed(_modFiles(modDir, skippedDirs), sourceRoots, new Map(), modDir, settings, cache);
+    _saveReferencesCache(cache);
 
     const lines = [...topLevelFiles, ...[...used.values()].map(source => source.relative).sort()];
     const listFile = _listFile(modName);
@@ -215,7 +220,7 @@ function _modFiles(modDir, skippedDirs) {
 // Follows references recursively. Returns a map of lower-case relative path -> { relative, file }.
 // Skips the mod's own files, which the Content can reach through the levels junction, and game files the mod has
 // its own copy of.
-function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
+function _filesUsed(modFiles, sourceRoots, listings, modDir, settings, cache) {
     const used = new Map();
     const queue = modFiles.filter(_isText);
     const modRealDir = _realPath(modDir);
@@ -245,7 +250,7 @@ function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
     }
 
     while (queue.length > 0) {
-        for (const reference of _referencesIn(queue.pop())) {
+        for (const reference of _referencesIn(queue.pop(), cache)) {
             _filesNamed(reference, sourceRoots, listings).forEach(use);
         }
     }
@@ -303,16 +308,51 @@ function _isSkipped(file) {
     return SKIPPED_EXTENSIONS.includes(path.extname(file).toLowerCase());
 }
 
-function _referencesIn(file) {
-    let text;
+// The resource paths a file references. Uses the cache when the file's size and modification time match.
+function _referencesIn(file, cache) {
+    let stats;
 
     try {
-        text = fs.readFileSync(file, 'latin1');
+        stats = fs.statSync(file);
     } catch {
         return [];
     }
 
-    return new Set(Array.from(text.matchAll(REFERENCE_PATTERN), match => match[2]));
+    const stamp = `${stats.size}|${stats.mtimeMs}`;
+    const cached = cache.entries[file];
+
+    if (cached?.stamp === stamp) {
+        return cached.references;
+    }
+
+    const text = fs.readFileSync(file, 'latin1');
+    const references = [...new Set(Array.from(text.matchAll(REFERENCE_PATTERN), match => match[2]))];
+
+    cache.entries[file] = { stamp, references };
+    cache.changed = true;
+    return references;
+}
+
+// File -> { stamp, references } from earlier resolves, kept in the temp folder. Most of what a mod uses is game files,
+// which rarely change, so a repeat resolve reads little more than the mod's own changed files.
+function _loadReferencesCache() {
+    const file = config.has('tempDir') ? path.combine(config.get('tempDir'), REFERENCES_CACHE) : null;
+    let entries = {};
+
+    try {
+        entries = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+    } catch {
+        // No cache yet, or one that can't be read
+    }
+
+    return { file, entries, changed: false };
+}
+
+function _saveReferencesCache(cache) {
+    if (cache.file && cache.changed) {
+        fs.mkdirSync(path.dirname(cache.file), { recursive: true });
+        fs.writeFileSync(cache.file, JSON.stringify(cache.entries));
+    }
 }
 
 // Returns every file with the resource's name, whatever the extension and case: a unit's .unit, .bsi and .physics, a
@@ -349,9 +389,11 @@ function _listing(dir, listings) {
     if (!listings.has(dir)) {
         let fileNames = [];
 
+        // The entries' types come with the listing, so no file needs a stat of its own
         try {
-            fileNames = _entries(dir)
-                .filter(entry => entry.isFile)
+            fileNames = fs
+                .readdirSync(dir, { withFileTypes: true })
+                .filter(entry => entry.isFile())
                 .map(entry => entry.name);
         } catch {
             // Folder doesn't exist
