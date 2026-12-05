@@ -1,4 +1,4 @@
-const opn = require('opn');
+const openUrl = require('../lib/open_url');
 
 const cl = require('../modules/cl');
 
@@ -22,10 +22,10 @@ module.exports = async function taskHelp(taskName) {
     if(taskName) {
 
         if (taskName == 'help') {
-            await opn(wikiLink);
+            await openUrl(wikiLink);
         }
         else if(help.includes(taskName)) {
-            await opn(`${wikiLink}/command-:-${taskName}`);
+            await openUrl(`${wikiLink}/command-:-${taskName}`);
         }
         else {
             console.log(`Unknown command '${taskName}'`);

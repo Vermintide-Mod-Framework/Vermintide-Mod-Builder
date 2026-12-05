@@ -257,5 +257,12 @@ tests.
   work.
 - [x] Unit tests: 34, passing with `pnpm test` in under a second.
 - [x] MIT license (the user asked, 2026-12-05), in place of CC0, which let anyone relicense the code.
+- [x] Dependencies updated (the user asked, 2026-12-05). Replaced by what Node 26 has: `@octetstream/promisify` by
+  `util.promisify`, `del` by reading the folder and unlinking, and `opn` (deprecated; its successor `open` is ESM-only)
+  by url.dll's handler through rundll32, in `scripts/lib/open_url.js`. The release build is `build.js` instead of gulp,
+  as `gulp-vinyl-zip` is deprecated: it writes the version, runs pkg and zips with `archiver` 8. Updated to their
+  latest: ejs 7, glob-watcher 6, gulp-rename 2 (no more `DEP0180` warning), gulp-replace 1, merge-stream 2, vinyl-fs 4.
+  Tests, `resolve`, `sync`, `watch`, a build of Example Mission, `pnpm build` and the exe work. Not run: opening a URL,
+  which `create`, `publish`, `upload`, `open` and `help <command>` do.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.

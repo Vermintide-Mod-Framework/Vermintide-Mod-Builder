@@ -1,6 +1,5 @@
 const child_process = require('child_process');
 const vinyl = require('vinyl-fs');
-const del = require('del');
 const merge = require('merge-stream');
 
 const print = require('../print');
@@ -286,15 +285,17 @@ async function _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir) {
 // Removes bundle and .mod files from bundleDir
 async function _cleanBundleDir(bundleDir) {
 
-    let bundleMask = '*' + config.get('bundleExtension');
-    let modMask = '*' + config.get('modFileExtension');
+    if (!await pfs.accessibleDir(bundleDir)) {
+        return;
+    }
 
-    let modBundleMask = [
-        path.combine(bundleDir, bundleMask),
-        path.combine(bundleDir, modMask),
-    ];
+    let extensions = [config.get('bundleExtension'), config.get('modFileExtension')];
 
-    await del(modBundleMask, { force: true });
+    for (let fileName of await pfs.getFileNames(bundleDir)) {
+        if (extensions.some(extension => fileName.endsWith(extension))) {
+            await pfs.unlink(path.combine(bundleDir, fileName));
+        }
+    }
 }
 
 // Returns arrays with bundle dirs and item previews from all .cfg files

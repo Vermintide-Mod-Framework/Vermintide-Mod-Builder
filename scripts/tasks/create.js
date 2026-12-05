@@ -1,4 +1,4 @@
-const opn = require('opn');
+const openUrl = require('../lib/open_url');
 
 const print = require('../print');
 
@@ -68,7 +68,7 @@ module.exports = async function taskCreate() {
         let modSteamUrl = uploader.formSteamUrl(modId);
         console.log(`Now you need to subscribe to ${modUrl} in order to be able to build and test your mod.`);
         console.log(`Opening url...`);
-        await opn(modSteamUrl);
+        await openUrl(modSteamUrl);
     }
     catch (error) {
         print.error(error);

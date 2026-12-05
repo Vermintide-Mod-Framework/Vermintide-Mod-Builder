@@ -1,4 +1,4 @@
-const opn = require('opn');
+const openUrl = require('../lib/open_url');
 
 const print = require('../print');
 
@@ -44,7 +44,7 @@ module.exports = async function taskOpen() {
         let url = uploader.formUrl(modId);
         let steamUrl = uploader.formSteamUrl(modId);
         console.log(`Opening ${url}`);
-        await opn(steamUrl);
+        await openUrl(steamUrl);
     }
     catch (error) {
         print.error(error);

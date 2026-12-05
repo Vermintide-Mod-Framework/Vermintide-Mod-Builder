@@ -2,11 +2,14 @@ const path = require('./path');
 const vinyl = require('vinyl-fs');
 const rename = require('gulp-rename');
 const fs = require('fs');
-const promisify = require('@octetstream/promisify');
+const util = require('util');
 
 let names = ['access', 'readFile', 'writeFile', 'close', 'open', 'read', 'write', 'rename', 'rmdir', 'mkdir', 'readdir', 'stat', 'lstat', 'fstat', 'appendFile', 'realpath', 'link', 'unlink', 'readlink', 'chmod', 'fchmod', 'chown', 'fchown', 'lchown', 'fsync', 'utimes', 'futimes', 'ftruncate', 'copyFile'];
 
-let pfs = promisify.some(fs, names);
+let pfs = {};
+for (let name of names) {
+    pfs[name] = util.promisify(fs[name]);
+}
 
 pfs.getFileNames = async function (dir, except) {
     let fileNames = [];

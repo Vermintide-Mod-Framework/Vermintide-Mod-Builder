@@ -3,7 +3,7 @@
 !.gitignore
 !vmb.js
 !vmb-test.js
-!gulpfile.js
+!build.js
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
