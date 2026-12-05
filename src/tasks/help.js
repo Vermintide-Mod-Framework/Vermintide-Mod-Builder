@@ -40,8 +40,6 @@ export default function taskHelp(taskName) {
                 'For more information on specific commands:\n' +
                 '  vmb help <command>\n' +
                 '  vmb      <command> --help\n\n' +
-                'For command-agnostic parameters and other topics:\n' +
-                '  vmb help home\n\n' +
                 `Vermintide Mod Builder v${version}`
         );
         return { exitCode: 0, finished: true };

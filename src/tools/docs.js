@@ -6,8 +6,11 @@ const DOCS_DIR = nodePath.join(import.meta.dirname, '../../docs');
 
 const COMMAND_PREFIX = 'command-';
 
+// The wiki's front page. vmb help prints the usage instead.
+const HOME_PAGE = 'Home.md';
+
 function _pageNames() {
-    return fs.readdirSync(DOCS_DIR).filter(name => name.endsWith('.md'));
+    return fs.readdirSync(DOCS_DIR).filter(name => name.endsWith('.md') && name !== HOME_PAGE);
 }
 
 // Page name -> help topic: Command-Build.md -> build, Mod-Templates.md -> mod-templates
