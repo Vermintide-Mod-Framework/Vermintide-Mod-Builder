@@ -7,7 +7,7 @@ user's design, 2026-12-04):
 ```
 vmb add <kind> <mod_name> <name>
 vmb remove <kind> <mod_name> <name>
-vmb sync <mod_name>
+vmb sync [<mod_name1> <mod_name2>...]
 ```
 
 ## The mod's config
@@ -102,7 +102,8 @@ this level's. Either way nothing is changed.
 `vmb sync <mod_name>` writes `levels.lua` again and sets the Content up again for every level in `config.json`. It is for
 when the Content lost what `vmb add level` put there: a reinstall or a file check takes the junction away, and an
 update of the Content can bring back its own `mod_tools` files without the mod's entries. It also links the levels
-again after the mod's folder moved. It makes, where they're missing:
+again after the mod's folder moved. It takes several mod names, and without any it syncs every mod that has levels
+(the user asked, 2026-12-05). It makes, where they're missing:
 
 - the junction `levels/<mod_name>` in the Content, to the mod's `levels/<mod_name>`, so the editor opens and saves the
   mod's own files, the units and anything else under that folder included. A junction that points elsewhere, or a
@@ -162,6 +163,9 @@ checks everything, and later ones skipped all packages after the mod's files cha
 junction to a folder on another drive saw nothing for a file written through either path, its time changed or its
 rename, but it did see the junction being removed and made again. So refresh does that for `levels/<mod_name>` and
 `wwise/<mod_name>`, where the mod has them. It doesn't need `config.json`. A junction that points elsewhere is an error.
+
+It takes several mod names (the user asked, 2026-12-05). Without any, it remakes only the links the Content already
+has, so a mod that was never set up for levels isn't linked.
 
 ## vmb watch
 

@@ -73,9 +73,9 @@ A new level has no occlusion culling tome, since the editor can't compute one fo
 
 `vmb remove level <mod_name> <level_name>` undoes `vmb add level`, but keeps the level's folder.
 
-`vmb sync <mod_name>` sets the mod's levels up in the Content again. Use it after reinstalling or updating the Content, or after moving the mod.
+`vmb sync <mod_name>` sets the mod's levels up in the Content again. Use it after reinstalling or updating the Content, or after moving the mod. Run `vmb sync` with no mod name to sync every mod.
 
-ToolCenter doesn't notice changes made to the mod's files outside the editor. Run `vmb refresh <mod_name>` and then compile in ToolCenter.
+ToolCenter doesn't notice changes made to the mod's files outside the editor. Run `vmb refresh <mod_name>` and then compile in ToolCenter. Run `vmb refresh` with no mod name to refresh every mod.
 
 ### Watching mods
 
