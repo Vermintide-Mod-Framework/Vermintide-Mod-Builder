@@ -28,8 +28,8 @@ const VMB_LEVELS = 'scripts/settings/dlcs/vmb/vmb_levels.lua';
 const VMB_LEVEL_SETTINGS = 'scripts/settings/dlcs/vmb/vmb_level_settings.lua';
 const VMB_STATISTICS = 'scripts/settings/dlcs/vmb/vmb_statistics.lua';
 const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
-const DLC_SETTINGS = 'scripts/settings/dlc_settings.lua';
-const DLC_SETTINGS_HOOK = 'DLCSettings.vmb = {';
+const DLC_SETTINGS_FILE = 'scripts/settings/dlc_settings.lua';
+const VMB_DLC_ENTRY_START = 'DLCSettings.vmb = {';
 const EDITOR_REQUIRES = 'editor_requires.lua';
 
 function _content(relative = '') {
@@ -75,7 +75,7 @@ export function checkLevelKeyFree(modName, levelName) {
 // level_settings in dlc_settings.lua. Some DLCs name theirs in a settings file of their own, listed there as
 // additional_settings.level. Weave levels are left out: their names are put together while the game runs.
 function _levelSettingsFiles() {
-    const dlcSettings = _readIfExists(_content(DLC_SETTINGS));
+    const dlcSettings = _readIfExists(_content(DLC_SETTINGS_FILE));
     const files = [_content('scripts/settings/level_settings.lua')];
 
     for (const [, resource] of dlcSettings.matchAll(/\blevel_settings = "([^"]+)"/g)) {
@@ -116,7 +116,7 @@ export function register(modName, levelName, done) {
 
     const others = levels.filter(level => level.name !== levelName);
     _writeVmbFiles([...others, { name: levelName, mod: modName }], done);
-    _addDlcSettingsHook(done);
+    _addVmbDlcEntry(done);
 }
 
 // Deletes the level's files in the Content and takes it out of vmb's files
@@ -171,7 +171,7 @@ export function missingSetup(modName, levelName) {
         missing.push("vmb's other files");
     }
 
-    if (!_readIfExists(_content(DLC_SETTINGS)).includes(DLC_SETTINGS_HOOK)) {
+    if (!_readIfExists(_content(DLC_SETTINGS_FILE)).includes(VMB_DLC_ENTRY_START)) {
         missing.push('DLCSettings.vmb entry');
     }
 
@@ -211,11 +211,11 @@ function _writeVmbFiles(levels, done) {
     }
 }
 
-function _addDlcSettingsHook(done) {
-    const file = _content(DLC_SETTINGS);
+function _addVmbDlcEntry(done) {
+    const file = _content(DLC_SETTINGS_FILE);
     const text = fs.readFileSync(file, 'utf8');
 
-    if (text.includes(DLC_SETTINGS_HOOK)) {
+    if (text.includes(VMB_DLC_ENTRY_START)) {
         return;
     }
 

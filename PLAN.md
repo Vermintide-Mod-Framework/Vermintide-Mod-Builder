@@ -412,11 +412,11 @@ remove goes by the mod's `config.json`.
 
 ## Resolve speed
 
-The user asked (2026-12-05) for a hash-based cache for resolve. What each scanned file references is kept in
-`resolve_references.json` in the temp folder, keyed by the file's path, size and modification time, so a file is only
-read again when it changes. Profiling showed most of the time went to folder listings, which stat-ed every file of
-every folder a reference points into; they now take the file types from `readdir`. On a copy of Example Mission
-against the real Content, resolve went from about 610 ms to about 90 ms, and about 66 ms with the cache filled.
+The user asked (2026-12-05) for a hash-based cache for resolve. Profiling showed most of the time went to folder
+listings, which stat-ed every file of every folder a reference points into; they now take the file types from
+`readdir`. On a copy of Example Mission against the real Content, resolve went from about 610 ms to about 90 ms. A
+cache of each file's references, keyed by size and modification time, only took that to 66 ms, so the user had it
+removed.
 
 ## Not decided
 

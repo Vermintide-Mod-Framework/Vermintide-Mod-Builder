@@ -185,18 +185,3 @@ test('staging keeps a listed file whose folder is already staged with different 
         'material = "units/props/barrel/barrel_mat"\n'
     );
 });
-
-test('references are cached in the temp folder, and a changed file is scanned again', async () => {
-    config.set('tempDir', `${dir}/temp`);
-
-    await sources.resolve('my_mod');
-    const cache = JSON.parse(read(`${dir}/temp`, 'resolve_references.json'));
-    assert.deepEqual(cache[`${content}/units/props/barrel/barrel.unit`].references, ['units/props/barrel/barrel_mat']);
-
-    writeFiles(modDir, { 'scripts/mods/my_mod/my_mod.lua': 'spawn("units/extra/crate")\n' });
-    await sources.resolve('my_mod');
-
-    assert.ok(listed().includes('units/extra/crate.unit'));
-    assert.ok(!listed().includes('units/enemies/rat/rat.unit'));
-    config.set('tempDir', undefined);
-});
