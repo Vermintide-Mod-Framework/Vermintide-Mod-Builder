@@ -35,7 +35,7 @@ new behaviour in `tests/`.
 - Prettier formats the code. Don't format by hand against it.
 - The settings modules are set up once by `vmb()`. Code reads folders and settings from them. Don't pass folders
   through function arguments. Functions about a mod take the mod's name.
-- Don't add migration code between alpha versions. The one migration is from vmb 1's `.vmbrc`, in `config.js`.
+- Don't add migration code between alpha versions.
 - In the Content, vmb keeps its setup in files of its own. It only adds two hooks to Steam's files: an entry in
   `scripts/settings/dlc_settings.lua` and one in `resource_packages/boot_assets.package`.
 - `vmb remove` goes by `config.json`. `add` and `sync` don't clean anything up.

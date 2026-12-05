@@ -786,9 +786,8 @@ removed.
       vmb 1 kept some settings once per game (`game_id1`, `game_id2`, and so on) and picked one with `game`. The
       migration drops `game` and every `<key>1`. A `<key>2` moves to `<key>`, unless `<key>` is set (vmb 2's
       `vmb config` wrote those), it isn't a vmb 2 setting (`bundle_extension`, `use_new_format`), or it still holds vmb
-      1's default for the SDK folder, which was wrong. The file is written back and vmb prints what changed. It's the
-      only migration: there's none between alpha versions. Reading an object instead of a file no longer leaves later
-      file reads looking for `[object Object]`.
+      1's default for the SDK folder, which was wrong. The file is written back and vmb prints what changed. Reading an
+      object instead of a file no longer leaves later file reads looking for `[object Object]`.
 - [x] The plan for the level's default pictures: the big one, the small one and the loading screen (2026-12-05).
 - [x] The default pictures made by `vmb add level`, with 2 unit tests. Added a level to a copy of Example Mission and
       the Content's files: it made the three PNGs, textures and materials, the five fields and the package entries, and
