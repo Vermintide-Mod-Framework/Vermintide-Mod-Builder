@@ -60,6 +60,6 @@ async function addLevel(modName, levelName) {
         `\nOpen levels/${modName}/${levelName}/world in the level editor.\n` +
             `To play it from ToolCenter, run with -auto-host-level ${levelName} -disable-tutorial-at-start.\n` +
             `Run vmb watch ${modName} to rebuild the mod and update the Content every time you save.\n` +
-            `To play it in the game, put Custom Missions above ${modName} in the launcher's mod list.`
+            `To play it in the game, run vmb build ${modName}, then enable Custom Missions and ${modName} in the launcher, with Custom Missions first. The level shows up on the map.`
     );
 }
