@@ -11,6 +11,8 @@
 !PLAN.md
 !/src
 !/src/**
+!/.github
+!/.github/**
 !/tests
 !/tests/**
 !/mods

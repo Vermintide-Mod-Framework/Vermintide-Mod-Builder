@@ -1,0 +1,51 @@
+# Publishes a pre-release when a version tag with a pre-release part, such as 2.0.0-alpha3, is pushed, from any branch.
+# The tag has to be the version in package.json. It runs the tests, builds vmb.exe and the release zip, and publishes
+# the zip as a GitHub pre-release named "VMB v<version>".
+
+name: VMB pre-release
+
+on:
+  push:
+    tags: [ '*.*.*-*' ]
+
+jobs:
+  prerelease:
+    # vmb is a Windows tool, and its tests make junctions
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm, the version in package.json
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test
+
+      - name: Check that the tag is the version in package.json
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME isn't the version in package.json, $version"
+            exit 1
+          fi
+
+      - run: pnpm build
+
+      - name: Publish the pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "vmb-$GITHUB_REF_NAME.zip" \
+            --verify-tag --prerelease --generate-notes --title "VMB v$GITHUB_REF_NAME"

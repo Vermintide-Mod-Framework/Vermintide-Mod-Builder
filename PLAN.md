@@ -224,6 +224,16 @@ the same from the exe.
 - Repeated code is shared: the check that a mod name is a mod's folder (`modTools.modFolderError`) and the mod's
   bundle folders (`builder.getBundleDirs`).
 
+## Pre-releases from GitHub Actions
+
+The user asked (2026-12-05) for a workflow to publish pre-releases to GitHub Releases. `.github/workflows/prerelease.yml`
+runs when a tag with a pre-release part (`*.*.*-*`, such as `2.0.0-alpha3`) is pushed, from any branch, as alpha1 and
+alpha2 were tagged on map-source-dirs. On Windows, with pnpm and Node 26, it runs the tests, checks that the tag is the
+version in `package.json`, runs `pnpm build`, and publishes `vmb-<version>.zip` with `gh release create --prerelease`,
+named "VMB v<version>" as the earlier ones, with generated notes. The master workflow, `node.js.yml`, moved to pnpm and
+Node 26 too (it still ran `npm ci`), and only releases versions without a pre-release part, so the two never publish
+the same version.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.
@@ -296,5 +306,6 @@ the same from the exe.
     files"), so `create`, `publish` and `upload` failed: vmb passed its arguments verbatim, unquoted. The uploader and
     the compiler get their arguments one by one now, which Node quotes.
   - `vmb upload --open` called the flag instead of the URL opener after the rename of `opn`.
+- [ ] The pre-release workflow, run by pushing a pre-release tag.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.

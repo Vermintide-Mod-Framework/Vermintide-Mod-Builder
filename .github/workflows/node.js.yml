@@ -1,3 +1,6 @@
+# Builds and tests vmb on pushes and pull requests to master, and publishes a release on a push to master whose
+# version in package.json has no pre-release part. Pre-releases are prerelease.yml's.
+
 name: VMB build
 
 on:
@@ -8,33 +11,40 @@ on:
 
 jobs:
   build_n_release:
-    runs-on: ubuntu-latest
+    # vmb is a Windows tool, and its tests make junctions
+    runs-on: windows-latest
     permissions:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v3
+      - name: Set up pnpm, the version in package.json
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-      - run: npm ci
-      - run: npm run build --if-present
-                        
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test
+
+      - run: pnpm build
+
       - name: Generate release tag
         id: tag
-        run: |
-          VMB_VERSION=$(npm pkg get version | tr -d '"')
-          echo "release_tag=${VMB_VERSION}" >> $GITHUB_OUTPUT 
-         
+        shell: bash
+        run: echo "release_tag=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Release
-        if: contains(fromJSON('["push"]'), github.event_name)
-        uses: softprops/action-gh-release@v1
+        if: github.event_name == 'push' && !contains(steps.tag.outputs.release_tag, '-')
+        uses: softprops/action-gh-release@v2
         with:
           name: VMB v${{ steps.tag.outputs.release_tag }}
           tag_name: ${{ steps.tag.outputs.release_tag }}
-          generate_release_notes: True
+          generate_release_notes: true
           files: |
             *.zip

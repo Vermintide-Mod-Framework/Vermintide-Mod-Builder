@@ -109,6 +109,20 @@ It needs Node.js 26 and [pnpm](https://pnpm.io/).
 
 Alongside the executable, a zip archive will be created with template and mods folders included. `pnpm exe` builds only the executable.
 
+### Releasing
+
+A pre-release is published from any branch by pushing a tag with its version, which has a pre-release part:
+
+1. Set `version` in `package.json`, such as `2.0.0-alpha3`, and commit it.
+2. Tag that commit with the same version and push the tag:
+
+	git tag 2.0.0-alpha3
+	git push origin 2.0.0-alpha3
+
+The `VMB pre-release` workflow then runs the tests, builds the executable and the zip, and publishes the zip as a GitHub pre-release named "VMB v2.0.0-alpha3", with notes of the changes since the last release. It fails if the tag isn't the version in `package.json`.
+
+A version without a pre-release part, such as `2.0.0`, is released when it is pushed to master, by the `VMB build` workflow.
+
 ### Tests
 
 	pnpm test
