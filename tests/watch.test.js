@@ -1,0 +1,23 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { pickActions } = require('../scripts/tasks/watch');
+
+const NONE_OFF = () => false;
+
+test('the actions run in a fixed order, whatever order they are listed in', () => {
+    assert.deepEqual(pickActions(['refresh', 'build', 'sync', 'resolve'], NONE_OFF), ['sync', 'resolve', 'build', 'refresh']);
+    assert.deepEqual(pickActions(['refresh', 'sync'], NONE_OFF), ['sync', 'refresh']);
+});
+
+test('--no-<action> takes an action out', () => {
+    let off = action => action === 'build' || action === 'resolve';
+
+    assert.deepEqual(pickActions(['sync', 'resolve', 'build', 'refresh'], off), ['sync', 'refresh']);
+});
+
+test('an unknown action, a list that isn\'t one, and every action off are errors', () => {
+    assert.throws(() => pickActions(['build', 'jump'], NONE_OFF), /Unknown watch action "jump"/);
+    assert.throws(() => pickActions('build', NONE_OFF), /must be a list/);
+    assert.throws(() => pickActions(['build'], () => true), /Every watch action is turned off/);
+});

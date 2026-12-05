@@ -4,7 +4,7 @@
 
 A Windows CLI program created to ease the ever-growing pain of creating, building and uploading mods for Vermintide 2. Vermintide 1 mods are made with [vmb 1.8](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/tag/1.8.4).    
 
-Made in [Node.js](https://nodejs.org/en/). Compiled with [pkg](https://github.com/zeit/pkg).
+Made in [Node.js](https://nodejs.org/en/) 26. Compiled with [pkg](https://github.com/yao-pkg/pkg). MIT licensed.
 
 ### Prerequisites
 
@@ -102,11 +102,15 @@ Every level needs an occlusion culling tome. The level editor can't compute one 
 
 ### Building VMB executable
 
-	npm run setup   
-	npm run build
+It needs Node.js 26 and [pnpm](https://pnpm.io/).
 
-Alongside the executable, a zip archive will be created with template and mods folders included.
+	pnpm install
+	pnpm build
+
+Alongside the executable, a zip archive will be created with template and mods folders included. `pnpm exe` builds only the executable.
 
 ### Tests
 
-    npm test
+	pnpm test
+
+runs the unit tests in `tests`, with Node's own test runner. They work on temporary folders, with a stand-in for the Modding Tools Content, and need neither the game, the SDK nor Steam. `pnpm test:steam` runs the old end-to-end test in `vmb-test.js`, which creates, builds, publishes and uploads a mod.

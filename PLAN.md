@@ -184,6 +184,24 @@ added to the mod's script and localization, and `content/` for what goes in the 
 renders them. They put values in with `<%- %>`, as they write Lua and SJSON, not HTML. Text added to a file gets the
 file's line ends. EJS is 3.1.10, installed with Node 10's npm 6 so the lockfile stays in its version 1 format.
 
+## Node 26, pnpm and unit tests
+
+The user asked (2026-12-05) to move vmb to the latest Node and its package manager to pnpm, and to add proper unit
+tests.
+
+- Node 26, the current LTS (26.14.0, "Lithium"). It is installed with nvm next to the others, without switching the
+  global Node, and run by its full path.
+- pnpm instead of npm: `pnpm-lock.yaml` replaces `package-lock.json`, and `packageManager` in `package.json` names the
+  pnpm version. pnpm installs into a flat `node_modules` (`node-linker=hoisted` in `.npmrc`), as pkg packs files it
+  finds through `node_modules` and pnpm's default links them from its store.
+- vmb.exe: the original `pkg` stops at Node 18. Its maintained fork, `@yao-pkg/pkg`, has a prebuilt Node 26.14.0 for
+  Windows, so the target is `node26-win-x64`. `embedded/**/*` stays its assets.
+- Unit tests: Node's built-in test runner (`node --test`), so they need no test framework, in `tests/`, run with
+  `pnpm test`. They cover what can be checked without the game, the SDK or Steam, on temporary folders: `config.json`,
+  the templates, resolve's settings and what it lists from a stand-in Content, adding, removing, syncing and refreshing
+  a level against a stand-in Content, watch's actions, and the Workshop visibility check. The old `vmb-test.js` runs
+  `create`, `build`, `publish` and `upload` against Steam; it stays as it is, apart from the unit tests.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.
@@ -229,5 +247,15 @@ file's line ends. EJS is 3.1.10, installed with Node 10's npm 6 so the lockfile 
 - [x] EJS templates. Adding a level to a copy of Example Mission and the Content, and adding the line to a copy of its
   script, gave byte for byte what the code before them gave; the packaged vmb.exe's sync of Example Mission rendered
   `levels.lua` and the statistics file and changed nothing.
+- [x] Node 26 and pnpm: vmb runs on Node 26, installed with pnpm 12. pnpm 12 reads its settings from
+  `pnpm-workspace.yaml`, not `.npmrc`: `nodeLinker: hoisted`, and `allowBuilds` lets esbuild's install script run
+  (pkg uses esbuild) but not es5-ext's, which only prints a message. On Node 26 the compiler and the uploader failed to
+  start (`spawn stingray_win64_dev_x64.exe ENOENT`): Node no longer looks for a program in the folder `cwd` sets, so
+  both are started by their full paths. `resolve`, `sync`, `watch`, `info` and a build of Example Mission work.
+  A build prints Node's `DEP0180` warning, from gulp-rename 1's copies of vinyl files; it doesn't stop anything.
+- [x] vmb.exe built with `@yao-pkg/pkg` for Node 26 (`pnpm exe`): its `resolve`, `sync` and a build of Example Mission
+  work.
+- [x] Unit tests: 34, passing with `pnpm test` in under a second.
+- [x] MIT license (the user asked, 2026-12-05), in place of CC0, which let anyone relicense the code.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.

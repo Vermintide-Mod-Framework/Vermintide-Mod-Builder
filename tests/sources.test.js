@@ -1,0 +1,111 @@
+const { test, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const sources = require('../scripts/tools/sources');
+const { makeTempDir, writeFiles, read, removeTempDir } = require('./helpers');
+
+let dir, content, modDir;
+
+// A stand-in Content, where a unit names its material, the material its texture, and so on, and a mod whose level
+// places the barrel and whose Lua names a rat, a game package and a game script
+beforeEach(() => {
+    dir = makeTempDir();
+    content = dir + '/content';
+    modDir = dir + '/mods/my_mod';
+
+    writeFiles(content, {
+        'global.script_flow_nodes': 'nodes = []',
+        'units/props/barrel/barrel.unit': 'material = "units/props/barrel/barrel_mat"\n',
+        'units/props/barrel/barrel.bsi': 'geometry',
+        'units/props/barrel/barrel_mat.material': 'texture = "textures/barrel_df"\n',
+        'textures/barrel_df.texture': 'input = "textures/barrel_df"\n',
+        'textures/barrel_df.dds': 'binary "units/never/read"',
+        'units/enemies/rat/rat.unit': 'rat\n',
+        'units/extra/crate.unit': 'texture = "textures/crate_df"\n',
+        'units/extra/crate.bsi': 'geometry',
+        'textures/crate_df.texture': 'crate\n',
+        'resource_packages/game_package.package': 'unit = [ "units/extra/crate" ]\n',
+        'scripts/game_script.lua': 'require("units/extra/crate")\n'
+    });
+
+    writeFiles(modDir, {
+        'levels/my_mod/my_level/world.level': 'type = "units/props/barrel/barrel"\n',
+        'scripts/mods/my_mod/my_mod.lua':
+            'spawn("units/enemies/rat/rat")\nload("resource_packages/game_package")\nrequire("scripts/game_script")\n'
+    });
+});
+
+afterEach(() => removeTempDir(dir));
+
+function listed() {
+    return read(modDir, 'sources.txt').trim().split('\n');
+}
+
+function setResolve(settings) {
+    writeFiles(modDir, { 'config.json': JSON.stringify({ levels: {}, resolve: settings }) });
+}
+
+test('lists what the mod refers to and what that refers to, and never game Lua or packages', async () => {
+    let { count, changed } = await sources.resolve(modDir, [], [content]);
+
+    assert.deepEqual(listed(), [
+        'global.script_flow_nodes',
+        'textures/barrel_df.dds',
+        'textures/barrel_df.texture',
+        'units/enemies/rat/rat.unit',
+        'units/props/barrel/barrel.bsi',
+        'units/props/barrel/barrel.unit',
+        'units/props/barrel/barrel_mat.material'
+    ]);
+    assert.equal(count, 7);
+    assert.equal(changed, true);
+});
+
+test('writes the list only when it changes', async () => {
+    await sources.resolve(modDir, [], [content]);
+
+    assert.equal((await sources.resolve(modDir, [], [content])).changed, false);
+});
+
+test('ignore leaves out what matches, and what only it refers to', async () => {
+    setResolve({ ignore: ['units/enemies/**', 'units/props/barrel/barrel_mat'] });
+    await sources.resolve(modDir, [], [content]);
+
+    assert.deepEqual(listed(), [
+        'global.script_flow_nodes',
+        'units/props/barrel/barrel.bsi',
+        'units/props/barrel/barrel.unit'
+    ]);
+});
+
+test('include takes what matches and follows it, with * for part of a name', async () => {
+    setResolve({ include: ['units/extra/*.unit'] });
+    await sources.resolve(modDir, [], [content]);
+
+    let files = listed();
+    assert.ok(files.includes('units/extra/crate.unit'));
+    assert.ok(files.includes('textures/crate_df.texture'));
+    assert.ok(!files.includes('units/extra/crate.bsi'), 'only the .unit matches *.unit');
+});
+
+test('include without a wildcard takes the resource with every extension', async () => {
+    setResolve({ include: ['units/extra/crate'] });
+    await sources.resolve(modDir, [], [content]);
+
+    let files = listed();
+    assert.ok(files.includes('units/extra/crate.unit'));
+    assert.ok(files.includes('units/extra/crate.bsi'));
+});
+
+test('ignore wins over include', async () => {
+    setResolve({ include: ['units/extra/crate'], ignore: ['units/extra/**'] });
+    await sources.resolve(modDir, [], [content]);
+
+    assert.ok(!listed().some(file => file.startsWith('units/extra/')));
+});
+
+test('a setting that isn\'t a list of paths is an error', async () => {
+    setResolve({ ignore: 'units/**' });
+
+    await assert.rejects(sources.resolve(modDir, [], [content]), /"resolve\.ignore" .* must be a list of resource paths/);
+});

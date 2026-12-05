@@ -141,13 +141,14 @@ async function _runStingray(toolsDir, modDir, dataDir, buildDir, sdkDir, verbose
         stingrayParams.pop();
     }
 
-    // Spawn stingray.exe
+    // Spawn stingray.exe, by its full path: Node doesn't look for a program in the folder cwd sets
+    let stingrayDir = path.combine(toolsDir, config.get('stingrayDir'));
     let stingray = child_process.spawn(
-        config.get('stingrayExe'),
+        path.combine(stingrayDir, config.get('stingrayExe')),
         stingrayParams,
         {
             // Working from stingray's location
-            cwd: path.combine(toolsDir, config.get('stingrayDir')),
+            cwd: stingrayDir,
             windowsVerbatimArguments: true
         }
     );

@@ -227,7 +227,11 @@ module.exports = async function taskWatch() {
 
 // The actions in watch_actions in the config, without the ones turned off with --no-<action>, in the order they run
 function _getActions() {
-    let actions = config.get('watchActions');
+    return pickActions(config.get('watchActions'), action => cl.get('no-' + action));
+}
+
+// The actions in the list given, without the ones isTurnedOff says are, in the order they run
+function pickActions(actions, isTurnedOff) {
 
     if (!Array.isArray(actions)) {
         throw new Error(`watch_actions must be a list of: ${ACTIONS.join(', ')}`);
@@ -239,11 +243,13 @@ function _getActions() {
         }
     }
 
-    actions = ACTIONS.filter(action => actions.includes(action) && !cl.get('no-' + action));
+    let picked = ACTIONS.filter(action => actions.includes(action) && !isTurnedOff(action));
 
-    if (actions.length === 0) {
+    if (picked.length === 0) {
         throw new Error(`Every watch action is turned off. The actions are: ${ACTIONS.join(', ')}`);
     }
 
-    return actions;
+    return picked;
 }
+
+module.exports.pickActions = pickActions;

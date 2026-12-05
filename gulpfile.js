@@ -1,7 +1,7 @@
 const gulp = require('gulp'),
       pfs = require('./scripts/lib/pfs'),
       zip = require('gulp-vinyl-zip').zip,
-      pkg = require('pkg').exec;
+      pkg = require('@yao-pkg/pkg').exec;
 
 gulp.task('build', async function(callback) {
     try {

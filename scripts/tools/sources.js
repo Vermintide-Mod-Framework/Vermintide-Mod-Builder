@@ -61,8 +61,9 @@ function hasList(modDir) {
 // vmb watch would see an unchanged list written as a change of the mod.
 // Returns the list's path, how many files it has, and whether it changed.
 // skippedDirs are the absolute paths of the mod's folders that are not compiled, such as its bundle folders.
-async function resolve(modDir, skippedDirs) {
-    let roots = await _getRoots();
+// roots are the source folders, the Content and source_dirs by default.
+async function resolve(modDir, skippedDirs, roots) {
+    roots = roots || await _getRoots();
     let settings = _resolveSettings(modDir);
 
     let topLevelFiles = TOP_LEVEL_FILES.filter(name => roots.some(root => fs.existsSync(path.combine(root, name))));

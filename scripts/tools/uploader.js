@@ -57,13 +57,14 @@ async function _runUploader(toolsDir, uploaderParams) {
     // Set uploader game id
     await pfs.writeFile(path.combine(toolsDir, config.get('uploaderDir'), config.get('uploaderGameConfig')), config.get('gameId'));
 
-    // Spawn process
+    // Spawn process, by its full path: Node doesn't look for a program in the folder cwd sets
+    let uploaderDir = path.combine(toolsDir, config.get('uploaderDir'));
     let ugc_tool = child_process.spawn(
-        config.get('uploaderExe'),
+        path.combine(uploaderDir, config.get('uploaderExe')),
         uploaderParams,
         {
             // Working from uploader's folder
-            cwd: path.combine(toolsDir, config.get('uploaderDir')),
+            cwd: uploaderDir,
             windowsVerbatimArguments: true
         }
     );
