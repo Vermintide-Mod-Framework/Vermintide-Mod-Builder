@@ -1,6 +1,7 @@
 /**
 
 !.gitignore
+!.gitattributes
 !vmb.js
 !vmb-test.js
 !build.js
