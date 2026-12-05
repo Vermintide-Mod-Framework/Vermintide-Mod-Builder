@@ -62,14 +62,15 @@ Once per mod, added to the mod's own files where they don't have it:
 - its localization: `level_<level_name>`, the level's name made from its key (`my_level` is "My Level"), and
   `level_<level_name>_description`, empty, which the map shows as no description.
 
-Then it resolves the mod's sources, as `vmb resolve-sources` does (the user asked, 2026-12-05): the new level uses the
+Then it resolves the mod's sources, as `vmb resolve` does (the user asked, 2026-12-05): the new level uses the
 game's skydome and environment, so a mod without `sources.txt` failed its first build, and a mod with one may not list
 them yet. The list is only written when it changed.
 
 Custom Missions fills in every other `LevelSettings` field. The level's name is lower case letters, digits and `_`,
 starting with a letter, and no level of the game may have it.
 
-`vmb add-level` is gone, not kept as another name: it was only in the 2.0.0 alpha builds.
+`vmb add-level` is gone, not kept as another name: it was only in the 2.0.0 alpha builds. `vmb resolve-sources` is
+`vmb resolve` the same way (the user asked, 2026-12-05), to match the watch action's name.
 
 ## vmb remove
 

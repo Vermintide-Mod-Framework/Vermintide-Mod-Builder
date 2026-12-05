@@ -41,7 +41,7 @@ See **[wiki](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/
 
 A mod can only use resources the compiler can find: its own folder and the SDK's `core` folder. To use the game's resources too, such as its units, it takes them from the Modding Tools Content, which vmb finds through Steam.
 
-`vmb resolve-sources <mod_name>` finds the files the mod uses there: it follows the resource paths the mod's files refer to, and the paths those files refer to in turn. It lists them in `sources.txt` in the mod's folder, one per line, so you can see what the mod takes from the game and commit it with the mod. Run it again whenever the mod starts using something new. The mod's own files are never listed, even where a source folder links to them, as the Content does to a mod's levels: the build takes them from the mod's folder. The game's Lua and packages are never taken, and its `global.script_flow_nodes` always is: the compiler only reads top-level files from its source folder, and the game's units' flow needs the game's flow nodes.
+`vmb resolve <mod_name>` finds the files the mod uses there: it follows the resource paths the mod's files refer to, and the paths those files refer to in turn. It lists them in `sources.txt` in the mod's folder, one per line, so you can see what the mod takes from the game and commit it with the mod. Run it again whenever the mod starts using something new. The mod's own files are never listed, even where a source folder links to them, as the Content does to a mod's levels: the build takes them from the mod's folder. The game's Lua and packages are never taken, and its `global.script_flow_nodes` always is: the compiler only reads top-level files from its source folder, and the game's units' flow needs the game's flow nodes.
 
 `vmb build` then copies the mod and the files in its `sources.txt` to `source` in the mod's temp folder, and compiles from there. The compiler compiles everything in its source folder, and the Content is the whole game, so it can't be given to it as it is. A mod without a `sources.txt` builds from its own folder as before.
 
@@ -57,7 +57,7 @@ In the mod:
 - it makes the level's folder, `levels/<mod_name>/<level_name>`: `world.level`, a level with the game's skydome and one of its environments, and `level.lua`, the level's definition for Custom Missions, which reads the level's `level_settings.lua`, `missions.lua` and `terror_events.lua`
 - it writes `scripts/mods/<mod_name>/levels.lua`, which adds every level in `config.json` to the game. vmb writes this file again whenever it changes the levels, so don't edit it
 - the first time, it adds a line that runs `levels.lua` to the mod's script, and for each level, the level to the mod's package and its name and an empty description to the mod's localization
-- it runs `vmb resolve-sources` for the mod, so `sources.txt` lists the game's files the level uses, such as its skydome and environment, and the mod builds
+- it runs `vmb resolve` for the mod, so `sources.txt` lists the game's files the level uses, such as its skydome and environment, and the mod builds
 
 All the other files are yours: vmb makes each once, when it's missing.
 
@@ -78,7 +78,7 @@ ToolCenter's compiler only recompiles files its folder watcher reports as change
 `vmb watch` runs actions on a mod whenever its files change. By default it runs all of them, always in this order:
 
 - `sync`: `vmb sync`, for a mod with levels in its `config.json`
-- `resolve`: `vmb resolve-sources`, for a mod that has a `sources.txt`
+- `resolve`: `vmb resolve`, for a mod that has a `sources.txt`
 - `build`: `vmb build`
 - `refresh`: `vmb refresh`, for the links the Content already has to the mod. With it, a level saved in the editor is compiled when you play it from ToolCenter.
 

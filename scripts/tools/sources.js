@@ -8,7 +8,7 @@ const modTools = require('./mod_tools');
 
 // Lets a mod use the game's resources from the Modding Tools Content, and from any other folders in source_dirs.
 //
-// vmb resolve-sources finds the files the mod uses there: the ones its files refer to, the ones those refer to, and so on,
+// vmb resolve finds the files the mod uses there: the ones its files refer to, the ones those refer to, and so on,
 // read from the files' text as the compiler reads them. A reference such as "units/props/barrel_01" is looked for under
 // each of those folders. It writes them to LIST_FILE in the mod's folder, one per line.
 // The compiler's dependency database (dependency_database.db) can't be used instead: it lists what the game loads,
@@ -145,7 +145,7 @@ function _filesListed(listFile, roots) {
         let root = roots.find(root => fs.existsSync(path.combine(root, relative)));
 
         if (!root) {
-            throw new Error(`"${relative}" in "${listFile}" is in none of the source folders. Run vmb resolve-sources again.`);
+            throw new Error(`"${relative}" in "${listFile}" is in none of the source folders. Run vmb resolve again.`);
         }
 
         listed.set(relative, path.combine(root, relative));

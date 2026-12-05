@@ -26,7 +26,7 @@ let tasks = {
     watch: require('./tasks/watch'),
 
     // Finds the files mods use from the Modding Tools Content and lists them in each mod's sources.txt, which build then copies
-    'resolve-sources': require('./tasks/resolve_sources'),
+    resolve: require('./tasks/resolve'),
 
     // Lists information about mods (folder, last built, published status, cfg file)
     info: require('./tasks/info'),

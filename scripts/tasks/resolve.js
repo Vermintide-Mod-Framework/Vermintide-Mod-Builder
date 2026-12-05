@@ -6,7 +6,7 @@ const sources = require('../tools/sources');
 
 // Finds the files each mod uses from the Modding Tools Content and source_dirs, and writes them to its sources.txt,
 // which vmb build then copies
-module.exports = async function taskResolveSources() {
+module.exports = async function taskResolve() {
 
     let exitCode = 0;
 

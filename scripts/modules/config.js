@@ -61,7 +61,7 @@ let defaultData = {
 
     ignored_dirs_per_mod: [],
 
-    // Folders mods can take resources from besides the Modding Tools Content, for vmb resolve-sources:
+    // Folders mods can take resources from besides the Modding Tools Content, for vmb resolve:
     // the folders that resource paths start from, like the Content's "content" folder
     source_dirs: [],
 
