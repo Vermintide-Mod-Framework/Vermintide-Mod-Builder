@@ -8,7 +8,7 @@ import * as taskManager from './modules/task_manager.js';
 
 import { tasks } from './tasks.js';
 
-// vmb driver
+// vmb driver. Returns the exit code.
 export async function vmb(argv, configData) {
     // Read command line parameters
     cl.init(argv);
@@ -16,7 +16,7 @@ export async function vmb(argv, configData) {
     // Early execution and exit for --version param
     if (cl.get('version')) {
         console.log(version);
-        return { exitCode: 0, finished: true };
+        return 0;
     }
 
     // Init tasks
@@ -28,13 +28,13 @@ export async function vmb(argv, configData) {
 
     if (taskName && !taskManager.hasTask(taskName)) {
         print.error(`Unknown command "${taskName}". Run vmb help for the list.`);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     const unknownFlags = cl.unknownFlags(taskName || 'help');
     if (unknownFlags.length > 0) {
         print.error(`vmb ${taskName || 'help'} doesn't take ${unknownFlags.join(', ')}. Run vmb help ${taskName}.`);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     // Early execution and exit for help task
@@ -47,7 +47,7 @@ export async function vmb(argv, configData) {
         await config.readData(configData);
     } catch (error) {
         print.error(error);
-        return { exitCode: 2, finished: true };
+        return 2;
     }
 
     // Early execution and exit for config tasks
@@ -60,7 +60,7 @@ export async function vmb(argv, configData) {
         await config.parseData();
     } catch (error) {
         print.error(error);
-        return { exitCode: 3, finished: true };
+        return 3;
     }
 
     // Init item cfg reader
@@ -71,6 +71,6 @@ export async function vmb(argv, configData) {
         return await taskManager.runTask(taskName);
     } catch (error) {
         print.error(error);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 }

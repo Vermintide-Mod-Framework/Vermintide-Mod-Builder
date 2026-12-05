@@ -23,7 +23,7 @@ async function cleanup() {
 async function runTest(name, params) {
     console.log(`Running test '${name}' with params "${params.join(' ')}"`);
 
-    const { exitCode } = await vmb([...params, '--cwd', '--debug'], config);
+    const exitCode = await vmb([...params, '--cwd', '--debug'], config);
 
     if (exitCode) {
         console.error(`Failed test '${name}' with code ${exitCode}`);

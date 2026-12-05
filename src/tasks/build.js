@@ -17,7 +17,7 @@ export default async function taskBuild() {
         }
     } else if (modNames.length === 0) {
         console.log(`No mods to build`);
-        return { exitCode, finished: true };
+        return exitCode;
     }
 
     // Find where mod sdk is
@@ -26,7 +26,7 @@ export default async function taskBuild() {
         toolsDir = await modTools.getModToolsDir();
     } catch (error) {
         print.error(error);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     // Batch build mods
@@ -53,5 +53,5 @@ export default async function taskBuild() {
         }
     }
 
-    return { exitCode, finished: true };
+    return exitCode;
 }

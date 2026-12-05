@@ -14,14 +14,14 @@ export default async function taskSync() {
     const modNames = await modTools.getModNames();
     if (modNames.length === 0) {
         console.log(`No mods to sync`);
-        return { exitCode, finished: true };
+        return exitCode;
     }
 
     try {
         await modTools.getContentDir();
     } catch (contentError) {
         print.error(contentError);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     for (const { modName, error } of await modTools.validateModNames(modNames, false)) {
@@ -49,5 +49,5 @@ export default async function taskSync() {
         }
     }
 
-    return { exitCode, finished: true };
+    return exitCode;
 }

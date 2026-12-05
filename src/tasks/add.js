@@ -31,17 +31,17 @@ export default async function taskAdd() {
 
     if (error) {
         print.error(error);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     try {
         await KINDS[kind](modName, args);
     } catch (addError) {
         print.error(addError);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
-    return { exitCode: 0, finished: true };
+    return 0;
 }
 
 async function addLevel(modName, args) {

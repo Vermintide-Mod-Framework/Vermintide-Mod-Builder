@@ -28,7 +28,7 @@ export default async function taskInfo() {
         }
     } else if (modNames.length === 0) {
         console.log(`No mods found`);
-        return { exitCode, finished: true };
+        return exitCode;
     }
 
     for (const { modName, modDir, cfgExists, error } of await modTools.validateModNames(modNames, false)) {
@@ -131,7 +131,7 @@ export default async function taskInfo() {
         levelLines(modName, levelNames).forEach(line => console.log(line));
     }
 
-    return { exitCode, finished: true };
+    return exitCode;
 }
 
 // Without the Content in config, the levels are listed without the Content check

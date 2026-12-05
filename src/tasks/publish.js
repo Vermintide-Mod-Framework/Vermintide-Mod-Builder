@@ -27,7 +27,7 @@ export default async function taskPublish() {
         params = await _getPublishParams();
     } catch (error) {
         print.error(error);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     const modName = params.name;
@@ -75,10 +75,10 @@ export default async function taskPublish() {
         }
 
         print.error(error);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
-    return { exitCode: 0, finished: true };
+    return 0;
 }
 
 // Gets and validates publishing params based on workshop uploading params

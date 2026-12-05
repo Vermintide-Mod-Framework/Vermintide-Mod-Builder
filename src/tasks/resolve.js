@@ -10,7 +10,7 @@ export default async function taskResolve() {
     const modNames = await modTools.getModNames();
     if (modNames.length === 0) {
         console.log(`No mods to resolve`);
-        return { exitCode, finished: true };
+        return exitCode;
     }
 
     for (const { modName, error } of await modTools.validateModNames(modNames, false)) {
@@ -29,5 +29,5 @@ export default async function taskResolve() {
         }
     }
 
-    return { exitCode, finished: true };
+    return exitCode;
 }

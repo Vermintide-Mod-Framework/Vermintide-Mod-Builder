@@ -768,6 +768,13 @@ removed.
       10 unit tests.
 - [x] Each bank's file kept in `config.json`, and `vmb add soundbank` without a file exports banks again from it.
 - [ ] A bank added this way, built, and heard in the game and in a ToolCenter test run.
+- [x] Tasks return only their exit code, and `vmb.js` sets `process.exitCode` instead of calling `process.exit` (the
+      user asked, 2026-12-06). The `finished` flag came from 1.x: `finished: true` force-exited every command, and
+      `finished: false` kept `vmb watch` and `vmb config` from being cut off. Run from source on scratch copies, each
+      of `--version`, `help`, an unknown command, `info`, `resolve`, `sync`, `add` and `remove` (level and sound bank),
+      `config` and `build` exited by itself with its code, and `watch` kept running until stopped. `create`, `upload`,
+      `publish` and `open` weren't run, since they upload or open a browser. The uploader, compiler and registry
+      lookup are awaited until they close, and the URL opener lets go of its process, so they end with their work.
 - [x] The plan for the level's default pictures: the big one, the small one and the loading screen (2026-12-05).
 - [x] The default pictures made by `vmb add level`, with 2 unit tests. Added a level to a copy of Example Mission and
       the Content's files: it made the three PNGs, textures and materials, the five fields and the package entries, and

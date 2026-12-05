@@ -33,7 +33,7 @@ export default async function taskCreate() {
 
     if (error) {
         print.error(new Error(error));
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     try {
@@ -75,8 +75,8 @@ export default async function taskCreate() {
             }
         }
 
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
-    return { exitCode: 0, finished: true };
+    return 0;
 }

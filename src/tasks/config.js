@@ -12,11 +12,11 @@ export default async function taskConfig() {
     } catch (error) {
         print.error(error);
         print.error(`Couldn't save ${config.get('filename')}`);
-        return { exitCode: 1, finished: false };
+        return 1;
     }
 
     // Print config data
     console.log(config.getData());
 
-    return { exitCode: 0, finished: false };
+    return 0;
 }

@@ -25,7 +25,7 @@ export default async function taskOpen() {
 
         if (error) {
             print.error(error);
-            return { exitCode: 1, finished: true };
+            return 1;
         }
     }
 
@@ -38,8 +38,8 @@ export default async function taskOpen() {
         await openUrl(uploader.formSteamUrl(modId));
     } catch (error) {
         print.error(error);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
-    return { exitCode: 0, finished: true };
+    return 0;
 }

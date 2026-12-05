@@ -38,7 +38,7 @@ export default async function taskWatch() {
 
     if (modNames.length === 0) {
         console.log(`No mods to watch`);
-        return { exitCode, finished: true };
+        return exitCode;
     }
 
     let actions;
@@ -46,7 +46,7 @@ export default async function taskWatch() {
         actions = _getActions();
     } catch (error) {
         print.error(error);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     // Only build needs the SDK
@@ -56,7 +56,7 @@ export default async function taskWatch() {
             toolsDir = await modTools.getModToolsDir();
         } catch (error) {
             print.error(error);
-            return { exitCode: 1, finished: true };
+            return 1;
         }
     }
 
@@ -66,7 +66,7 @@ export default async function taskWatch() {
             await modTools.getContentDir();
         } catch (error) {
             print.error(error);
-            return { exitCode: 1, finished: true };
+            return 1;
         }
     }
 
@@ -201,7 +201,8 @@ export default async function taskWatch() {
         });
     }
 
-    return { exitCode, finished: false };
+    // The watchers keep vmb running
+    return exitCode;
 }
 
 // --actions, or watch_actions, minus the ones turned off with --no-<action>

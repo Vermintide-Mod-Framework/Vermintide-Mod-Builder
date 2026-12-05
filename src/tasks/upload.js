@@ -12,7 +12,7 @@ export default async function taskUpload() {
 
     if (cl.getPlainArgs().length === 0 && !cl.get('all')) {
         print.error('To upload all mods, use --all flag.');
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     const modNames = await modTools.getModNames();
@@ -40,7 +40,7 @@ export default async function taskUpload() {
         modToolsDir = await modTools.getModToolsDir();
     } catch (error) {
         print.error(error);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     for (const { modName, error } of await modTools.validateModNames(modNames, true)) {
@@ -71,5 +71,5 @@ export default async function taskUpload() {
         }
     }
 
-    return { exitCode, finished: true };
+    return exitCode;
 }

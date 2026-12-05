@@ -26,17 +26,17 @@ export default async function taskRemove() {
 
     if (error) {
         print.error(error);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     try {
         await KINDS[kind](modName, name);
     } catch (removeError) {
         print.error(removeError);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
-    return { exitCode: 0, finished: true };
+    return 0;
 }
 
 async function removeLevel(modName, levelName) {

@@ -43,16 +43,16 @@ export default function taskHelp(taskName) {
                 '  vmb      <command> --help\n\n' +
                 `Vermintide Mod Builder v${version}`
         );
-        return { exitCode: 0, finished: true };
+        return 0;
     }
 
     const page = docs.readPage(taskName);
 
     if (page === null) {
         print.error(`No help for "${taskName}". Topics: ${docs.topics().join(', ')}`);
-        return { exitCode: 1, finished: true };
+        return 1;
     }
 
     console.log(docs.toText(page));
-    return { exitCode: 0, finished: true };
+    return 0;
 }
