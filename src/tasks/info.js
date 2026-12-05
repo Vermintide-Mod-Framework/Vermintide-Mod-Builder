@@ -9,6 +9,7 @@ import * as config from '../modules/config.js';
 import * as cfg from '../modules/cfg.js';
 
 import * as modTools from '../tools/mod_tools.js';
+import * as modConfig from '../tools/mod_config.js';
 import * as uploader from '../tools/uploader.js';
 
 export default async function taskInfo() {
@@ -95,7 +96,18 @@ export default async function taskInfo() {
         } else {
             print.warn(`No ${cfgBase} in "${cfgDir}"`);
         }
+
+        try {
+            console.log(levelsLine(modDir));
+        } catch (configError) {
+            print.warn(`Couldn't read "${modConfig.filePath(modDir)}": ${configError.message}`);
+        }
     }
 
     return { exitCode, finished: true };
+}
+
+export function levelsLine(modDir) {
+    const levelNames = Object.keys(modConfig.read(modDir).levels);
+    return levelNames.length > 0 ? `Levels: ${levelNames.join(', ')}` : 'No levels';
 }

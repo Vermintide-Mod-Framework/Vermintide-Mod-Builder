@@ -285,6 +285,11 @@ to the wiki from there.
 - Unit tests check that every command has a page, that links between pages point to pages that exist, and the
   terminal text.
 
+## vmb info
+
+`vmb info` also lists the mod's levels from `config.json` (the user asked, 2026-12-05), or says it has none. A
+`config.json` it can't read is a warning.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.

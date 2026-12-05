@@ -4,7 +4,7 @@ Show information about all or some mods in current folder.
 
 ### Description
 
-Show the full path to the mod's folder, whether the mod has been published, when it was last built and whether `itemV2.cfg` file is present.
+Show the full path to the mod's folder, whether the mod has been published, when it was last built, whether `itemV2.cfg` file is present, and the mod's levels.
 
 ### Parameters
 
