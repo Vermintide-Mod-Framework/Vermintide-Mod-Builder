@@ -17,4 +17,14 @@ return {
 	missions = mod:dofile("<%- levelDir %>/missions"),
 	terror_events = terror_events.terror_events,
 	weighted_random_terror_events = terror_events.weighted_random_terror_events,
+
+	-- true keeps the level off the map
+	hidden = false,
+	-- Without group, the level's row on the map is named after the mod. group is a text id in the mod's localization.
+	-- group = "my_group",
+	-- Sorts the levels in a row
+	group_order = 0,
+	-- The level's resources are in the mod's package, which loads with the mod. This is here and not in
+	-- level_settings.lua, because editor test runs set their own packages.
+	packages = {},
 }

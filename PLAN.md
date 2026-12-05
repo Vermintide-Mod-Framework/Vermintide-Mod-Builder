@@ -90,26 +90,26 @@ gets one short comment saying what it does.
 
 `level_settings.lua`, which editor test runs read too, so they run with the same settings as the game:
 
-| Setting                       | Value                                           | Where the value comes from                                                                                                                                         |
-| ----------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `conflict_settings`           | `"default"`                                     | the game's fallback (`level_transition_handler.lua`, `conflict_director.lua`)                                                                                      |
-| `climate_type`                | `"default"`                                     | the game's fallback (`conflict_director.lua`)                                                                                                                      |
-| `default_surface_material`    | `"stone"`                                       | the game's `DefaultSurfaceMaterial` (`material_effect_mappings.lua`)                                                                                               |
-| `use_mini_patrols`            | `false`                                         | the game only runs them when it's set                                                                                                                              |
-| `boss_events`                 | `{ recurring_distance = 300, safe_dist = 150 }` | the game's fallback when `boss_spawning_method` isn't set (`level_analysis.lua`)                                                                                   |
-| `boss_spawning_method`        | comment                                         | left out, bosses and patrols come every `recurring_distance` meters along the main path. `"hand_placed"` uses the level's boss waypoints, `"bypassed"` spawns none |
-| `ambient_sound_event`         | `"silent_default_world_sound"`                  | Custom Missions' default                                                                                                                                           |
-| `environment_state`           | `"exterior"`                                    | Custom Missions' default                                                                                                                                           |
-| `knocked_down_setting`        | `"knocked_down"`                                | Custom Missions' default                                                                                                                                           |
-| `player_aux_bus_name`         | `"environment_reverb_outside"`                  | Custom Missions' default                                                                                                                                           |
-| `source_aux_bus_name`         | `"environment_reverb_outside_source"`           | Custom Missions' default                                                                                                                                           |
-| `level_particle_effects`      | `{}`                                            | Custom Missions' default                                                                                                                                           |
-| `level_screen_effects`        | `{}`                                            | Custom Missions' default                                                                                                                                           |
-| `locations`                   | `{}`                                            | Custom Missions' default                                                                                                                                           |
-| `packages`                    | `{}`                                            | Custom Missions' default: the level's resources are in the mod's package                                                                                           |
-| `environment_variations`      | comment                                         | left out, the level has only its own environment                                                                                                                   |
-| `loading_screen_wwise_events` | comment                                         | left out, no lines are spoken on the loading screen                                                                                                                |
-| `pickup_settings`             | Farmlands' `pickup_settings`, as they are       | a game level's (the user's choice, 2026-12-06). Left out, no pickups spawn: the game warns "CURRENT LEVEL HAS NO PICKUP DATA" (`pickup_system.lua`)                |
+| Setting                       | Value                                           | Where the value comes from                                                                                                                                                       |
+| ----------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `conflict_settings`           | `"default"`                                     | the game's fallback (`level_transition_handler.lua`, `conflict_director.lua`)                                                                                                    |
+| `climate_type`                | `"default"`                                     | the game's fallback (`conflict_director.lua`)                                                                                                                                    |
+| `default_surface_material`    | `"stone"`                                       | the game's `DefaultSurfaceMaterial` (`material_effect_mappings.lua`)                                                                                                             |
+| `use_mini_patrols`            | `false`                                         | the game only runs them when it's set                                                                                                                                            |
+| `boss_events`                 | `{ recurring_distance = 300, safe_dist = 150 }` | the game's fallback when `boss_spawning_method` isn't set (`level_analysis.lua`)                                                                                                 |
+| `boss_spawning_method`        | comment                                         | left out, boss events come every `recurring_distance` meters along the main path, from `safe_dist` on. `"hand_placed"` uses the level's boss waypoints, `"bypassed"` spawns none |
+| `rare_events`                 | `{ recurring_distance = 1500, safe_dist = 50 }` | the game's fallback (`level_analysis.lua`). `disabled = true` turns them off                                                                                                     |
+| `ambient_sound_event`         | `"silent_default_world_sound"`                  | Custom Missions' default                                                                                                                                                         |
+| `environment_state`           | `"exterior"`                                    | Custom Missions' default                                                                                                                                                         |
+| `knocked_down_setting`        | `"knocked_down"`                                | Custom Missions' default                                                                                                                                                         |
+| `player_aux_bus_name`         | `"environment_reverb_outside"`                  | Custom Missions' default                                                                                                                                                         |
+| `source_aux_bus_name`         | `"environment_reverb_outside_source"`           | Custom Missions' default                                                                                                                                                         |
+| `level_particle_effects`      | `{}`                                            | Custom Missions' default                                                                                                                                                         |
+| `level_screen_effects`        | `{}`                                            | Custom Missions' default                                                                                                                                                         |
+| `locations`                   | `{}`                                            | Custom Missions' default                                                                                                                                                         |
+| `environment_variations`      | comment                                         | left out, the level has only its own environment                                                                                                                                 |
+| `loading_screen_wwise_events` | comment                                         | left out, no lines are spoken on the loading screen                                                                                                                              |
+| `pickup_settings`             | Farmlands' `pickup_settings`, as they are       | a game level's (the user's choice, 2026-12-06). Left out, no pickups spawn: the game warns "CURRENT LEVEL HAS NO PICKUP DATA" (`pickup_system.lua`)                              |
 
 `level_image`, `loading_ui_package_name` and `description_text` are Custom Missions' defaults too, but `level.lua`
 sets the level's own.
@@ -121,13 +121,20 @@ sets the level's own.
 | `hidden`      | `false` | the map shows a level unless it's set                                                                 |
 | `group_order` | `0`     | Custom Missions sorts a level without it as 0                                                         |
 | `group`       | comment | left out, the level's row on the map is named after the mod. It's a text id in the mod's localization |
+| `packages`    | `{}`    | Custom Missions' default: the level's resources are in the mod's package                              |
+
+`packages` is a `LevelSettings` field, but it goes in `level.lua`, not `level_settings.lua`. Editor test runs merge
+`level_settings.lua` over their own settings, which list the level's package in the Content
+(`vmb_level_settings.lua`), so `packages = {}` there would leave them without it.
 
 `missions.lua` and `terror_events.lua` stay empty: an empty table is their default.
 
 These only go into new levels. vmb doesn't edit a level's files once they exist.
 
 The pickups are Farmlands' from the game's `scripts/settings/level_settings.lua`: `default` and `normal`, each with
-`primary` (on the main path) and `secondary` (off it) counts, `painting_scrap` included. Painting scraps are an
+`primary` (on the main path) and `secondary` (off it) counts, `painting_scrap` included. The game looks them up by
+the difficulty's name (`pickup_system.lua`): `normal` is Recruit, and every other difficulty falls back to
+`default`. Painting scraps are an
 ordinary pickup in the game (`settings/equipment/pickups.lua`), counted at the level's end like the tomes.
 
 The SDK guide (`sdk/doc/ModToolsDocs.pdf`, "Level_settings Lua files") was checked against this (the user asked,
@@ -140,7 +147,8 @@ The SDK guide (`sdk/doc/ModToolsDocs.pdf`, "Level_settings Lua files") was check
   `use_mini_patrols`, so that's the one written;
 - `conflict_settings = "disabled"` turns off the conflict director, for a level without bosses or specials. The
   comment says so;
-- its pickup example has other counts than Farmlands'. Farmlands' are a level the game ships.
+- its pickup example has other counts than Farmlands'. Farmlands' are a level the game ships. Its comment says
+  `normal` is for "normal/hard/harder/hardest", but the game only uses it for `normal`, Recruit.
 
 ### The level's pictures
 
@@ -771,4 +779,5 @@ removed.
 - [ ] A level with the default pictures, then with its PNGs replaced, built and seen on the map, in the lobby browser
       and on the loading screen in the game.
 - [x] The plan for explicit defaults in a new level's files (2026-12-06).
-- [ ] Explicit defaults in `level_settings.lua` and `level.lua`, with unit tests.
+- [x] Explicit defaults in `level_settings.lua` and `level.lua`, with a unit test. Each comment was checked against the
+      game's code. A level added to a copy of Example Mission built with the SDK, which compiles its Lua files.

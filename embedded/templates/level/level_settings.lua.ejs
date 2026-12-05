@@ -1,3 +1,94 @@
--- Extra LevelSettings fields for <%- title %>, like locations. Also used in editor test runs.
+-- More LevelSettings fields for <%- title %>. Editor test runs read them too.
+-- Apart from the pickups, each value is what the level gets without it.
 return {
+	-- The hordes, specials and pacing, from ConflictDirectors in conflict_settings.lua.
+	-- "disabled" turns them off.
+	conflict_settings = "default",
+	-- Sent to every enemy's and hero's unit as its climate_type.
+	climate_type = "default",
+	-- The surface material for effects where what was hit has none.
+	default_surface_material = "stone",
+	-- Small groups of enemies that attack like a tiny horde.
+	use_mini_patrols = false,
+
+	-- Without boss_spawning_method, boss events come every recurring_distance meters along the main path, starting
+	-- safe_dist meters from the start. "hand_placed" uses the level's boss waypoints, and "bypassed" spawns none.
+	-- boss_spawning_method = "hand_placed",
+	boss_events = {
+		recurring_distance = 300,
+		safe_dist = 150,
+	},
+	-- Rare events are spread along the main path the same way. disabled = true turns them off.
+	rare_events = {
+		recurring_distance = 1500,
+		safe_dist = 50,
+	},
+
+	-- Sound
+	ambient_sound_event = "silent_default_world_sound",
+	environment_state = "exterior",
+	player_aux_bus_name = "environment_reverb_outside",
+	source_aux_bus_name = "environment_reverb_outside_source",
+
+	-- The SDK guide's minimum settings for every level
+	knocked_down_setting = "knocked_down",
+	level_particle_effects = {},
+	-- Screen effects, like rain
+	level_screen_effects = {},
+	-- The text ids of the level's locations
+	locations = {},
+
+	-- Without environment_variations, the level only has the environment in its world.level.
+	-- environment_variations = {},
+	-- Without loading_screen_wwise_events, nobody speaks on the loading screen.
+	-- loading_screen_wwise_events = {},
+
+	-- How many pickups spawn, by difficulty: normal is Recruit, and the others use default. primary ones are on the
+	-- main path, secondary ones off it. These are Farmlands'. Without pickup_settings, no pickups spawn.
+	pickup_settings = {
+		default = {
+			primary = {
+				ammo = 4,
+				grenades = 4,
+				painting_scrap = 3,
+				potions = 4,
+				healing = {
+					first_aid_kit = 4,
+					healing_draught = 3,
+				},
+				level_events = {
+					explosive_barrel = 4,
+					lamp_oil = 4,
+				},
+			},
+			secondary = {
+				ammo = 3,
+				grenades = 4,
+				healing = 3,
+				potions = 6,
+			},
+		},
+		normal = {
+			primary = {
+				ammo = 8,
+				grenades = 8,
+				painting_scrap = 3,
+				potions = 8,
+				healing = {
+					first_aid_kit = 8,
+					healing_draught = 6,
+				},
+				level_events = {
+					explosive_barrel = 4,
+					lamp_oil = 4,
+				},
+			},
+			secondary = {
+				ammo = 6,
+				grenades = 8,
+				healing = 6,
+				potions = 12,
+			},
+		},
+	},
 }

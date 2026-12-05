@@ -115,6 +115,34 @@ test('add level gives the level default pictures, wired into level.lua and the p
     );
 });
 
+test("add level writes the level's settings with their default values", () => {
+    addLevel();
+
+    const settings = read(modDir, `${LEVEL_DIR}/level_settings.lua`);
+    for (const line of [
+        '\tconflict_settings = "default",',
+        '\tclimate_type = "default",',
+        '\tdefault_surface_material = "stone",',
+        '\tuse_mini_patrols = false,',
+        '\t-- boss_spawning_method = "hand_placed",',
+        '\tknocked_down_setting = "knocked_down",',
+        '\tambient_sound_event = "silent_default_world_sound",',
+        '\tlocations = {},'
+    ]) {
+        assert.ok(settings.includes(`\n${line}\n`), line);
+    }
+    assert.match(settings, /\tboss_events = \{\n\t\trecurring_distance = 300,\n\t\tsafe_dist = 150,\n\t\},/);
+    assert.match(settings, /\tpickup_settings = \{\n\t\tdefault = \{\n\t\t\tprimary = \{\n\t\t\t\tammo = 4,/);
+    // Editor test runs set their own packages, and this file is merged over them
+    assert.doesNotMatch(settings, /packages/);
+
+    const level = read(modDir, `${LEVEL_DIR}/level.lua`);
+    assert.match(level, /\thidden = false,\n/);
+    assert.match(level, /\t-- group = "my_group",\n/);
+    assert.match(level, /\tgroup_order = 0,\n/);
+    assert.match(level, /\tpackages = \{\},\n\}\n$/);
+});
+
 test("add level keeps the modder's own pictures", () => {
     writeFiles(modDir, { [`${LEVEL_DIR}/level_image.png`]: 'mine', [`${LOADING_SCREEN}.material`]: 'mine' });
     addLevel();
