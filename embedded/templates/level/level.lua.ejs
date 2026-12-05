@@ -1,6 +1,6 @@
 local mod = get_mod("<%- modName %>")
 
--- <%- title %> level definition, passed to mod.levels:add in levels.lua
+-- <%- title %>'s definition for Custom Missions
 local terror_events = mod:dofile("<%- levelDir %>/terror_events")
 
 return {
@@ -20,7 +20,7 @@ return {
 
 	-- true keeps the level off the map
 	hidden = false,
-	-- Without group, the level's row on the map is named after the mod. group is a text id in the mod's localization.
+	-- The text id of the level's row on the map. Without it, the row is named after the mod.
 	-- group = "my_group",
 	-- Sorts the levels in a row
 	group_order = 0,

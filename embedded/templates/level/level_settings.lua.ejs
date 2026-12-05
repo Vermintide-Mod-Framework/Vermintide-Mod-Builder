@@ -1,24 +1,22 @@
--- More LevelSettings fields for <%- title %>. Editor test runs read them too.
--- Apart from the pickups, each value is what the level gets without it.
+-- <%- title %>'s LevelSettings
 return {
-	-- The hordes, specials and pacing, from ConflictDirectors in conflict_settings.lua.
-	-- "disabled" turns them off.
+	-- The hordes, specials and pacing. "disabled" turns them off
 	conflict_settings = "default",
-	-- Passed to enemy and hero units. The game's levels don't use it.
+	-- Passed to enemy and hero units
 	climate_type = "default",
-	-- The surface material for effects where what was hit has none.
+	-- The surface material for effects where what was hit has none
 	default_surface_material = "stone",
-	-- Small groups of enemies that attack like a tiny horde.
+	-- Small groups of enemies that attack like a tiny horde
 	use_mini_patrols = false,
 
-	-- Without boss_spawning_method, boss events come every recurring_distance meters along the main path, starting
-	-- safe_dist meters from the start. "hand_placed" uses the level's boss waypoints, and "bypassed" spawns none.
+	-- "hand_placed" uses the level's boss waypoints instead, and "bypassed" spawns no bosses
 	-- boss_spawning_method = "hand_placed",
+	-- Boss events come every recurring_distance meters along the main path, from safe_dist on
 	boss_events = {
 		recurring_distance = 300,
 		safe_dist = 150,
 	},
-	-- Rare events are spread along the main path the same way. disabled = true turns them off.
+	-- The same for rare events. disabled = true turns them off
 	rare_events = {
 		recurring_distance = 1500,
 		safe_dist = 50,
@@ -30,7 +28,6 @@ return {
 	player_aux_bus_name = "environment_reverb_outside",
 	source_aux_bus_name = "environment_reverb_outside_source",
 
-	-- The SDK guide's minimum settings for every level
 	knocked_down_setting = "knocked_down",
 	level_particle_effects = {},
 	-- Screen effects, like rain
@@ -38,13 +35,13 @@ return {
 	-- The text ids of the level's locations
 	locations = {},
 
-	-- Without environment_variations, the level only has the environment in its world.level.
+	-- Other environments the level can have
 	-- environment_variations = {},
-	-- Without loading_screen_wwise_events, nobody speaks on the loading screen.
+	-- Lines spoken on the loading screen
 	-- loading_screen_wwise_events = {},
 
-	-- How many pickups spawn, by difficulty: normal is Recruit, and the others use default. primary ones are on the
-	-- main path, secondary ones off it. These are Farmlands'. Without pickup_settings, no pickups spawn.
+	-- How many pickups spawn. normal is Recruit, and the other difficulties use default. primary ones are on the main
+	-- path, secondary ones off it.
 	pickup_settings = {
 		default = {
 			primary = {
