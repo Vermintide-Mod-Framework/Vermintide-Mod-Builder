@@ -13,6 +13,7 @@
 !pnpm-workspace.yaml
 !README.md
 !PLAN.md
+!AGENTS.md
 !/src
 !/src/**
 !/.github
