@@ -46,7 +46,7 @@ const defaultData = {
     source_dirs: [],
 
     // Always run in this order, whatever order they're listed in
-    watch_actions: ['sync', 'resolve', 'build', 'refresh'],
+    watch_actions: ['sync', 'resolve', 'build'],
 
     ignore_build_errors: false
 };

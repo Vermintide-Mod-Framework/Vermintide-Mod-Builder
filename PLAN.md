@@ -146,7 +146,7 @@ again after the mod's folder moved. It takes several mod names, and without any 
   the belief that an SDK update covered it; the SDK still doesn't load `dlc_utils`. An existing file is kept, and
   `vmb remove level` leaves it, since every mod's levels need it.
 
-What is already in the Content is left as it is.
+What is already in the Content is left as it is, apart from the links, which sync always makes again (see below).
 
 Every level needs its own occlusion culling tome, `world.tome`, which the level editor computes (the user, 2026-12-04).
 A package that lists a tome that doesn't exist won't build ("Resource not found"), and Umbra can't compute one for an
@@ -155,35 +155,37 @@ empty level ("scene has nothing to compute"), so `vmb add level` can't give a ne
 packages do. That is the only change sync makes to the mod's own files besides `levels.lua`. For a level without one,
 it warns.
 
-## vmb refresh
+### Making the links again
 
-`vmb refresh <mod_name>` makes ToolCenter's compiler pick up changes in the mod's linked folders (the user asked,
-2026-12-04). The compile server only recompiles what its directory watcher reports: the first compile after it starts
-checks everything, and later ones skipped all packages after the mod's files changed. A test watcher on a folder with a
-junction to a folder on another drive saw nothing for a file written through either path, its time changed or its
-rename, but it did see the junction being removed and made again. So refresh does that for `levels/<mod_name>` and
-`wwise/<mod_name>`, where the mod has them. It doesn't need `config.json`. A junction that points elsewhere is an error.
+Sync makes ToolCenter's compiler pick up changes in the mod's linked folders (the user asked, 2026-12-04). The compile
+server only recompiles what its directory watcher reports: the first compile after it starts checks everything, and
+later ones skipped all packages after the mod's files changed. A test watcher on a folder with a junction to a folder
+on another drive saw nothing for a file written through either path, its time changed or its rename, but it did see
+the junction being removed and made again. So sync removes and makes again the junctions `levels/<mod_name>` and
+`wwise/<mod_name>` that already point at the mod. It doesn't list them in what it did, since nothing changed.
 
-It takes several mod names (the user asked, 2026-12-05). Without any, it remakes only the links the Content already
-has, so a mod that was never set up for levels isn't linked.
+This was `vmb refresh` until the user folded it into sync (2026-12-05). Refresh worked without `config.json`, so mods
+whose levels were set up by hand, like Red Moon Inn, lost it: sync only handles mods with levels in `config.json`.
 
 ## vmb watch
 
 Saving a level in the editor writes through the junction, so playing it from ToolCenter didn't compile the save either.
 So `vmb watch` runs actions on a changed mod (the user's design, 2026-12-04): `watch_actions` in `.vmbrc` picks them
-from `sync`, `resolve`, `build` and `refresh`. `--actions sync,build` replaces that list for a run, and `--no-<action>`
+from `sync`, `resolve` and `build`. `--actions sync,build` replaces that list for a run, and `--no-<action>`
 takes one out (the user asked for `--no-`, 2026-12-05). `--actions` was dropped with it by mistake: the user never
-asked for that, and it's back. The default is all four. Turning them all off is an error. They
+asked for that, and it's back. The default is all three. Turning them all off is an error. They
 always run in that order, whatever order they're listed in (the user asked): sync writes the mod's `levels.lua` and
 package, which resolve and build read. An unknown action is an error.
 
-When it starts, `vmb watch` runs `sync` and `refresh` once per mod, if they're turned on, before its watcher starts,
+There was a fourth action, `refresh`, which ran after build. It didn't need the build, and a failed build skipped it,
+so the user folded it into sync (2026-12-05).
+
+When it starts, `vmb watch` runs `sync` once per mod, if it's turned on, before its watcher starts,
 so changes made while it wasn't running (a Steam update, a level saved in the editor) are caught up on. Resolve and
 build don't run at start: the user ruled that out (2026-12-05), as a build of every watched mod is slow.
 
 - `sync` does nothing for a mod without levels in `config.json`.
 - `resolve` only runs for a mod that has a `sources.txt`, so mods that build from their own folder keep doing that.
-- `refresh` only makes the links the Content already has to the mod.
 - A failed action stops the mod's other actions for that change, since each relies on the ones before it.
 - A change counts once the file has been unchanged for 2 seconds, so a big level isn't read while the editor writes it.
 - Changes to the editor's working files in a level's folder don't start the actions: `*.level.backup`,
@@ -215,7 +217,7 @@ tests.
   Windows, so the target is `node26-win-x64`. `embedded/**/*` stays its assets.
 - Unit tests: Node's built-in test runner (`node --test`), so they need no test framework, in `tests/`, run with
   `pnpm test`. They cover what can be checked without the game, the SDK or Steam, on temporary folders: `config.json`,
-  the templates, resolve's settings and what it lists from a stand-in Content, adding, removing, syncing and refreshing
+  the templates, resolve's settings and what it lists from a stand-in Content, adding, removing and syncing
   a level against a stand-in Content, watch's actions, and the Workshop visibility check. The old `vmb-test.js` runs
   `create`, `build`, `publish` and `upload` against Steam; it stays as it is, apart from the unit tests.
 

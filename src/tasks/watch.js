@@ -12,10 +12,10 @@ import * as modConfig from '../tools/mod_config.js';
 import * as sources from '../tools/sources.js';
 
 // In run order. sync goes first since it writes levels.lua and the package, which resolve and build read.
-const ACTIONS = ['sync', 'resolve', 'build', 'refresh'];
+const ACTIONS = ['sync', 'resolve', 'build'];
 
-// Run once per mod when vmb watch starts. They're quick; resolve and build wait for the first change.
-const START_ACTIONS = ['sync', 'refresh'];
+// Run once per mod when vmb watch starts. It's quick; resolve and build wait for the first change.
+const START_ACTIONS = ['sync'];
 
 // Files the level editor writes that shouldn't trigger a rebuild: backups, the culling scene, navmesh generator files
 const EDITOR_FILES = [
@@ -60,8 +60,8 @@ export default async function taskWatch() {
         }
     }
 
-    // Only sync and refresh need the Content
-    if (actions.includes('sync') || actions.includes('refresh')) {
+    // Only sync needs the Content
+    if (actions.includes('sync')) {
         try {
             await modTools.getContentDir();
         } catch (error) {
@@ -105,11 +105,6 @@ export default async function taskWatch() {
                     copySource,
                     useModCore
                 });
-                break;
-
-            // Don't create links that don't exist yet
-            case 'refresh':
-                levelAdder.refreshLinks(modName, true).forEach(line => console.log(line));
                 break;
         }
     };

@@ -75,20 +75,19 @@ A new level has no occlusion culling tome, since the editor can't compute one fo
 
 `vmb sync <mod_name>` sets the mod's levels up in the Content again. Use it after reinstalling or updating the Content, or after moving the mod. Run `vmb sync` with no mod name to sync every mod.
 
-ToolCenter doesn't notice changes made to the mod's files outside the editor. Run `vmb refresh <mod_name>` and then compile in ToolCenter. Run `vmb refresh` with no mod name to refresh every mod.
+ToolCenter doesn't notice changes made to the mod's files outside the editor. Run `vmb sync <mod_name>` and then compile in ToolCenter. Sync makes the Content's links to the mod again, which makes ToolCenter see the changes.
 
 ### Watching mods
 
 `vmb watch` runs these actions on a mod whenever its files change, in this order:
 
-- `sync` - if the mod has levels
+- `sync` - if the mod has levels. This also makes ToolCenter compile levels saved in the editor.
 - `resolve` - if the mod has `sources.txt`
 - `build`
-- `refresh` - so ToolCenter compiles levels saved in the editor
 
-Set `watch_actions` in .vmbrc to choose which ones run. For a single run, pick them with `--actions sync,build`, or skip one with `--no-sync`, `--no-resolve`, `--no-build` or `--no-refresh`.
+Set `watch_actions` in .vmbrc to choose which ones run. For a single run, pick them with `--actions sync,build`, or skip one with `--no-sync`, `--no-resolve` or `--no-build`.
 
-When it starts, it runs `sync` and `refresh` once for each mod, to catch up on changes made while it wasn't running.
+When it starts, it runs `sync` once for each mod, to catch up on changes made while it wasn't running.
 
 ### Building VMB executable
 

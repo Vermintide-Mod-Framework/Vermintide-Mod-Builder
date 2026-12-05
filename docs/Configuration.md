@@ -10,7 +10,7 @@ The program reads configuration file .vmbrc every time it starts. Some of these 
 - `"include_dot_files": false` - set to `true` to not skip mods, files and folders whose names start with a dot.
 - `"ignored_dirs": []` - folders in `<mods_dir>` that will be ignored when building/watching all mods.
 - `"source_dirs": []` - extra folders for [resolve](Command-Resolve) to look in.
-- `"watch_actions": [ "sync", "resolve", "build", "refresh" ]` - see [watch](Command-Watch).
+- `"watch_actions": [ "sync", "resolve", "build" ]` - see [watch](Command-Watch).
 - `"ignore_build_errors": false` - set to `true` to ignore Stingray executable errors during the build process.
 
 ### A mod's config.json

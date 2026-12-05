@@ -247,18 +247,16 @@ test("removing a level the mod doesn't have is an error", () => {
     assert.throws(() => levelAdder.removeLevel(MOD, LEVEL), /test_mod has no level "my_level" in its config\.json/);
 });
 
-test("refresh makes the Content's links again, and only those it has with onlyLinked", () => {
+test('sync makes the links again without listing them, so ToolCenter notices changes', () => {
     addLevel();
-    writeFiles(modDir, { [`wwise/${MOD}/bank.bnk`]: 'bank' });
-    fs.mkdirSync(content + '/wwise');
+    const linkId = () => fs.lstatSync(`${content}/levels/${MOD}`, { bigint: true }).ino;
+    const before = linkId();
 
-    assert.deepEqual(levelAdder.refreshLinks(MOD, true), [
-        `Linked "${content}/levels/${MOD}" to "${modDir}/levels/${MOD}" again`
-    ]);
-    assert.ok(!exists(content, `wwise/${MOD}`));
+    const { done } = levelAdder.syncLevels(MOD);
 
-    assert.equal(levelAdder.refreshLinks(MOD).length, 2);
-    assert.equal(linkTarget(`wwise/${MOD}`), `${modDir}/wwise/${MOD}`.toLowerCase());
+    assert.notEqual(linkId(), before);
+    assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
+    assert.deepEqual(done, []);
 });
 
 test('missingSetup is empty after add level, and names what sync would add back', () => {

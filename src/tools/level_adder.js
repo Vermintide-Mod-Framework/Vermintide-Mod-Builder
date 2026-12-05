@@ -67,8 +67,8 @@ export function addLevel(modName, levelName) {
     return done;
 }
 
-// Rewrites levels.lua and re-adds anything missing in the Content for every level in config.json.
-// Returns the level names and messages.
+// Rewrites levels.lua, makes the links again, and re-adds anything missing in the Content for every level in
+// config.json. Returns the level names and messages.
 export function syncLevels(modName) {
     const done = [];
     const levelNames = Object.keys(modConfig.read(modName).levels);
@@ -129,37 +129,6 @@ export function missingSetup(modName, levelName) {
     const linked = target !== null && path.fix(target).toLowerCase() === _mod(modName, folder).toLowerCase();
 
     return [...(linked ? [] : [`link to ${folder}`]), ...contentSetup.missingSetup(modName, levelName)];
-}
-
-// Recreates the junctions so the Content's compiler notices changes in them. Its file watcher doesn't see changes
-// inside a junction, but it does see a new junction. With onlyLinked, skips folders that aren't linked yet.
-export function refreshLinks(modName, onlyLinked) {
-    const done = [];
-
-    for (const folder of _linkableFolders(modName)) {
-        const modFolder = _mod(modName, folder);
-        const link = _content(folder);
-
-        if (!fs.existsSync(modFolder)) {
-            continue;
-        }
-
-        const target = _linkTarget(link);
-
-        if (onlyLinked && target === null) {
-            continue;
-        }
-
-        if (target !== null) {
-            _checkLinkTarget(link, target, modFolder);
-            fs.rmdirSync(link);
-        }
-
-        fs.symlinkSync(modFolder, link, 'junction');
-        done.push(`Linked "${link}" to "${modFolder}" again`);
-    }
-
-    return done;
 }
 
 // Adds the level's tome to the mod's package and the Content's level package once the level editor has made it.
@@ -371,26 +340,24 @@ function _linkLevels(modName, done) {
     }
 }
 
-function _linkableFolders(modName) {
-    return [`levels/${modName}`, `wwise/${modName}`];
-}
-
-// Creates the junction unless it already exists. Replaces one that points at a folder that's gone.
+// Creates the junction, or makes it again if it exists, so ToolCenter's compiler notices changes in the mod's folder.
+// Its file watcher doesn't see changes inside a junction, but it does see a new junction. Replaces one that points at
+// a folder that's gone.
 function _linkFolder(modName, folder, done) {
     const modFolder = _mod(modName, folder);
     const link = _content(folder);
     const target = _linkTarget(link);
-
-    if (target !== null && _checkLinkTarget(link, target, modFolder)) {
-        return;
-    }
+    const linked = target !== null && _checkLinkTarget(link, target, modFolder);
 
     if (target !== null) {
         fs.rmdirSync(link);
     }
 
     fs.symlinkSync(modFolder, link, 'junction');
-    done.push(`Linked "${link}" to "${modFolder}"`);
+
+    if (!linked) {
+        done.push(`Linked "${link}" to "${modFolder}"`);
+    }
 }
 
 // Returns true if the link points at modFolder, false if it points at a folder that's gone (like the mod's old

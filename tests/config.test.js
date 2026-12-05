@@ -24,7 +24,7 @@ test('missing .vmbrc values get their defaults', async () => {
 
     assert.equal(config.get('modsDir'), `${dir}/mods`);
     assert.equal(config.get('tempDir'), `${dir}/mods/.temp`);
-    assert.deepEqual(config.get('watchActions'), ['sync', 'resolve', 'build', 'refresh']);
+    assert.deepEqual(config.get('watchActions'), ['sync', 'resolve', 'build']);
     assert.equal(config.get('useFallback'), false);
 });
 

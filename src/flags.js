@@ -53,15 +53,13 @@ const COMMAND_FLAGS = {
         actions: { value: true },
         'no-sync': {},
         'no-resolve': {},
-        'no-build': {},
-        'no-refresh': {}
+        'no-build': {}
     },
     resolve: {},
     info: { 'show-cfg': {} },
     add: {},
     remove: {},
-    sync: {},
-    refresh: {}
+    sync: {}
 };
 
 function _allFlags() {
