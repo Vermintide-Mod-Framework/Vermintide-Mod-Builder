@@ -37,7 +37,7 @@ const BINARY_EXTENSIONS = [
 const MAX_TEXT_FILE_SIZE = 8 * 1024 * 1024;
 
 // A resource path in quotes, as text resources write them: "units/props/barrel_01"
-const REFERENCE_PATTERN = /"([A-Za-z0-9_\-]+(?:\/[A-Za-z0-9_.\-]+)+)"/g;
+const REFERENCE_PATTERN = /"([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.-]+)+)"/g;
 
 // The source folders, once found
 let roots = null;

@@ -80,7 +80,9 @@ export async function deleteFile(dir, file) {
     try {
         await unlink(filePath);
     }
-    catch { }
+    catch {
+        // A file that can't be deleted is left
+    }
 }
 
 // Recursively and safely deletes directory

@@ -114,7 +114,7 @@ export async function getSteamAppsDir(appId) {
         steamDir = await reg.get(appKey, value);
     }
     catch (error) {
-        throw new Error(`${error}\nSteam installation directory not found`);
+        throw new Error(`${error}\nSteam installation directory not found`, { cause: error });
     }
 
     const appManifestName = `appmanifest_${appId}.acf`;
@@ -133,7 +133,7 @@ export async function getSteamAppsDir(appId) {
         file = await pfs.readFile(path.combine(steamAppsDir, vdfName), 'utf-8');
     }
     catch (error) {
-        throw new Error(`${error}\nCouldn't read ${vdfName}`);
+        throw new Error(`${error}\nCouldn't read ${vdfName}`, { cause: error });
     }
 
     let data;
@@ -141,7 +141,7 @@ export async function getSteamAppsDir(appId) {
         data = vdf.parse(file);
     }
     catch (error) {
-        throw new Error(`${error}\nCouldn't parse ${vdfName}`);
+        throw new Error(`${error}\nCouldn't parse ${vdfName}`, { cause: error });
     }
 
     // Check all other steam library folders for app's manifest file. The old format lists the folders' paths, the
@@ -179,7 +179,7 @@ export async function getAppDir(appId) {
         data = vdf.parse(await pfs.readFile(path.combine(steamAppsDir, appManifestName), 'utf-8'));
     }
     catch (error) {
-        throw new Error(`${error}\nCoudln't parse ${appManifestName}`);
+        throw new Error(`${error}\nCoudln't parse ${appManifestName}`, { cause: error });
     }
 
     // Get intall dir name from app manifest data

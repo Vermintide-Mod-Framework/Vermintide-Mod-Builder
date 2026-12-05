@@ -178,7 +178,7 @@ export default async function taskWatch() {
 
         // watch module doesn't ignore dot files by default
         if (!config.get('includeDotFiles')) {
-            options.ignored = /(^|[\/\\])\../;
+            options.ignored = /(^|[/\\])\../;
         }
 
         // glob-watcher waits for changes to stop for a moment before it calls this, and while it runs, queues one more

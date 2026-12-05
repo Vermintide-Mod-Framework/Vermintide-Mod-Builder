@@ -17,7 +17,7 @@ export default async function taskRemove() {
 
     const [kind, modName, name] = cl.getPlainArgs();
 
-    let error = '';
+    let error;
     if (!kind || !modName || !name) {
         error = USAGE;
     }

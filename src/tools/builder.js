@@ -44,19 +44,18 @@ export async function buildMod(toolsDir, modName, params) {
     }
 
     // Only read bundle folder from .cfg file if it exists, otherwise use default folder
-    let { bundleDir, itemPreview, error } = cfgExists ? _getParamsFromCfgData(modName, cfgPath, cfgData) : {};
-    if (!bundleDir) {
+    const cfgParams = cfgExists ? _getParamsFromCfgData(modName, cfgPath, cfgData) : {};
+    const { itemPreview, error } = cfgParams;
+    let { bundleDir } = cfgParams;
 
+    if (!bundleDir) {
         bundleDir = modTools.getDefaultBundleDir(modName);
 
-        const errorMessage = `Default bundle folder "${bundleDir}" will be used.`;
+        const defaultMessage = `Default bundle folder "${bundleDir}" will be used.`;
         if (error) {
-            error.message += `\n${errorMessage}`;
+            error.message += `\n${defaultMessage}`;
         }
-        else {
-            error = errorMessage;
-        }
-        print.warn(error);
+        print.warn(error ?? defaultMessage);
     }
 
     // Get bundle dirs and item previews from all .cfg files

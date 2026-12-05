@@ -74,7 +74,9 @@ export default async function taskPublish() {
             try {
                 await pfs.unlink(cfg.getPath(modName));
             }
-            catch { }
+            catch {
+                // The error that stopped publishing is the one to report
+            }
         }
 
         print.error(error);
@@ -124,7 +126,9 @@ async function _getPublishParams() {
         try {
             params.itemPreview = cfg.getMappedValue(cfgPath, cfgData, 'itemPreview');
         }
-        catch { }
+        catch {
+            // A .cfg without a preview keeps the default one
+        }
 
         // Check if mod has been published already
         if (cfg.getValue(cfgData, 'published_id', 'number')) {

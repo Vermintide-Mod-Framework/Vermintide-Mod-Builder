@@ -27,15 +27,21 @@
     "vinyl-fs": "^4.0.2"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.0.1",
     "@yao-pkg/pkg": "^6.26.3",
-    "archiver": "^8.0.0"
+    "archiver": "^8.0.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
   },
   "scripts": {
     "start": "node vmb.js",
     "build": "node build.js",
     "exe": "pkg .",
     "test": "node --test \"tests/**/*.test.js\"",
-    "test:steam": "node vmb-test"
+    "test:steam": "node vmb-test",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "repository": {
     "type": "git",

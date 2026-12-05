@@ -4,6 +4,7 @@
 !vmb.js
 !vmb-test.js
 !build.js
+!eslint.config.js
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
@@ -25,7 +26,5 @@
 
 !/.template
 !/.template-vmf
-
-!.eslintrc.json
 
 !LICENSE

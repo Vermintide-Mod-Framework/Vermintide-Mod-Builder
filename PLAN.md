@@ -234,6 +234,14 @@ named "VMB v<version>" as the earlier ones, with generated notes. The master wor
 Node 26 too (it still ran `npm ci`), and only releases versions without a pre-release part, so the two never publish
 the same version.
 
+## ESLint
+
+The user asked (2026-12-05) to properly introduce ESLint. The old `.eslintrc.json` was for ESLint 8 and nothing
+installed ESLint, so it's replaced by ESLint 10 with a flat `eslint.config.js`: `@eslint/js`'s recommended rules, Node's
+globals, a few more rules that catch mistakes (`curly`, `eqeqeq`, `no-var`, `prefer-const`, `require-await`), and the
+code style with `@stylistic/eslint-plugin`, as ESLint no longer has style rules. The vendored minimist is left out.
+`pnpm lint` and `pnpm lint:fix` run it, and both workflows run `pnpm lint` before the tests.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.
@@ -308,5 +316,7 @@ the same version.
   - `vmb upload --open` called the flag instead of the URL opener after the rename of `opn`.
 - [x] The pre-release workflow: pushing the 2.0.0-alpha3 tag published "VMB v2.0.0-alpha3" as a pre-release, with
   `vmb-2.0.0-alpha3.zip`, whose vmb.exe runs (2026-12-05).
+- [x] ESLint: `pnpm lint` passes. What it found was fixed: empty catch blocks say why they're empty, rethrown errors
+  keep their cause, needless escapes in two regular expressions, and two variables that were never reassigned.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.
