@@ -103,6 +103,10 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         /\nDLCSettings\.vmb = \{\n\tpackage_name = "resource_packages\/dlcs\/vmb",/
     );
 
+    assert.match(
+        read(content, 'resource_packages/boot_assets.package'),
+        /package = \[\n\t"resource_packages\/dlcs\/mod_tools"\n\t"resource_packages\/dlcs\/bogenhafen"\n\t"resource_packages\/dlcs\/vmb"\n\]\n\nunit = \[/
+    );
     assert.deepEqual([read(content, MOD_TOOLS_PACKAGE), read(content, LEVEL_SETTINGS)], stock);
 });
 
@@ -282,6 +286,7 @@ test('missingSetup names everything for a level that was never added', () => {
         'terror events file',
         'entry in vmb_levels.lua',
         'DLCSettings.vmb entry',
+        'entry in boot_assets.package',
         'editor_requires.lua'
     ]);
 });

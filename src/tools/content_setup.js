@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 
 import * as path from '../lib/path.js';
+import * as packageFile from '../lib/package_file.js';
 import { newlineOf } from '../lib/str.js';
 
 import * as config from '../modules/config.js';
@@ -16,8 +17,9 @@ import * as templates from './templates.js';
 //   resource_packages/dlcs/vmb.package, loaded at boot: each level's package and the Lua the game reads at boot
 //   resource_packages/levels/<mod>/<level>.package and scripts/settings/terror_events/terror_events_<level>.lua,
 //   one of each per level. The game finds terror events by that file name.
-// The only Steam-owned file vmb changes is dlc_settings.lua, which gets a DLCSettings.vmb entry that loads vmb's
-// package and files. Add and sync put it back after an update.
+// vmb changes two Steam-owned files, only to load its own: dlc_settings.lua gets a DLCSettings.vmb entry that loads
+// vmb's package and files, and boot_assets.package lists vmb's package next to the other DLCs'. The game can only
+// load a DLC package that boot_assets.package lists. Add and sync put both back after an update.
 //
 // Don't put level packages in resource_packages/levels/debug. The game drops those levels from its level list and
 // then crashes at level end when it looks up their statistics.
@@ -30,6 +32,8 @@ const VMB_STATISTICS = 'scripts/settings/dlcs/vmb/vmb_statistics.lua';
 const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
 const DLC_SETTINGS_FILE = 'scripts/settings/dlc_settings.lua';
 const VMB_DLC_ENTRY_START = 'DLCSettings.vmb = {';
+const BOOT_ASSETS_FILE = 'resource_packages/boot_assets.package';
+const VMB_PACKAGE_RESOURCE = 'resource_packages/dlcs/vmb';
 const EDITOR_REQUIRES = 'editor_requires.lua';
 
 function _content(relative = '') {
@@ -117,6 +121,7 @@ export function register(modName, levelName, done) {
     const others = levels.filter(level => level.name !== levelName);
     _writeVmbFiles([...others, { name: levelName, mod: modName }], done);
     _addVmbDlcEntry(done);
+    _addToBootAssets(done);
 }
 
 // Deletes the level's files in the Content and takes it out of vmb's files
@@ -175,6 +180,10 @@ export function missingSetup(modName, levelName) {
         missing.push('DLCSettings.vmb entry');
     }
 
+    if (!_readIfExists(_content(BOOT_ASSETS_FILE)).includes(`"${VMB_PACKAGE_RESOURCE}"`)) {
+        missing.push('entry in boot_assets.package');
+    }
+
     if (!fs.existsSync(_content(EDITOR_REQUIRES))) {
         missing.push(EDITOR_REQUIRES);
     }
@@ -222,6 +231,14 @@ function _addVmbDlcEntry(done) {
     const newline = newlineOf(text);
     fs.writeFileSync(file, text.trimEnd() + newline + templates.render('content/dlc_settings_vmb.lua', {}, newline));
     done.push(`Added DLCSettings.vmb to "${file}"`);
+}
+
+function _addToBootAssets(done) {
+    const file = _content(BOOT_ASSETS_FILE);
+
+    if (packageFile.addToList(file, 'package', VMB_PACKAGE_RESOURCE)) {
+        done.push(`Listed vmb's package in "${file}"`);
+    }
 }
 
 // LevelSettings.key = or LevelSettings["key"] =, but not ==

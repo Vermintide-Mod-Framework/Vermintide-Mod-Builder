@@ -368,7 +368,11 @@ bringing everything up to date.
 
 - The game loads the package of every `DLCSettings` entry at boot and runs each entry's `level_settings` and
   `statistics_definitions` (boot.lua, `DLCUtils.dofile`). So vmb is its own DLC: `dlc_settings.lua` gets one
-  `DLCSettings.vmb` entry, the only change vmb makes to a Steam-owned file.
+  `DLCSettings.vmb` entry.
+- The first ToolCenter run crashed at boot with "Package not loaded: resource_packages/dlcs/vmb": the game can only
+  load a DLC package that `resource_packages/boot_assets.package` lists, as it does mod_tools and the other DLCs. So
+  vmb also adds `"resource_packages/dlcs/vmb"` to that file's package list. These two lines are the only changes vmb
+  makes to Steam-owned files; add and sync put them back, and `info` reports them missing.
 - `scripts/settings/dlcs/vmb/vmb_levels.lua` lists every vmb level and its mod, from all mods. vmb reads it back and
   rewrites it; the user chose a Lua file over JSON. `vmb_level_settings.lua` and `vmb_statistics.lua` are fixed Lua
   that go over it when the game loads them. `resource_packages/dlcs/vmb.package` lists each level's package and the

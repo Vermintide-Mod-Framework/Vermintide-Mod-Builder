@@ -42,9 +42,13 @@ function _removeLinks(dir) {
     }
 }
 
-// Fake Modding Tools Content with only the mod_tools files vmb edits
+// Fake Modding Tools Content with only the game files vmb reads or edits
 export function makeContent(root) {
     writeFiles(root, {
+        'resource_packages/boot_assets.package':
+            'material = [\n\t"core/stingray_renderer/shader_import/standard"\n]\n\n' +
+            'package = [\n\t"resource_packages/dlcs/mod_tools"\n\t"resource_packages/dlcs/bogenhafen"\n]\n\n' +
+            'unit = [\n\t"units/hub_elements/empty"\n]\n',
         'scripts/settings/dlcs/mod_tools/level_settings_mod_tools.lua': 'LevelSettings.whitebox_empty = {\n}\n',
         'scripts/settings/dlc_settings.lua':
             'DLCSettings = DLCSettings or {\n' +
