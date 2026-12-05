@@ -551,6 +551,8 @@ how to get it (`vmb update`, or `vmb update --pre`) (the user asked, 2026-12-06)
 - A check that waits gives up after 10 seconds (`AbortSignal.timeout`), so a stalled connection can't keep vmb
   running.
 - `vmb update` itself doesn't print the notice.
+- The notice is bold yellow, so it stands out from the command's output (the user asked, 2026-12-06). It uses Node's
+  `util.styleText`, which leaves it plain when the output isn't a terminal or `NO_COLOR` is set.
 
 GitHub allows 60 unauthenticated API requests an hour, so once a day is far below it.
 

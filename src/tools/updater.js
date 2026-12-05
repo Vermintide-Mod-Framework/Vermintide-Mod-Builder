@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
+import util from 'node:util';
 
 import { unzipSync } from 'fflate';
 
@@ -340,10 +341,14 @@ export function finishCheckLater(check, log) {
     check?.done.then(() => _notify(check, log));
 }
 
+// Bold yellow, so it stands out from the command's output. Plain when the output isn't a terminal or NO_COLOR is set.
 function _notify(check, log) {
     if (check.release) {
         const command = check.release.prerelease ? 'vmb update --pre' : 'vmb update';
-        log(`\nvmb ${check.release.tag_name} is out. To get it, run ${command}.`);
+        log(
+            '\n' +
+                util.styleText(['bold', 'yellow'], `vmb ${check.release.tag_name} is out. To get it, run ${command}.`)
+        );
     }
 }
 
