@@ -111,7 +111,17 @@ again after the mod's folder moved. It makes, where they're missing:
   events. It adds the level's missions to `Missions`, as Custom Missions does in the game, and returns the level's
   terror events as the game unpacks them, `{ terror_events, weighted_random_terror_events }`;
 - that file and the level's three Lua files under `lua` in `mod_tools.package`, since the game loads them at boot,
-  before any level's package.
+  before any level's package;
+- the game's level statistics for the level, in `scripts/settings/dlcs/mod_tools/statistics_definitions_mod_tools.lua`,
+  which the `mod_tools` entry of the Content's `scripts/settings/dlc_settings.lua` names under `statistics_definitions`
+  and `mod_tools.package` lists (the user asked, 2026-12-05). Winning a level run from ToolCenter stopped on a script
+  error: the game reads the hero's `completed_levels_<hero>` statistic for the level, which it only makes for levels in
+  `UnlockableLevels`, and vmb's levels aren't in it, as Custom Missions keeps its missions out. In the game, Custom
+  Missions makes the statistics; no mods load in ToolCenter. The file has one `add_level_statistics("<level_name>")` line
+  per level and makes the statistics Custom Missions makes, without the mission streak: other DLCs' files make its
+  careers, possibly after this one, and the game only reads it when it records a won mission, which it does only for
+  its own levels. They have no `database_name`, so the game doesn't send them to the backend. `vmb remove level` takes
+  the level's line out.
 
 What is already in the Content is left as it is.
 
@@ -187,5 +197,8 @@ package, which resolve and build read. An unknown action is an error.
   (about 1.3 seconds each) came than the changes account for, and their cause wasn't found.
 - [x] `vmb add level` resolves the mod's sources. Tested on Example Mission with its `sources.txt` moved away: adding a
   level made the list again, the same 108 files, and `vmb remove level` took the level out again.
+- [ ] The level statistics for ToolCenter runs. Tested on copies of Example Mission and the Content: sync made the file,
+  the DLC settings entry and the package entry, a second sync changed nothing, and `vmb remove level` took the level's
+  line out. Not yet checked: winning Example Mission from ToolCenter.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.
