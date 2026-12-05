@@ -99,11 +99,22 @@ this level's. Either way nothing is changed.
 
 ## vmb add soundbank
 
-`vmb add soundbank <mod_name> <bank_file>` puts a sound bank made in Wwise into the mod (the user asked, 2026-12-05).
-Making the bank is not part of vmb. Fixing it and adding it to the mod is.
+`vmb add soundbank <mod_name> [<bank_name>] <file_path>` puts a sound bank made in Wwise into the mod (the user
+asked, 2026-12-05). Making the bank is not part of vmb. Fixing it and adding it to the mod is.
 
-`<bank_file>` is the `.bnk` that Wwise 2018.1 generated, the version the game uses. The bank's name is the file's name.
-Next to it is the `SoundbanksInfo` file Wwise writes, which the exporter reads.
+`<file_path>` is the `.bnk` that Wwise 2018.1 generated, the version the game uses. For example:
+`vmb add soundbank my_mod my_wwise_project/GeneratedSoundBanks/Windows/my_sounds.bnk`, relative to the current folder.
+
+`<bank_name>` is the bank's name in the mod. Without it, the bank is named after the file.
+
+The exporter also reads files next to the `.bnk` that Wwise wrote with it:
+
+- `SoundbanksInfo.xml`, the events and files of every bank Wwise generated. The exporter stops without it;
+- `<file name>.txt`, Wwise's listing of the bank;
+- the streamed `.wem` files the bank uses, if it streams any. Red Moon Inn's bank streams none.
+
+The other `vmb add` kinds take one name, so this kind reads its own arguments: two plain arguments after the mod
+name are the bank's name and the file, one is the file.
 
 It does, in order:
 
@@ -115,7 +126,7 @@ It does, in order:
    - the version in the bank's header becomes the game's own banks' version, `28bc1192`, since the game checks it;
    - `duration_type = null` in the metadata gets a value, since the game's compiler needs one. The exporter leaves it
      empty for a sound that loops.
-3. Adds `wwise/<mod_name>/<bank>` under `wwise_dep` in the mod's package. The mod doesn't need `Wwise.load_bank`:
+3. Adds `wwise/<mod_name>/<bank_name>` under `wwise_dep` in the mod's package. The mod doesn't need `Wwise.load_bank`:
    Red Moon Inn and Unreal Tournament only list their banks there.
 4. Links `wwise/<mod_name>` into the Content, as `vmb sync` does, so ToolCenter test runs can play the bank.
 
@@ -123,7 +134,7 @@ Red Moon Inn's `tools/make_music_bank.py` does steps 1 and 2 by hand for its mus
 
 Adding a bank that's already there replaces its files, so the same command updates a bank.
 
-`vmb remove soundbank <mod_name> <bank>` deletes the bank's files from `wwise/<mod_name>` and takes it out of the
+`vmb remove soundbank <mod_name> <bank_name>` deletes the bank's files from `wwise/<mod_name>` and takes it out of the
 package's `wwise_dep`. A bank the package doesn't list is an error.
 
 Open:
@@ -132,7 +143,7 @@ Open:
   exporter leaves empty before choosing;
 - whether a ToolCenter test run also needs the bank in the level's package in the Content,
   `resource_packages/levels/<mod_name>/<level_name>.package`. Check how Red Moon Inn's music plays there;
-- whether it takes the `.bnk` file, or Wwise's output folder and a bank name.
+- how the exporter is told the bank's name when it differs from the file's.
 
 ## vmb sync
 
