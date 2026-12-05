@@ -1,6 +1,7 @@
+import watch from 'glob-watcher';
+
 import * as print from '../print.js';
 
-import watch from '../lib/glob_debounced_watch.js';
 import * as path from '../lib/path.js';
 
 import * as cl from '../modules/cl.js';
@@ -180,7 +181,9 @@ export default async function taskWatch() {
             options.ignored = /(^|[\/\\])\../;
         }
 
-        const watcher = watch(src, options, async callback => {
+        // glob-watcher waits for changes to stop for a moment before it calls this, and while it runs, queues one more
+        // call for the changes made meanwhile
+        const watcher = watch(src, options, async () => {
 
             // Several files changed at once run the actions once
             if (!queue.includes(modName)) {
@@ -190,8 +193,6 @@ export default async function taskWatch() {
             if (!isRunning) {
                 await runQueuedMods();
             }
-
-            callback();
         });
 
         watcher.on('error', watchError => {
