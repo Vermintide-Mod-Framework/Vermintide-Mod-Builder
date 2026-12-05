@@ -12,8 +12,9 @@ const builder = require('../tools/builder');
 const levelAdder = require('../tools/level_adder');
 const sources = require('../tools/sources');
 
-// What vmb watch can do when a mod changes, in the order they run. watch_actions in the config, or --actions, says
-// which. sync comes first, as it writes the mod's levels.lua and package, which resolve and build read.
+// What vmb watch can do when a mod changes, in the order they run. watch_actions in the config says which, and
+// --no-<action> turns one off for a run. sync comes first, as it writes the mod's levels.lua and package, which resolve
+// and build read.
 const ACTIONS = ['sync', 'resolve', 'build', 'refresh'];
 
 // The level editor's working files in a level's folder: its backups, the culling scene and the navigation generator's
@@ -224,12 +225,11 @@ module.exports = async function taskWatch() {
     return { exitCode, finished: false };
 };
 
-// The actions from --actions, a comma-separated list, or watch_actions in the config, in the order they run
+// The actions in watch_actions in the config, without the ones turned off with --no-<action>, in the order they run
 function _getActions() {
-    let fromCommandLine = cl.get('actions');
-    let actions = fromCommandLine ? String(fromCommandLine).split(',').map(action => action.trim()) : config.get('watchActions');
+    let actions = config.get('watchActions');
 
-    if (!Array.isArray(actions) || actions.length === 0) {
+    if (!Array.isArray(actions)) {
         throw new Error(`watch_actions must be a list of: ${ACTIONS.join(', ')}`);
     }
 
@@ -239,5 +239,11 @@ function _getActions() {
         }
     }
 
-    return ACTIONS.filter(action => actions.includes(action));
+    actions = ACTIONS.filter(action => actions.includes(action) && !cl.get('no-' + action));
+
+    if (actions.length === 0) {
+        throw new Error(`Every watch action is turned off. The actions are: ${ACTIONS.join(', ')}`);
+    }
+
+    return actions;
 }

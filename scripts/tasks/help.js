@@ -59,7 +59,7 @@ module.exports = async function taskHelp(taskName) {
 
             '  vmb watch   [<mod_name1> <mod_name2>...] [--ignore-errors] [--verbose] [--clean] [--id <item_id>]\n' +
             '                                           [--no-workshop] [--source]\n' +
-            '                                           [--actions <action1>,<action2>...] (sync, resolve, build, refresh)\n\n' +
+            '                                           [--no-sync] [--no-resolve] [--no-build] [--no-refresh]\n\n' +
 
             '  vmb resolve-sources [<mod_name1> <mod_name2>...]\n\n' +
 

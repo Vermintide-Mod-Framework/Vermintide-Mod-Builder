@@ -130,8 +130,9 @@ rename, but it did see the junction being removed and made again. So refresh doe
 ## vmb watch
 
 Saving a level in the editor writes through the junction, so playing it from ToolCenter didn't compile the save either.
-So `vmb watch` runs actions on a changed mod (the user's design, 2026-12-04): `watch_actions` in `.vmbrc`, or
-`--actions a,b` for one run, picks them from `sync`, `resolve`, `build` and `refresh`. The default is all four. They
+So `vmb watch` runs actions on a changed mod (the user's design, 2026-12-04): `watch_actions` in `.vmbrc` picks them
+from `sync`, `resolve`, `build` and `refresh`, and `--no-<action>` takes one out for a run (the user asked, 2026-12-05,
+in place of an `--actions` list). The default is all four. Turning them all off is an error. They
 always run in that order, whatever order they're listed in (the user asked): sync writes the mod's `levels.lua` and
 package, which resolve and build read. An unknown action is an error.
 
