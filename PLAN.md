@@ -84,22 +84,23 @@ starting with a letter, and no level of the game may have it.
 `vmb add level` gives the level default pictures, which the modder replaces by overwriting PNGs (the user asked,
 2026-12-05). Custom Missions takes three pictures for a level:
 
-| Picture             | Shown on                                                                                           | Size                                                          | Default            |
-| ------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------ |
-| `level_image`       | the map, the victory screen, the score screen, the lobby browser's selected game, the mission vote | 168 by 168, cut to the map's octagon, the corners transparent | `level_image_any`  |
-| `small_level_image` | the lobby browser's list of games                                                                  | 97 by 58, with a black edge 2 pixels wide                     | `any_small_image`  |
-| `loading_screen`    | the loading view, while the level loads                                                            | 1920 by 1080, dark bands at the top and the bottom            | `loading_screen_1` |
+| Picture             | Shown on                                                                                           | Size                                                          | Default                                     |
+| ------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------- |
+| `level_image`       | the map, the victory screen, the score screen, the lobby browser's selected game, the mission vote | 168 by 168, cut to the map's octagon, the corners transparent | `level_image_any`                           |
+| `small_level_image` | the lobby browser's list of games                                                                  | 97 by 58, with a black edge 2 pixels wide                     | `any_small_image`                           |
+| `loading_screen`    | the loading view, while the level loads                                                            | 1920 by 1080, dark bands at the top and the bottom            | black, with `level_image_any` in the center |
 
-The defaults are the pictures the game shows for a level without them (the user's choice): the question marks, and the
-loading screen Custom Missions gives a level without one. vmb cuts and converts nothing at run time. It ships them in
+The defaults are question marks (the user's choice). vmb cuts and converts nothing at run time. It ships them in
 `embedded/templates/level/` and copies them as they are:
 
 - `level_image.png` and `small_level_image.png`, cut from `gui/1080p/level_images/gui_level_images_atlas.png` in the
   Content at the UVs in `scripts/ui/atlas_settings/gui_level_images_atlas.lua`;
-- `loading_screen.png`, the Content's `gui/1080p/single_textures/loading_screens/loading_screen_1.png` (2 MB).
+- `loading_screen.png`, a black 1920 by 1080 picture with `level_image.png` in its center (the user's choice), made
+  once with ffmpeg.
 
-So the defaults look the same as no pictures. What they add is the wiring, so pictures of the modder's own need
-nothing but the PNGs.
+The map pictures are the ones the game shows for a level without them, so they look the same as no pictures. What they
+add is the wiring, so pictures of the modder's own need nothing but the PNGs. The loading screen is new: without it,
+Custom Missions shows the game's `loading_screen_1`.
 
 How a level gets a picture of its own through Custom Missions, as `test_level` and the Vermintide 1 mini-missions port
 do:
