@@ -52,6 +52,51 @@ test('ignored_dirs_per_mod with folders in it says where it moved', async () => 
     await load({ mods_dir: `${dir}/mods`, ignored_dirs_per_mod: [] });
 });
 
+test('a vmb 1 .vmbrc keeps its Vermintide 2 settings under their own keys, and loses the Vermintide 1 ones', async () => {
+    const vmb1 = {
+        mods_dir: `${dir}/mods`,
+        template_dir: `${dir}/template`,
+        game: 2,
+        game_id1: '235540',
+        game_id2: '552500',
+        tools_id1: '718610',
+        tools_id2: '999999',
+        fallback_tools_dir1: 'C:/Vermintide Mod Tools/',
+        fallback_tools_dir2: 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 Modding Tools/',
+        fallback_steamapps_dir2: 'D:/Steam/steamapps/',
+        bundle_extension1: '',
+        bundle_extension2: '.mod_bundle',
+        use_new_format1: false,
+        use_new_format2: true
+    };
+    fs.writeFileSync(`${dir}/.vmbrc`, JSON.stringify(vmb1));
+
+    cl.init(['build', '--rc', dir]);
+    await config.readData();
+    await config.parseData();
+
+    const written = JSON.parse(fs.readFileSync(`${dir}/.vmbrc`, 'utf8'));
+    assert.deepEqual(written, {
+        mods_dir: `${dir}/mods`,
+        template_dir: `${dir}/template`,
+        game_id: '552500',
+        tools_id: '999999',
+        fallback_steamapps_dir: 'D:/Steam/steamapps/'
+    });
+
+    // vmb 1's own default for the SDK folder was wrong, so the setting gets vmb 2's
+    assert.equal(config.get('fallbackToolsDir'), 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 SDK/');
+    assert.equal(config.get('toolsId'), '999999');
+});
+
+test('a setting vmb 2 already wrote wins over its vmb 1 key', () => {
+    const data = { tools_id: '866060', tools_id2: '999999', mods_dir: 'mods' };
+
+    assert.deepEqual(config.migrateVmb1Data(data), [`Updated .vmbrc from vmb 1: removed tools_id2`]);
+    assert.deepEqual(data, { tools_id: '866060', mods_dir: 'mods' });
+    assert.deepEqual(config.migrateVmb1Data(data), []);
+});
+
 test("a mods folder that doesn't exist is an error", async () => {
     await assert.rejects(load({ mods_dir: `${dir}/nope` }), /doesn't exist/);
 });

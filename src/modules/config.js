@@ -9,6 +9,8 @@ import * as cl from './cl.js';
 
 const defaultTempDir = '.temp';
 
+const CONFIG_FILE = '.vmbrc';
+
 // Data that's written to default .vmbrc
 // Also used as a fallback for missing values
 const defaultData = {
@@ -57,7 +59,7 @@ let data = {};
 // Actual config values
 const values = {
     dir: undefined, // Folder with config file
-    filename: '.vmbrc', // Name of config file
+    filename: CONFIG_FILE, // Name of config file
     exeDir: undefined, // Folder with vmb executable
 
     modsDir: undefined, // Folder with mods
@@ -132,7 +134,7 @@ export function set(...pairs) {
 // Path of the file is determined by cl params
 export async function readData(optionalData) {
     // Set config filename to [object Object] if an object is provided
-    const filename = optionalData ? optionalData.toString() : values.filename;
+    const filename = optionalData ? optionalData.toString() : CONFIG_FILE;
 
     const execDir = path.fix(path.dirname(process.execPath));
     const cwd = path.fix(process.cwd());
@@ -305,6 +307,71 @@ function _validateData(shouldReset) {
     delete data.ignored_dirs_per_mod;
 }
 
+// vmb 1 kept some settings once for each game, like game_id1 and game_id2, and "game" picked which. vmb 2 only makes
+// Vermintide 2 mods, so each of these has one key.
+const VMB1_GAME_KEYS = [
+    'game_id',
+    'tools_id',
+    'fallback_tools_dir',
+    'fallback_steamapps_dir',
+    'content_id',
+    'fallback_content_dir',
+    'bundle_extension',
+    'use_new_format'
+];
+
+// vmb 1's own defaults for Vermintide 2. A setting still at one of these gets vmb 2's default instead.
+const VMB1_DEFAULTS = {
+    fallback_tools_dir: 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 Modding Tools/'
+};
+
+// Moves vmb 1's Vermintide 2 settings to their own keys, unless those are set, and drops its Vermintide 1 settings
+// and "game". Returns what it changed.
+export function migrateVmb1Data(fileData) {
+    if (!fileData || typeof fileData !== 'object' || Array.isArray(fileData)) {
+        return [];
+    }
+
+    const moved = [];
+    const removed = [];
+
+    if ('game' in fileData) {
+        delete fileData.game;
+        removed.push('game');
+    }
+
+    for (const key of VMB1_GAME_KEYS) {
+        if (`${key}1` in fileData) {
+            delete fileData[`${key}1`];
+            removed.push(`${key}1`);
+        }
+
+        if (!(`${key}2` in fileData)) {
+            continue;
+        }
+
+        const value = fileData[`${key}2`];
+        delete fileData[`${key}2`];
+
+        const keepsSetting = key in defaultData && fileData[key] === undefined;
+
+        if (keepsSetting && value !== null && value !== VMB1_DEFAULTS[key]) {
+            fileData[key] = value;
+            moved.push(`${key}2 to ${key}`);
+        } else {
+            removed.push(`${key}2`);
+        }
+    }
+
+    const changes = [...moved.map(change => `moved ${change}`)];
+
+    if (removed.length > 0) {
+        changes.push(`removed ${removed.join(', ')}`);
+    }
+
+    return changes.length > 0 ? [`Updated ${CONFIG_FILE} from vmb 1: ${changes.join('; ')}`] : [];
+}
+
 // Reads and parses json data from file, writes default data to it if shouldReset is true
 async function _readData(filepath, shouldReset) {
     // Reset config file if it exists
@@ -330,12 +397,28 @@ async function _readData(filepath, shouldReset) {
     }
 
     // Read and parse config file
+    let fileData;
     try {
-        return JSON.parse(await pfs.readFile(filepath, 'utf8'));
+        fileData = JSON.parse(await pfs.readFile(filepath, 'utf8'));
     } catch (error) {
         error.message += `\nCouldn't read ${values.filename}`;
         throw error;
     }
+
+    const migrated = migrateVmb1Data(fileData);
+
+    if (migrated.length > 0) {
+        try {
+            await pfs.writeFile(filepath, JSON.stringify(fileData, null, '\t'));
+        } catch (error) {
+            error.message += `\nCouldn't update ${values.filename}`;
+            throw error;
+        }
+
+        migrated.forEach(line => console.log(line));
+    }
+
+    return fileData;
 }
 
 // Gets absolute mods dir and temp dir from cl/config data
