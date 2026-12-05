@@ -203,8 +203,8 @@ package, which resolve and build read. An unknown action is an error.
   (about 1.3 seconds each) came than the changes account for, and their cause wasn't found.
 - [x] `vmb add level` resolves the mod's sources. Tested on Example Mission with its `sources.txt` moved away: adding a
   level made the list again, the same 108 files, and `vmb remove level` took the level out again.
-- [ ] The level statistics for ToolCenter runs. Tested on copies of Example Mission and the Content: sync made the file,
+- [x] The level statistics for ToolCenter runs. Tested on copies of Example Mission and the Content: sync made the file,
   the DLC settings entry and the package entry, a second sync changed nothing, and `vmb remove level` took the level's
-  line out. Not yet checked: winning Example Mission from ToolCenter.
+  line out. The user won Example Mission from ToolCenter and the level finished (2026-12-05).
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.
