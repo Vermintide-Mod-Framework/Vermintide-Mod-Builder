@@ -22,7 +22,7 @@ If .cfg file is present it shouldn't have `published_id` in it.
 - `private` - visible to you and admins.
 - `public` - visible to everyone.
 - `friends` - visible to you, people from your friendlist and admins.
-- `keep_as_is` - the uploader leaves the visibility as it is on the Workshop.
+- `keep_as_is` - don't change the visibility. Use it to keep a mod Unlisted.
 
 `--content <content_folder>` or `-c <content_folder>` - path to the content folder. Can be relative or absolute. When not absolute, it is relative to the mod's folder.
 `--tags "<tag1>; <tag2>;..."` - workshop tags of your mod.

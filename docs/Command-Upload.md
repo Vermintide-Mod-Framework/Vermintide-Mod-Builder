@@ -19,4 +19,4 @@ To change a mod's title, description etc. edit the .cfg file manually.
 Workshop only creates an entry in the changelog if the content was changed.
 If multiple mods are specified, they will all be uploaded with the same changenote.
 
-`visibility` in the .cfg file is `public`, `friends`, `private` or `keep_as_is`. The uploader sets the first three on every upload. With `keep_as_is` it leaves the visibility as it is on the Workshop, which is how to keep a mod Unlisted, since the uploader can't set that. Any other value is an error.
+`visibility` in the .cfg file can be `public`, `friends`, `private` or `keep_as_is`. Use `keep_as_is` to keep a mod Unlisted.

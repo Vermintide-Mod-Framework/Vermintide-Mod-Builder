@@ -3,7 +3,7 @@ A Windows CLI program created to ease the ever-growing pain of creating, buildin
     vmb <command> [command-specific params] [-f <mods_folder>] [--cfg <path_to_item_cfg>] [--dot]
                                             [--rc <config_folder>] [--reset] [--use-fallback] [--cwd] [--debug]
 
-`vmb help <command>` prints the page of a command, and `vmb help <page>` any other page, such as `vmb help configuration`.
+`vmb help <command>` prints a command's page.
 
 ### Commands
 
@@ -13,7 +13,7 @@ A Windows CLI program created to ease the ever-growing pain of creating, buildin
 - [upload](Command-Upload) - upload a new version of a mod to Steam Workshop
 - [open](Command-Open) - open the workshop page of a mod
 - [build](Command-Build) - build all or specified mods
-- [watch](Command-Watch) - build all or specified mods, and set up their levels, on changes
+- [watch](Command-Watch) - automatically build all or specified mods on changes
 - [info](Command-Info) - show information about all or some mods
 - [resolve](Command-Resolve) - list the game's files a mod uses
 - [add](Command-Add) - add a level to a mod

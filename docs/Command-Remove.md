@@ -4,4 +4,4 @@ Remove a level from a mod.
 
 ### Description
 
-Takes the level out of `config.json`, `levels.lua`, the mod's package and localization, and the Modding Tools Content: everything [add](Command-Add) put there. It keeps the level's folder, so delete that yourself if you don't need it.
+Undo [add](Command-Add). The level's folder is kept.
