@@ -176,20 +176,16 @@ export default async function taskWatch() {
             }
         }
 
-        // These files will be watched
-        const src = [modDir, ...ignoredSrc.map(pattern => '!' + pattern)];
-
+        // Ignored through the option, not as !patterns: chokidar runs paths through path.normalize, which on Node 26
+        // turns "!E:/..." into ".\!E:\...", so it never sees the ! and ignores nothing.
+        // The watch module doesn't ignore dot files by default.
         const options = {
+            ignored: config.get('includeDotFiles') ? ignoredSrc : [...ignoredSrc, /(^|[/\\])\../],
             awaitWriteFinish: { stabilityThreshold: WRITE_FINISH_TIME, pollInterval: 100 }
         };
 
-        // watch module doesn't ignore dot files by default
-        if (!config.get('includeDotFiles')) {
-            options.ignored = /(^|[/\\])\../;
-        }
-
         // glob-watcher debounces changes and queues at most one more call while this one runs
-        const watcher = watch(src, options, async () => {
+        const watcher = watch(modDir, options, async () => {
             if (!queue.includes(modName)) {
                 queue.push(modName);
             }

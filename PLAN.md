@@ -194,6 +194,9 @@ build don't run at start: the user ruled that out (2026-12-05), as a build of ev
 - `resolve` writes `sources.txt` only when the list changed, and `sync` only writes what's missing, so neither makes
   watch see a change of its own and run again.
 - Changes to several files at once queue the mod once.
+- The ignored files go to chokidar's `ignored` option. They were `!` patterns among the watched paths, which chokidar
+  runs through `path.normalize`. On Node 26 that turns `!E:/...` into `.\!E:\...`, so chokidar ignored nothing: each
+  build wrote the bundle folder and started the next build (the user saw it, 2026-12-05).
 
 ## Templates
 
