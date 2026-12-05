@@ -498,9 +498,12 @@ the same version.
 3. It downloads the release's `vmb-<version>.zip` to a temporary folder and checks its SHA-256 against the `digest`
    GitHub lists for the file. A mismatch is an error, and so is a release without that zip or without a digest.
    Either way nothing is changed.
-4. It extracts the zip in the temporary folder with Windows' own tar, by its full path
-   (`C:\Windows\System32\tar.exe`), which reads zip files, so vmb needs no zip library. In Git Bash, GNU tar comes first
-   on the PATH and can't read zip files. It checks that the extracted files include `vmb.exe` before touching anything.
+4. It extracts the zip in the temporary folder with `fflate` (the user's choice, 2026-12-06), which pkg packs into
+   the exe. It's pure JavaScript with no dependencies, so it works the same on every machine and in the unit tests,
+   and a broken zip throws an error vmb can report. It reads the whole zip into memory, which is fine at its 43 MB.
+   Windows' own `tar.exe` was the first idea, but it only ships with Windows 10 1803 and later, and in Git Bash GNU tar
+   comes first on the PATH and can't read zip files. It checks that the extracted files include `vmb.exe` before
+   touching anything.
 5. Only then it replaces everything the zip has in vmb's own folder, `path.dirname(process.execPath)`, not the current
    folder or `.vmbrc`'s (the user's choice): `vmb.exe`, `.template`, `.template-vmf`, `resources` and `LICENSE`. Each
    folder is deleted before the new one goes in, so files a release dropped don't stay behind. Changes the modder made
