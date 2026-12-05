@@ -140,15 +140,17 @@ says how, and that a loading screen has the game's dark bands where the loading 
 zip has it next to `.template` and `.template-vmf`: `build.js` lists it in `ZIP_FOLDERS`, and `.gitignore` allows it.
 vmb itself never reads it.
 
+There are two kinds, named by how they're used (the user asked, 2026-12-05): a `_mask` is a layer mask, and an
+`_overlay` goes over the modder's picture.
+
 - `level_image_mask.png`: the map picture's octagon, 168 by 168, white where the picture shows and black where it's cut,
   with the edges smoothed. It is the alpha of the game's `level_image_any`. The modder uses it as a layer mask on their
   picture.
-- `small_level_image_edge.png`: the small picture's black edge, 97 by 58. It is black and opaque 2 pixels deep at each
-  side, and transparent inside. The game's `any_small_image` is opaque everywhere, with its outer 2 pixels pure black,
-  so the small picture needs no mask (the user chose an overlay, 2026-12-05). The modder puts it over their picture.
-- `loading_screen_fades.png`: the game's dark bands for a loading screen, 1920 by 1080. It is black, opaque at the top
-  and the bottom, fading to transparent over 36 rows, and transparent in between. The modder puts it over their
-  picture. The bands' ragged edges are the keep's loading screen's (`loading_screen_15` in the Content), found in each
+- `small_level_image_overlay.png`: the small picture's black edge, 97 by 58. It is black and opaque 2 pixels deep at
+  each side, and transparent inside. The game's `any_small_image` is opaque everywhere, with its outer 2 pixels pure
+  black, so the small picture needs no mask (the user chose an overlay, 2026-12-05).
+- `loading_screen_overlay.png`: the game's dark bands for a loading screen, 1920 by 1080. It is black, opaque at the
+  top and the bottom, fading to transparent over 36 rows, and transparent in between. The bands' ragged edges are the keep's loading screen's (`loading_screen_15` in the Content), found in each
   column as Red Moon Inn's `tools/make_loading_screen.py` finds them. They end at rows 103 to 114 at the top and 963 to
   986 at the bottom.
 
