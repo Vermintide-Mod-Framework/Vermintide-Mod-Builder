@@ -79,6 +79,58 @@ starting with a letter, and no level of the game may have it.
 `vmb add-level` is gone, not kept as another name: it was only in the 2.0.0 alpha builds. `vmb resolve-sources` is
 `vmb resolve` the same way (the user asked, 2026-12-05), to match the watch action's name.
 
+### Explicit defaults
+
+The level's files list their settings with the values the level gets without them, so the modder sees what there is
+to change (the user asked, 2026-12-06). Making the level playable is not a goal: `world.level` stays empty.
+
+A setting the game or Custom Missions fills in when it's missing is written with that value. A setting whose
+absence means something no value can say is written as a comment, saying what leaving it out does. Each setting
+gets one short comment saying what it does.
+
+`level_settings.lua`, which editor test runs read too, so they run with the same settings as the game:
+
+| Setting                       | Value                                           | Where the value comes from                                                                                                                                         |
+| ----------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `conflict_settings`           | `"default"`                                     | the game's fallback (`level_transition_handler.lua`, `conflict_director.lua`)                                                                                      |
+| `climate_type`                | `"default"`                                     | the game's fallback (`conflict_director.lua`)                                                                                                                      |
+| `default_surface_material`    | `"stone"`                                       | the game's `DefaultSurfaceMaterial` (`material_effect_mappings.lua`)                                                                                               |
+| `use_mini_patrols`            | `false`                                         | the game only runs them when it's set                                                                                                                              |
+| `boss_events`                 | `{ recurring_distance = 300, safe_dist = 150 }` | the game's fallback when `boss_spawning_method` isn't set (`level_analysis.lua`)                                                                                   |
+| `boss_spawning_method`        | comment                                         | left out, bosses and patrols come every `recurring_distance` meters along the main path. `"hand_placed"` uses the level's boss waypoints, `"bypassed"` spawns none |
+| `ambient_sound_event`         | `"silent_default_world_sound"`                  | Custom Missions' default                                                                                                                                           |
+| `environment_state`           | `"exterior"`                                    | Custom Missions' default                                                                                                                                           |
+| `knocked_down_setting`        | `"knocked_down"`                                | Custom Missions' default                                                                                                                                           |
+| `player_aux_bus_name`         | `"environment_reverb_outside"`                  | Custom Missions' default                                                                                                                                           |
+| `source_aux_bus_name`         | `"environment_reverb_outside_source"`           | Custom Missions' default                                                                                                                                           |
+| `level_particle_effects`      | `{}`                                            | Custom Missions' default                                                                                                                                           |
+| `level_screen_effects`        | `{}`                                            | Custom Missions' default                                                                                                                                           |
+| `locations`                   | `{}`                                            | Custom Missions' default                                                                                                                                           |
+| `packages`                    | `{}`                                            | Custom Missions' default: the level's resources are in the mod's package                                                                                           |
+| `environment_variations`      | comment                                         | left out, the level has only its own environment                                                                                                                   |
+| `loading_screen_wwise_events` | comment                                         | left out, no lines are spoken on the loading screen                                                                                                                |
+| `pickup_settings`             | comment                                         | left out, no pickups spawn: the game warns "CURRENT LEVEL HAS NO PICKUP DATA" (`pickup_system.lua`)                                                                |
+
+`level_image`, `loading_ui_package_name` and `description_text` are Custom Missions' defaults too, but `level.lua`
+sets the level's own.
+
+`level.lua` adds Custom Missions' own fields:
+
+| Field         | Value   | Where the value comes from                                                                            |
+| ------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `hidden`      | `false` | the map shows a level unless it's set                                                                 |
+| `group_order` | `0`     | Custom Missions sorts a level without it as 0                                                         |
+| `group`       | comment | left out, the level's row on the map is named after the mod. It's a text id in the mod's localization |
+
+`missions.lua` and `terror_events.lua` stay empty: an empty table is their default.
+
+These only go into new levels. vmb doesn't edit a level's files once they exist.
+
+Open:
+
+- `pickup_settings`. Left out, a level has no pickups at all, which a modder may not expect. The other choice is a
+  game level's pickup counts, such as Farmlands' (`level_settings.lua`), which would make that the default instead.
+
 ### The level's pictures
 
 `vmb add level` gives the level default pictures, which the modder replaces by overwriting PNGs (the user asked,
@@ -707,3 +759,5 @@ removed.
       game's 168 (the user's choice, 2026-12-05).
 - [ ] A level with the default pictures, then with its PNGs replaced, built and seen on the map, in the lobby browser
       and on the loading screen in the game.
+- [x] The plan for explicit defaults in a new level's files (2026-12-06).
+- [ ] Explicit defaults in `level_settings.lua` and `level.lua`, with unit tests, once `pickup_settings` is decided.
