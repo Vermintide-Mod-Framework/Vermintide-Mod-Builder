@@ -21,7 +21,7 @@ export default async function taskAdd() {
     const [kind, modName, ...args] = cl.getPlainArgs();
 
     let error;
-    if (!kind || !modName || args.length === 0) {
+    if (!kind || !modName) {
         error = 'Missing arguments. Run vmb help add.';
     } else if (!KINDS[kind]) {
         error = `vmb add can't add "${kind}". Run vmb help add.`;
@@ -78,25 +78,7 @@ async function addLevel(modName, args) {
 }
 
 async function addSoundbank(modName, args) {
-    if (args.length > 2) {
-        throw new Error(
-            'vmb add soundbank takes a mod name, a bank name if you want one, and a file. Run vmb help add.'
-        );
-    }
-
-    const bankFile = path.absolutify(args.at(-1));
-    const bankName = args.length === 2 ? args[0] : soundbank.nameFromFile(bankFile);
-
-    try {
-        soundbank.checkBankName(bankName);
-    } catch (nameError) {
-        if (args.length === 2) {
-            throw nameError;
-        }
-
-        throw new Error(`${nameError.message}. Give the bank a name before the file.`, { cause: nameError });
-    }
-
+    const banks = soundbank.banksFromArgs(modName, args);
     const exporter = path.combine(await modTools.getModToolsDir(), soundbank.EXPORTER);
 
     await modTools.getContentDir();
@@ -115,7 +97,9 @@ async function addSoundbank(modName, args) {
         return result.stdout + result.stderr;
     };
 
-    for (const line of soundbank.addSoundbank(modName, bankName, bankFile, runExporter)) {
-        console.log(line);
+    for (const { bankName, bankFile } of banks) {
+        for (const line of soundbank.addSoundbank(modName, bankName, bankFile, runExporter)) {
+            console.log(line);
+        }
     }
 }

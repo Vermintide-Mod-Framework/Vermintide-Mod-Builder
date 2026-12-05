@@ -99,7 +99,7 @@ this level's. Either way nothing is changed.
 
 ## vmb add soundbank
 
-`vmb add soundbank <mod_name> [<bank_name>] <file_path>` puts a sound bank made in Wwise into the mod (the user
+`vmb add soundbank <mod_name> [<bank_name>] [<file_path>]` puts a sound bank made in Wwise into the mod (the user
 asked, 2026-12-05). Making the bank is not part of vmb. Fixing it and adding it to the mod is.
 
 `<file_path>` is the `.bnk` that Wwise 2018.1 generated, the version the game uses. For example:
@@ -113,8 +113,16 @@ The exporter also reads files next to the `.bnk` that Wwise wrote with it:
 - `<file name>.txt`, Wwise's listing of the bank;
 - the streamed `.wem` files the bank uses, if it streams any. Red Moon Inn's bank streams none.
 
-The other `vmb add` kinds take one name, so this kind reads its own arguments: two plain arguments after the mod
-name are the bank's name and the file, one is the file.
+The other `vmb add` kinds take one name, so this kind reads its own arguments after the mod name:
+
+- a bank name and a file: that bank from that file;
+- one argument ending with `.bnk`: that file, with the bank named after it;
+- one other argument: that bank again, from its file in `config.json`;
+- none: every bank in `config.json` again, from their files.
+
+The last two are for after changing banks in Wwise (the user asked, 2026-12-05). The file path is typed once. `vmb
+sync` doesn't export banks: it only sets up the Content, it's quick and needs no SDK, and `vmb watch` runs it at
+start.
 
 It does, in order:
 
@@ -136,8 +144,10 @@ It does, in order:
 4. Copies the files into the mod's `wwise/<mod_name>`, replacing the bank's old ones. Then it deletes the files the
    bank's old `.wwise_dep` listed that no bank in `config.json` uses now: streams it no longer uses, and a
    `project.wwise_metadata` from a bank exported by hand before.
-5. Adds the bank to `soundbanks` in `config.json`, as `"<bank_name>": {}`, the way levels are listed (the user asked,
-   2026-12-05). vmb goes by `config.json` to know which banks the mod has, never by its files.
+5. Adds the bank to `soundbanks` in `config.json`, as `"<bank_name>": { "file": "<file_path>" }`, the way levels are
+   listed (the user asked, 2026-12-05). vmb goes by `config.json` to know which banks the mod has, never by its files.
+   The file is relative to the mod's folder, so the mod and its Wwise project can move together. Other fields in the
+   entry are kept.
 6. Adds `wwise/<mod_name>/<bank_name>` under `wwise_dep` in the mod's package. The mod doesn't need `Wwise.load_bank`:
    Red Moon Inn and Unreal Tournament only list their banks there.
 7. Links `wwise/<mod_name>` into the Content, as `vmb sync` does.
@@ -597,4 +607,5 @@ removed.
       a bank name it took the file's name; remove took that bank's files and entries out and left the other bank's.
 - [x] Banks listed in `config.json`'s `soundbanks`: add, remove and sync go by it, not by the mod's `.wwise_dep` files.
       10 unit tests.
+- [x] Each bank's file kept in `config.json`, and `vmb add soundbank` without a file exports banks again from it.
 - [ ] A bank added this way, built, and heard in the game and in a ToolCenter test run.

@@ -97,7 +97,9 @@ test('add soundbank lists the bank in config.json and the packages, and links it
     levelAdder.addLevel(MOD, LEVEL);
     add('beeps');
 
-    assert.deepEqual(modConfig.read(MOD).soundbanks, { beeps: {} });
+    assert.deepEqual(modConfig.read(MOD).soundbanks, {
+        beeps: { file: '../../wwise_project/GeneratedSoundBanks/Windows/beeps.bnk' }
+    });
     assert.match(read(modDir, MOD_PACKAGE), /wwise_dep = \[\n\t"wwise\/test_mod\/beeps"\n\]/);
     assert.match(read(content, LEVEL_PACKAGE), /wwise_dep = \[\n\t"wwise\/test_mod\/beeps"\n\]/);
     assert.ok(exists(content, `${WWISE}/beeps.wwise_bank`));
@@ -207,7 +209,7 @@ test('remove soundbank deletes its files and takes it out of config.json and the
     assert.doesNotMatch(read(modDir, MOD_PACKAGE), /beeps/);
     assert.doesNotMatch(read(content, LEVEL_PACKAGE), /beeps/);
     assert.match(read(content, LEVEL_PACKAGE), /boops/);
-    assert.deepEqual(modConfig.read(MOD).soundbanks, { boops: {} });
+    assert.deepEqual(Object.keys(modConfig.read(MOD).soundbanks), ['boops']);
 
     assert.throws(() => soundbank.removeSoundbank(MOD, 'beeps'), /has no bank "beeps" in its config\.json/);
 });
@@ -217,4 +219,31 @@ test("remove soundbank goes by config.json, not by the mod's files", () => {
 
     assert.throws(() => soundbank.removeSoundbank(MOD, 'other'), /has no bank "other" in its config\.json/);
     assert.ok(exists(modDir, `${WWISE}/other.wwise_bank`));
+});
+
+test('the arguments name a bank and its file, or banks to export again from config.json', () => {
+    const bnk = generate('beeps');
+
+    assert.deepEqual(soundbank.banksFromArgs(MOD, ['boops', bnk]), [{ bankName: 'boops', bankFile: bnk }]);
+    assert.deepEqual(soundbank.banksFromArgs(MOD, [bnk]), [{ bankName: 'beeps', bankFile: bnk }]);
+    assert.throws(() => soundbank.banksFromArgs(MOD, []), /has no banks in its config\.json/);
+    assert.throws(() => soundbank.banksFromArgs(MOD, ['beeps']), /has no bank "beeps" in its config\.json/);
+    assert.throws(() => soundbank.banksFromArgs(MOD, [`${generated}/Beeps.bnk`]), /Give the bank a name/);
+    assert.throws(() => soundbank.banksFromArgs(MOD, ['a', 'b', 'c']), /takes a mod name/);
+
+    add('beeps');
+    add('boops', 'beeps');
+    writeFiles(modDir, { 'config.json': read(modDir, 'config.json').replace('"boops": {', '"boops": {"kept": 1,') });
+    add('boops', 'beeps');
+    assert.equal(modConfig.read(MOD).soundbanks.boops.kept, 1);
+
+    assert.deepEqual(soundbank.banksFromArgs(MOD, ['boops']), [{ bankName: 'boops', bankFile: bnk }]);
+    assert.deepEqual(soundbank.banksFromArgs(MOD, []), [
+        { bankName: 'beeps', bankFile: bnk },
+        { bankName: 'boops', bankFile: bnk }
+    ]);
+
+    // A bank listed by hand, without a file
+    writeFiles(modDir, { 'config.json': '{ "soundbanks": { "old": {} } }' });
+    assert.throws(() => soundbank.banksFromArgs(MOD, ['old']), /"old" has no file/);
 });

@@ -81,7 +81,7 @@ ToolCenter doesn't notice changes made to the mod's files outside the editor. Ru
 
 Make the bank in Wwise 2018.1, the version the game uses. Then run `vmb add soundbank <mod_name> [<bank_name>] <file_path>` with the `.bnk` file Wwise generated, in the folder Wwise generated it in. vmb runs the SDK's Wwise exporter on it, fixes what the game can't load, and writes the bank's files to `wwise/<mod_name>`. It lists the bank in `config.json` and the mod's package, and in the Content it lists it in the packages of the mod's levels so ToolCenter test runs can play it.
 
-Run the same command again after changing the bank in Wwise. `vmb remove soundbank <mod_name> <bank_name>` deletes the bank's files and takes it out of the packages.
+vmb keeps the bank's file in `config.json`. After changing banks in Wwise, run `vmb add soundbank <mod_name> <bank_name>` to export one again, or `vmb add soundbank <mod_name>` for all of them. `vmb remove soundbank <mod_name> <bank_name>` deletes the bank's files and takes it out of the packages.
 
 ### Watching mods
 

@@ -52,6 +52,56 @@ export function nameFromFile(bankFile) {
     return path.basename(bankFile, path.extname(bankFile));
 }
 
+// Reads add soundbank's arguments after the mod's name. Returns [{ bankName, bankFile }], with absolute files.
+//   <bank_name> <file_path>: that bank from that file
+//   <file_path>, ending with .bnk: the bank named after the file
+//   <bank_name>: that bank again, from the file in config.json
+//   nothing: every bank in config.json again
+export function banksFromArgs(modName, args) {
+    if (args.length > 2) {
+        throw new Error('vmb add soundbank takes a mod name, then a bank name, a file, or both. Run vmb help add.');
+    }
+
+    if (args.length === 2) {
+        checkBankName(args[0]);
+        return [{ bankName: args[0], bankFile: path.absolutify(args[1]) }];
+    }
+
+    if (args.length === 1 && path.extname(args[0]).toLowerCase() === '.bnk') {
+        const bankFile = path.absolutify(args[0]);
+        const bankName = nameFromFile(bankFile);
+
+        try {
+            checkBankName(bankName);
+        } catch (nameError) {
+            throw new Error(`${nameError.message}. Give the bank a name before the file.`, { cause: nameError });
+        }
+
+        return [{ bankName, bankFile }];
+    }
+
+    const soundbanks = modConfig.read(modName).soundbanks;
+    const bankNames = args.length === 1 ? args : Object.keys(soundbanks);
+
+    if (bankNames.length === 0) {
+        throw new Error(`${modName} has no banks in its ${modConfig.CONFIG_FILE}. Give a bank's file.`);
+    }
+
+    return bankNames.map(bankName => {
+        if (!soundbanks[bankName]) {
+            throw new Error(`${modName} has no bank "${bankName}" in its ${modConfig.CONFIG_FILE}. Give its file.`);
+        }
+
+        if (!soundbanks[bankName].file) {
+            throw new Error(
+                `The bank "${bankName}" has no file in ${modName}'s ${modConfig.CONFIG_FILE}. Give its file.`
+            );
+        }
+
+        return { bankName, bankFile: path.fix(path.resolve(config.modDir(modName), soundbanks[bankName].file)) };
+    });
+}
+
 // Exports bankFile into the mod as bankName. Replaces the bank's files if it's already there, and deletes the ones
 // the new bank no longer uses. runExporter(args) runs the SDK's exporter. Returns a list of messages.
 export function addSoundbank(modName, bankName, bankFile, runExporter) {
@@ -71,11 +121,14 @@ export function addSoundbank(modName, bankName, bankFile, runExporter) {
         fs.rmSync(exportDir, { recursive: true, force: true });
     }
 
+    // The file is kept relative to the mod's folder, so the mod can move with its Wwise project
     const settings = modConfig.read(modName);
-    if (!settings.soundbanks[bankName]) {
-        settings.soundbanks[bankName] = {};
+    const file = path.fix(path.relative(config.modDir(modName), bankFile));
+
+    if (settings.soundbanks[bankName]?.file !== file) {
+        settings.soundbanks[bankName] = { ...settings.soundbanks[bankName], file };
         modConfig.write(modName, settings);
-        done.push(`Listed the bank in "${modConfig.filePath(modName)}"`);
+        done.push(`Listed the bank and its file in "${modConfig.filePath(modName)}"`);
     }
 
     const resource = _resource(modName, bankName);
