@@ -148,7 +148,7 @@ export function addEditorRequires(done) {
 
     if (!fs.existsSync(file)) {
         fs.writeFileSync(file, templates.render('content/editor_requires.lua'));
-        done.push(`Made "${file}". Compile in ToolCenter and restart the level editor to load it.`);
+        done.push(`Made "${file}". Restart the level editor to load it.`);
     }
 }
 

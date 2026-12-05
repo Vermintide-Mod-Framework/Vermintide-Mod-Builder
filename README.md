@@ -67,7 +67,7 @@ The level editor only works inside the Modding Tools Content. `vmb add level <mo
 
 In the mod, it adds the level to `config.json`, creates the level's files in `levels/<mod_name>/<level_name>`, and adds the level to the mod's script, package and localization. It also writes `scripts/mods/<mod_name>/levels.lua`, which vmb regenerates, so don't edit it. Then it runs `vmb resolve`.
 
-In the Content, it links `levels/<mod_name>` to the mod (and `wwise/<mod_name>`, if the mod has sound banks), and registers the level so you can play it from ToolCenter with `-auto-host-level <level_name>`. It also adds `editor_requires.lua` if it's missing. Without it, the editor's Path Generator fails with `loop or previous error loading module 'scripts/settings/dlcs/morris/morris_buff_settings'`. Compile in ToolCenter and restart the editor after it's added.
+In the Content, it links `levels/<mod_name>` to the mod (and `wwise/<mod_name>`, if the mod has sound banks), and registers the level so you can play it from ToolCenter with `-auto-host-level <level_name>`. It also adds `editor_requires.lua` if it's missing. Without it, the editor's Path Generator fails with `loop or previous error loading module 'scripts/settings/dlcs/morris/morris_buff_settings'`. Restart the editor after it's added.
 
 A new level has no occlusion culling tome, since the editor can't compute one for an empty level. Once the level has geometry, compute occlusion culling in the editor and run `vmb sync <mod_name>` to add the tome to the packages.
 
