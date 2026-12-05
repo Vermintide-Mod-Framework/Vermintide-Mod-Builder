@@ -1,1 +1,1 @@
-export default '2.0.0-alpha3';
+export default '2.0.0-alpha4';
