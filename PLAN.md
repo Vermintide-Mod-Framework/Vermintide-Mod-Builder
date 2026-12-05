@@ -483,6 +483,47 @@ named "VMB v<version>" as the earlier ones, with generated notes. The master wor
 Node 26 too (it still ran `npm ci`), and only releases versions without a pre-release part, so the two never publish
 the same version.
 
+## vmb update
+
+`vmb update [--pre]` replaces vmb with the newest release from GitHub (the user asked, 2026-12-06).
+
+1. It asks GitHub's API for the repository's releases (`/repos/<owner>/<repo>/releases`). The "latest" endpoint skips
+   pre-releases, so it reads the list. Without `--pre` it only takes full releases; with it, pre-releases too. The
+   2.0 alphas are pre-releases, so until 2.0.0 is out, updating from an alpha needs `--pre`.
+2. It takes the newest release whose version is higher than the running one, by semver: `2.0.0-alpha6` is below
+   `2.0.0`, and `1.9.1` is below both, so it never goes back. With none, it says vmb is up to date.
+3. It downloads the release's `vmb-<version>.zip` to a temporary folder and checks its SHA-256 against the `digest`
+   GitHub lists for the file. A mismatch is an error, and nothing is changed.
+4. It extracts the zip with Windows' own `tar.exe`, which reads zip files, so vmb needs no zip library.
+5. It replaces everything the zip has, next to `vmb.exe` (the user's choice): `vmb.exe`, `.template`, `.template-vmf`,
+   `resources` and `LICENSE`. Changes the modder made to a template are lost; the README says so. The `mods` folder is
+   left alone, since the zip's is empty.
+6. Windows won't let a running exe be overwritten, but it lets it be renamed. So `vmb.exe` becomes `vmb.exe.old`, and
+   the new one takes its place. vmb deletes `vmb.exe.old` when it next starts. A running `vmb watch` keeps using the old
+   one until it's started again.
+7. It prints the old version and the new one.
+
+It only works from the exe (`process.pkg`). Run from source, it says to update with git instead.
+
+It's an explicit command (the user's choice). Commands don't check for updates on their own, apart from the notice
+below.
+
+### The update notice
+
+Once a day, a command run from the exe also checks for a newer release, and prints at the end that one is out and
+how to get it (`vmb update`, or `vmb update --pre`) (the user asked, 2026-12-06).
+
+- The running version decides which releases count: a pre-release hears about pre-releases too, a full release only
+  about full releases.
+- The check starts with the command and never delays it: it gives up after a few seconds
+  (`AbortSignal.timeout`), and its answer is printed only if it came before the command finished. A failed check
+  prints nothing.
+- The day of the last check is kept in a small file next to `vmb.exe`, not in `.vmbrc`, so the modder's settings
+  aren't rewritten every day.
+- `vmb update` itself doesn't print the notice.
+
+GitHub allows 60 unauthenticated API requests an hour, so once a day is far below it.
+
 ## ESLint
 
 The user asked (2026-12-05) to properly introduce ESLint. The old `.eslintrc.json` was for ESLint 8 and nothing
@@ -788,6 +829,10 @@ removed.
       `vmb config` wrote those), it isn't a vmb 2 setting (`bundle_extension`, `use_new_format`), or it still holds vmb
       1's default for the SDK folder, which was wrong. The file is written back and vmb prints what changed. Reading an
       object instead of a file no longer leaves later file reads looking for `[object Object]`.
+- [x] The plan for `vmb update` and the update notice (2026-12-06).
+- [ ] `vmb update [--pre]`, with unit tests for picking the release and comparing versions.
+- [ ] The once-a-day update notice.
+- [ ] An update tried from an older exe to the newest pre-release.
 - [x] The plan for the level's default pictures: the big one, the small one and the loading screen (2026-12-05).
 - [x] The default pictures made by `vmb add level`, with 2 unit tests. Added a level to a copy of Example Mission and
       the Content's files: it made the three PNGs, textures and materials, the five fields and the package entries, and
