@@ -118,10 +118,16 @@ again after the mod's folder moved. It makes, where they're missing:
   error: the game reads the hero's `completed_levels_<hero>` statistic for the level, which it only makes for levels in
   `UnlockableLevels`, and vmb's levels aren't in it, as Custom Missions keeps its missions out. In the game, Custom
   Missions makes the statistics; no mods load in ToolCenter. The file has one `add_level_statistics("<level_name>")` line
-  per level and makes the statistics Custom Missions makes, without the mission streak: other DLCs' files make its
-  careers, possibly after this one, and the game only reads it when it records a won mission, which it does only for
-  its own levels. They have no `database_name`, so the game doesn't send them to the backend. `vmb remove level` takes
-  the level's line out.
+  per level and makes the statistics Custom Missions makes, but two, which the game only uses when it records a won
+  mission, which it does only for its own levels:
+  - the completed difficulty, with its name in `LevelDifficultyDBNames`. A player has none of these statistics until
+    the game writes one, so reading one gives nil. With a name, winning reads the level's completed difficulty as nil
+    and stops on an error (the user's second ToolCenter run); without one, the game reads it as 0;
+  - the mission streak: other DLCs' files make its careers, possibly after this one.
+
+  They have no `database_name`, so the game doesn't send them to the backend. vmb writes the whole file again whenever
+  it changes, with its current text and the levels' lines, so the Content gets vmb's changes to the text. `vmb remove
+  level` takes the level's line out.
 
 What is already in the Content is left as it is.
 
