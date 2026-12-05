@@ -6,7 +6,7 @@ Show information about all or some mods in current folder.
 
 Show the full path to the mod's folder, whether the mod has been published, when it was last built, whether `itemV2.cfg` file is present, the mod's visibility, how many game files `sources.txt` lists, and the mod's levels.
 
-For each level, it says whether it's set up in the Modding Tools Content, and if not, what's missing. Run [sync](Command-Sync) to fix it.
+For each level, it lists anything missing in the Modding Tools Content. Run [sync](Command-Sync) to fix it.
 
 ### Parameters
 

@@ -27,10 +27,9 @@ export default async function taskSync() {
 
         done.forEach(line => console.log(line));
 
-        console.log(
-            `${modName}: ${levelNames.join(', ')} ` +
-                (done.length > 0 ? 'set up in the Content' : 'already set up in the Content')
-        );
+        if (done.length === 0) {
+            console.log('Nothing to sync');
+        }
 
         warnings.forEach(warning => print.warn(warning));
     } catch (syncError) {
