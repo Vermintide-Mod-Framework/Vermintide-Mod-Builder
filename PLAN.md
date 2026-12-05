@@ -109,7 +109,7 @@ gets one short comment saying what it does.
 | `packages`                    | `{}`                                            | Custom Missions' default: the level's resources are in the mod's package                                                                                           |
 | `environment_variations`      | comment                                         | left out, the level has only its own environment                                                                                                                   |
 | `loading_screen_wwise_events` | comment                                         | left out, no lines are spoken on the loading screen                                                                                                                |
-| `pickup_settings`             | comment                                         | left out, no pickups spawn: the game warns "CURRENT LEVEL HAS NO PICKUP DATA" (`pickup_system.lua`)                                                                |
+| `pickup_settings`             | Farmlands' `pickup_settings`, as they are       | a game level's (the user's choice, 2026-12-06). Left out, no pickups spawn: the game warns "CURRENT LEVEL HAS NO PICKUP DATA" (`pickup_system.lua`)                |
 
 `level_image`, `loading_ui_package_name` and `description_text` are Custom Missions' defaults too, but `level.lua`
 sets the level's own.
@@ -126,10 +126,21 @@ sets the level's own.
 
 These only go into new levels. vmb doesn't edit a level's files once they exist.
 
-Open:
+The pickups are Farmlands' from the game's `scripts/settings/level_settings.lua`: `default` and `normal`, each with
+`primary` (on the main path) and `secondary` (off it) counts, `painting_scrap` included. Painting scraps are an
+ordinary pickup in the game (`settings/equipment/pickups.lua`), counted at the level's end like the tomes.
 
-- `pickup_settings`. Left out, a level has no pickups at all, which a modder may not expect. The other choice is a
-  game level's pickup counts, such as Farmlands' (`level_settings.lua`), which would make that the default instead.
+The SDK guide (`sdk/doc/ModToolsDocs.pdf`, "Level_settings Lua files") was checked against this (the user asked,
+2026-12-06). Its minimum settings have the same values as Custom Missions' defaults above. Where it differs:
+
+- it lists `loading_bg_image = "loading_screen_1"`, which the game's code never reads, so it's left out;
+- it lists `no_terror_events = true`, which turns off a level's terror events. vmb's levels have them, so it's left
+  out;
+- its mini patrols setting is `mini_patrol`, which the game's code doesn't read from a level's settings. The game reads
+  `use_mini_patrols`, so that's the one written;
+- `conflict_settings = "disabled"` turns off the conflict director, for a level without bosses or specials. The
+  comment says so;
+- its pickup example has other counts than Farmlands'. Farmlands' are a level the game ships.
 
 ### The level's pictures
 
@@ -760,4 +771,4 @@ removed.
 - [ ] A level with the default pictures, then with its PNGs replaced, built and seen on the map, in the lobby browser
       and on the loading screen in the game.
 - [x] The plan for explicit defaults in a new level's files (2026-12-06).
-- [ ] Explicit defaults in `level_settings.lua` and `level.lua`, with unit tests, once `pickup_settings` is decided.
+- [ ] Explicit defaults in `level_settings.lua` and `level.lua`, with unit tests.
