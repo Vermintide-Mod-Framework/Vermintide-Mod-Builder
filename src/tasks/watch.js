@@ -37,7 +37,7 @@ export default async function taskWatch() {
         await modTools.getBuildParams();
 
     if (modNames.length === 0) {
-        console.log(`No mods to watch`);
+        print.log(`No mods to watch`);
         return exitCode;
     }
 
@@ -70,8 +70,8 @@ export default async function taskWatch() {
         }
     }
 
-    console.log();
-    console.log(`On changes: ${actions.join(', ')}`);
+    print.log();
+    print.log(`On changes: ${actions.join(', ')}`);
 
     let isRunning = false;
     const queue = [];
@@ -85,13 +85,13 @@ export default async function taskWatch() {
                 const { listFile, count, changed } = await sources.resolve(modName);
 
                 if (changed) {
-                    console.log(`${modName}: ${count} files from the game's sources, listed in "${listFile}"`);
+                    print.log(`${modName}: ${count} files from the game's sources, listed in "${listFile}"`);
                 }
                 break;
             }
 
             case 'sync': {
-                levelAdder.syncLevels(modName).done.forEach(line => console.log(line));
+                levelAdder.syncLevels(modName).done.forEach(line => print.log(line));
                 break;
             }
 
@@ -138,7 +138,7 @@ export default async function taskWatch() {
             continue;
         }
 
-        console.log(`Watching ${modName}...`);
+        print.log(`Watching ${modName}...`);
 
         const bundleDirs = await modTools.getBundleDirs(modName);
 
@@ -160,7 +160,7 @@ export default async function taskWatch() {
         ];
 
         if (cl.get('verbose')) {
-            ignoredSrc.forEach(pattern => console.log(`   Ignoring "${pattern}"`));
+            ignoredSrc.forEach(pattern => print.log(`   Ignoring "${pattern}"`));
         }
 
         // Catch up on what changed while vmb watch wasn't running, like a Steam update or a level saved in the editor.

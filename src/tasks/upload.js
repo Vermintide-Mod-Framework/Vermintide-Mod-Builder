@@ -19,13 +19,13 @@ export default async function taskUpload() {
 
     // Only print what we're gonna upload if there's more than one mod
     if (modNames.length > 1) {
-        console.log(`Mods to upload:`);
+        print.log(`Mods to upload:`);
 
         for (const modName of modNames) {
-            console.log(`  ${modName}`);
+            print.log(`  ${modName}`);
         }
     } else if (modNames.length === 0) {
-        console.log('No mods to upload');
+        print.log('No mods to upload');
     }
 
     const changenoteArg = cl.get('changenote');
@@ -51,18 +51,18 @@ export default async function taskUpload() {
         }
 
         try {
-            console.log(`\nUploading ${modName}`);
+            print.log(`\nUploading ${modName}`);
 
             // Upload mod
             await uploader.uploadMod(modToolsDir, modName, changenote, skip);
 
             // Show mod url
             const modId = await modTools.getModId(modName);
-            console.log(`Uploaded to ${uploader.formUrl(modId)}`);
+            print.log(`Uploaded to ${uploader.formUrl(modId)}`);
 
             // Open mod url
             if (shouldOpen) {
-                console.log(`Opening url...`);
+                print.log(`Opening url...`);
                 await openUrl(uploader.formSteamUrl(modId));
             }
         } catch (uploadError) {

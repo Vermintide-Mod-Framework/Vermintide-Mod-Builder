@@ -1,24 +1,25 @@
 import * as cl from './modules/cl.js';
 
-function print(error, func) {
-    // If this isn't an error, just print it as is
-    if (!error.stack) {
-        func.call(console, error.message ?? error);
-        return;
+// All of vmb's output goes through here. An Error prints its message, or its stack with --debug. Anything else
+// prints as console would print it.
+function print(func, args) {
+    const [first] = args;
+
+    if (args.length === 1 && first?.stack) {
+        func.call(console, cl.get('debug') ? first.stack : first.message);
+    } else {
+        func.apply(console, args);
     }
-
-    // Print error stack if in debug mode, otherwise print just the message
-    func.call(console, cl.get('debug') ? error.stack : error.message);
 }
 
-export function error(message) {
-    print(message, console.error);
+export function error(...args) {
+    print(console.error, args);
 }
 
-export function warn(message) {
-    print(message, console.warn);
+export function warn(...args) {
+    print(console.warn, args);
 }
 
-export function log(message) {
-    print(message, console.log);
+export function log(...args) {
+    print(console.log, args);
 }

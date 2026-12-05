@@ -1,3 +1,5 @@
+import * as print from '../print.js';
+
 import * as pfs from '../lib/pfs.js';
 import * as path from '../lib/path.js';
 import * as str from '../lib/str.js';
@@ -74,8 +76,8 @@ export async function writeFile(params) {
         `visibility = "${params.visibility}";\n` +
         `tags = [${tags}]`;
 
-    console.log(`${base}:`);
-    console.log(`  ${str.rmn(configText).replace(/\n/g, '\n  ')}`);
+    print.log(`${base}:`);
+    print.log(`  ${str.rmn(configText).replace(/\n/g, '\n  ')}`);
 
     return await pfs.writeFile(params.filePath, configText);
 }

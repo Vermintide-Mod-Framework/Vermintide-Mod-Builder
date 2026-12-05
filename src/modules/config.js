@@ -145,7 +145,7 @@ export async function readData(optionalData) {
     // Set directory with .vmbrc
     const dir = await _getConfigDir(filename, cwd, exeDir);
 
-    console.log(`Using ${filename} in "${dir}"`);
+    print.log(`Using ${filename} in "${dir}"`);
 
     // Save values
     values.dir = dir;
@@ -220,7 +220,7 @@ export function setData() {
             continue;
         }
 
-        console.log(`Set "${key}" to "${value}"`);
+        print.log(`Set "${key}" to "${value}"`);
         data[key] = value;
     }
 }
@@ -377,7 +377,7 @@ async function _readData(filepath, shouldReset) {
     // Reset config file if it exists
     if (shouldReset && (await pfs.accessibleFile(filepath))) {
         try {
-            console.log(`Deleting ${path.basename(filepath)}`);
+            print.log(`Deleting ${path.basename(filepath)}`);
             await pfs.unlink(filepath);
         } catch (error) {
             error.message += `\nCouldn't delete ${values.filename}`;
@@ -388,7 +388,7 @@ async function _readData(filepath, shouldReset) {
     // Create default config if it doesn't exist
     if (!(await pfs.accessibleFile(filepath))) {
         try {
-            console.log(`Creating default ${path.basename(filepath)}`);
+            print.log(`Creating default ${path.basename(filepath)}`);
             await pfs.writeFile(filepath, JSON.stringify(defaultData, null, '\t'));
         } catch (error) {
             error.message += `\nCouldn't create ${values.filename}`;
@@ -415,7 +415,7 @@ async function _readData(filepath, shouldReset) {
             throw error;
         }
 
-        migrated.forEach(line => console.log(line));
+        migrated.forEach(line => print.log(line));
     }
 
     return fileData;
@@ -451,8 +451,8 @@ async function _getModsDir(modsDir, tempDir) {
     modsDir = path.absolutify(modsDir);
     tempDir = path.absolutify(tempDir);
 
-    console.log(`Using mods folder "${modsDir}"`);
-    console.log(`Using temp folder "${tempDir}"`);
+    print.log(`Using mods folder "${modsDir}"`);
+    print.log(`Using temp folder "${tempDir}"`);
 
     if (!(await pfs.accessibleDir(modsDir))) {
         throw new Error(`Mods folder "${modsDir}" doesn't exist`);

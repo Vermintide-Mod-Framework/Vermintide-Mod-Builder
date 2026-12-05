@@ -16,7 +16,7 @@ import * as sources from './sources.js';
 
 // Builds modName, optionally deleting its temp folder, and copies it to the bundle and workshop dirs
 export async function buildMod(toolsDir, modName, params) {
-    console.log(`\nPreparing to build ${modName}`);
+    print.log(`\nPreparing to build ${modName}`);
 
     const { shouldRemoveTemp, makeWorkshopCopy, verbose, ignoreBuildErrors, modId, copySource, useModCore } = params;
 
@@ -64,7 +64,7 @@ export async function buildMod(toolsDir, modName, params) {
     // Remove source code from all bundle dirs
     await _deleteSource(bundleDirs);
 
-    console.log(`Building ${modName}`);
+    print.log(`Building ${modName}`);
 
     // Mods with sources.txt compile from a staging folder that also has the game files they use
     let sourceDir = modTools.getModDir(modName);
@@ -92,7 +92,7 @@ export async function buildMod(toolsDir, modName, params) {
         await copySource(modName, bundleDir, bundleDirs, itemPreviews);
     }
 
-    console.log(`Successfully built ${modName}`);
+    print.log(`Successfully built ${modName}`);
 }
 
 // Checks if temp folder exists, optionally removes it
@@ -108,9 +108,9 @@ async function _getTempDir(modName, shouldRemove) {
             throw error;
         }
 
-        console.log(`Removed ${tempDir}`);
+        print.log(`Removed ${tempDir}`);
     } else if (tempExists) {
-        console.log(`Overwriting temp folder`);
+        print.log(`Overwriting temp folder`);
     }
 
     return tempDir;
@@ -144,12 +144,12 @@ async function _runStingray(toolsDir, modDir, dataDir, buildDir, verbose, useMod
     // Print stingray output if --verbose flag is set
     stingray.stdout.on('data', data => {
         if (verbose) {
-            console.log(str.rmn(data));
+            print.log(str.rmn(data));
         }
     });
 
     stingray.stderr.on('data', data => {
-        console.error(str.rmn(data));
+        print.error(str.rmn(data));
     });
 
     const startTime = Date.now();
@@ -161,7 +161,7 @@ async function _runStingray(toolsDir, modDir, dataDir, buildDir, verbose, useMod
             // Build time in seconds
             const buildTime = Math.round((Date.now() - startTime) / 10) / 100;
 
-            console.log(`Finished building in ${buildTime}s`);
+            print.log(`Finished building in ${buildTime}s`);
             resolve(code);
         });
     });
@@ -192,7 +192,7 @@ async function _processStingrayOutput(modName, dataDir, code, ignoreBuildErrors)
 
     // Throw on error if --ignore-errors flag isn't set
     if (ignoreBuildErrors) {
-        console.log(`Ignoring build errors`);
+        print.log(`Ignoring build errors`);
     } else if (code || !data) {
         throw new Error(`Failed to build ${modName}`);
     }
@@ -225,12 +225,12 @@ function _outputFailedBundles(data, modName) {
 // Returns mod's directory in workshop folder
 async function _getModWorkshopDir(modName, modId) {
     if (modId) {
-        console.log(`Using specified item ID`);
+        print.log(`Using specified item ID`);
     } else {
         modId = await modTools.getModId(modName);
     }
 
-    console.log(`Item ID: ${modId}`);
+    print.log(`Item ID: ${modId}`);
 
     const workshopDir = await modTools.getWorkshopDir();
 
@@ -252,7 +252,7 @@ async function _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir) {
     }
 
     for (const targetDir of [bundleDir, modWorkshopDir].filter(Boolean)) {
-        console.log(`Copying mod files to "${targetDir}"`);
+        print.log(`Copying mod files to "${targetDir}"`);
         await pfs.mkdir(targetDir, { recursive: true });
 
         for (const { source, name } of files) {
@@ -281,13 +281,13 @@ export async function cleanBundleDir(bundleDir) {
 }
 
 async function _deleteSource(bundleDirs = []) {
-    console.log('Deleting old source files');
+    print.log('Deleting old source files');
 
     for (const bundleDir of bundleDirs) {
         const sourcePath = path.combine(bundleDir, 'source');
 
         if (await pfs.accessibleDir(sourcePath)) {
-            console.log(`Deleting "${sourcePath}"`);
+            print.log(`Deleting "${sourcePath}"`);
             await pfs.deleteDirectory(sourcePath);
         }
     }
@@ -324,7 +324,7 @@ export async function copySource(modName, targetBundleDir, bundleDirs = [], item
     };
 
     // File by file: fs.cp won't copy a folder into its own subfolder, and the source goes into the mod's bundle folder
-    console.log(`Copying source files to "${sourcePath}"`);
+    print.log(`Copying source files to "${sourcePath}"`);
     for (const entry of fs.readdirSync(modDir, { recursive: true, withFileTypes: true })) {
         const file = path.combine(entry.parentPath, entry.name);
 

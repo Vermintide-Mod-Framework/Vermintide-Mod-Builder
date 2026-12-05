@@ -16,7 +16,7 @@ export default async function taskConfig() {
     }
 
     // Print config data
-    console.log(config.getData());
+    print.log(config.getData());
 
     return 0;
 }

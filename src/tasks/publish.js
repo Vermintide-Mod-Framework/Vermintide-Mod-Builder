@@ -48,7 +48,7 @@ export default async function taskPublish() {
             useModCore: buildParams.useModCore
         });
 
-        console.log();
+        print.log();
 
         // Copy item preview file if it doesn't exist so that uploading works
         await pfs.copyIfDoesntExist(
@@ -61,8 +61,8 @@ export default async function taskPublish() {
 
         // Print and open mod url
         const modId = await modTools.getModId(modName);
-        console.log(`Uploaded to ${uploader.formUrl(modId)}`);
-        console.log(`Opening url...`);
+        print.log(`Uploaded to ${uploader.formUrl(modId)}`);
+        print.log(`Opening url...`);
         await openUrl(uploader.formSteamUrl(modId));
     } catch (error) {
         // Clean up .cfg file if it was created
@@ -129,7 +129,7 @@ async function _getPublishParams() {
             );
         }
 
-        console.log(`Using existing ${cfg.getBase()}. Command line arguments will be ignored.`);
+        print.log(`Using existing ${cfg.getBase()}. Command line arguments will be ignored.`);
     }
 
     return params;

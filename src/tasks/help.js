@@ -13,7 +13,7 @@ export default function taskHelp(taskName) {
     }
 
     if (!taskName) {
-        console.log(
+        print.log(
             `Usage:\n` +
                 `  vmb <command> [command-specific params] [-f <mods_folder>] [--cfg <path_to_item_cfg>] [--dot]\n` +
                 `                                          [--rc <config_folder>] [--reset] [--use-fallback] [--cwd] [--debug]\n\n` +
@@ -54,6 +54,6 @@ export default function taskHelp(taskName) {
         return 1;
     }
 
-    console.log(docs.toText(page));
+    print.log(docs.toText(page));
     return 0;
 }

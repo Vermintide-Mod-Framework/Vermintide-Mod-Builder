@@ -187,7 +187,7 @@ export async function getModToolsDir() {
     let toolsDir;
 
     if (config.get('useFallback')) {
-        console.log(`Using fallback mod tools folder.`);
+        print.log(`Using fallback mod tools folder.`);
     } else {
         // Get app location
         try {
@@ -212,7 +212,7 @@ export async function getModToolsDir() {
         );
     }
 
-    console.log(`Mod tools folder "${toolsDir}"`);
+    print.log(`Mod tools folder "${toolsDir}"`);
     return toolsDir;
 }
 
@@ -259,7 +259,7 @@ export async function getWorkshopDir() {
     let steamAppsDir;
 
     if (config.get('useFallback')) {
-        console.log(`Using fallback SteamApps folder.`);
+        print.log(`Using fallback SteamApps folder.`);
     } else {
         // Get steamapps folder location
         try {
@@ -283,7 +283,7 @@ export async function getWorkshopDir() {
 
     // workshop/content/gameId might not exist, so we append it after checking that the path is valid
     const workshopDir = path.combine(steamAppsDir, 'workshop/content', gameId);
-    console.log(`Workshop folder "${workshopDir}"`);
+    print.log(`Workshop folder "${workshopDir}"`);
     return workshopDir;
 }
 

@@ -9,7 +9,7 @@ export default async function taskResolve() {
 
     const modNames = await modTools.getModNames();
     if (modNames.length === 0) {
-        console.log(`No mods to resolve`);
+        print.log(`No mods to resolve`);
         return exitCode;
     }
 
@@ -22,7 +22,7 @@ export default async function taskResolve() {
 
         try {
             const { listFile, count } = await sources.resolve(modName);
-            console.log(`${modName}: ${count} files from the game's sources, listed in "${listFile}"`);
+            print.log(`${modName}: ${count} files from the game's sources, listed in "${listFile}"`);
         } catch (resolveError) {
             print.error(resolveError);
             exitCode = 1;

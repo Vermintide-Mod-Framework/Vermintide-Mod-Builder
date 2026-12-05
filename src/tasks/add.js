@@ -58,17 +58,17 @@ async function addLevel(modName, args) {
     await modTools.getContentDir();
 
     for (const line of levelAdder.addLevel(modName, levelName)) {
-        console.log(line);
+        print.log(line);
     }
 
     // The new level uses the game's skydome and environment, so it won't build without sources.txt
     const { listFile, count, changed } = await sources.resolve(modName);
 
     if (changed) {
-        console.log(`Listed ${count} files from the game's sources in "${listFile}"`);
+        print.log(`Listed ${count} files from the game's sources in "${listFile}"`);
     }
 
-    console.log(
+    print.log(
         `\nIn Toolcenter, open Level Editor and then open levels/${modName}/${levelName}/world. ` +
             `To run the level from Toolcenter, add -auto-host-level ${levelName} -disable-tutorial-at-start to run parameters, then Compile and Run.\n` +
             `Run vmb watch ${modName} to build the mod and sync it with the Toolcenter.\n` +
@@ -99,7 +99,7 @@ async function addSoundbank(modName, args) {
 
     for (const { bankName, bankFile } of banks) {
         for (const line of soundbank.addSoundbank(modName, bankName, bankFile, runExporter)) {
-            console.log(line);
+            print.log(line);
         }
     }
 }

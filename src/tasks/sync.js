@@ -13,7 +13,7 @@ export default async function taskSync() {
 
     const modNames = await modTools.getModNames();
     if (modNames.length === 0) {
-        console.log(`No mods to sync`);
+        print.log(`No mods to sync`);
         return exitCode;
     }
 
@@ -36,13 +36,13 @@ export default async function taskSync() {
 
             if (levelNames.length === 0) {
                 if (named) {
-                    console.log(`${modName} has no levels. Add one with vmb add level ${modName} <level_name>.`);
+                    print.log(`${modName} has no levels. Add one with vmb add level ${modName} <level_name>.`);
                 }
                 continue;
             }
 
-            done.forEach(line => console.log(line));
-            console.log(`${modName}: synced`);
+            done.forEach(line => print.log(line));
+            print.log(`${modName}: synced`);
         } catch (syncError) {
             print.error(syncError);
             exitCode = 1;

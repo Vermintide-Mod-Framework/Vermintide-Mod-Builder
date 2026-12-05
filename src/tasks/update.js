@@ -20,7 +20,7 @@ export default async function taskUpdate() {
             path.fix(path.dirname(process.execPath)),
             packageJson.version,
             Boolean(cl.get('pre')),
-            line => console.log(line)
+            line => print.log(line)
         );
     } catch (error) {
         print.error(error);

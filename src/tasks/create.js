@@ -38,7 +38,7 @@ export default async function taskCreate() {
 
     try {
         // Copy and customize template
-        console.log(`Copying template from "${config.get('templateDir')}"`);
+        print.log(`Copying template from "${config.get('templateDir')}"`);
         await templater.copyTemplate(params);
 
         // Copy placeholder .mod file
@@ -46,7 +46,7 @@ export default async function taskCreate() {
 
         // Create config.json unless the template has one
         if (modConfig.create(modName)) {
-            console.log(`Made "${modConfig.filePath(modName)}"`);
+            print.log(`Made "${modConfig.filePath(modName)}"`);
         }
 
         // Create .cfg file
@@ -58,10 +58,10 @@ export default async function taskCreate() {
         const modId = await modTools.getModId(modName);
 
         // Print and open url
-        console.log(
+        print.log(
             `Now you need to subscribe to ${uploader.formUrl(modId)} in order to be able to build and test your mod.`
         );
-        console.log(`Opening url...`);
+        print.log(`Opening url...`);
         await openUrl(uploader.formSteamUrl(modId));
     } catch (createError) {
         print.error(createError);

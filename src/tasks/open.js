@@ -34,7 +34,7 @@ export default async function taskOpen() {
         modId ??= await modTools.getModId(modName);
 
         // Form and open mod url
-        console.log(`Opening ${uploader.formUrl(modId)}`);
+        print.log(`Opening ${uploader.formUrl(modId)}`);
         await openUrl(uploader.formSteamUrl(modId));
     } catch (error) {
         print.error(error);

@@ -25,7 +25,7 @@ export async function vmb(argv, configData) {
 
     // Early execution and exit for --version param
     if (cl.get('version')) {
-        console.log(packageJson.version);
+        print.log(packageJson.version);
         return 0;
     }
 
@@ -57,9 +57,9 @@ export async function vmb(argv, configData) {
     // Other commands stop the check when they end, so it can't delay them. Help and vmb watch wait for the answer
     // instead, up to the check's time limit.
     if (isHelp || taskName === 'watch') {
-        updater.finishCheckLater(updateCheck, line => console.log(line));
+        updater.finishCheckLater(updateCheck, line => print.log(line));
     } else {
-        updater.finishCheck(updateCheck, line => console.log(line));
+        updater.finishCheck(updateCheck, line => print.log(line));
     }
 
     return exitCode;

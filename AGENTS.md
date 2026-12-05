@@ -39,6 +39,7 @@ new behaviour in `tests/`.
 - In the Content, vmb keeps its setup in files of its own. It only adds two hooks to Steam's files: an entry in
   `scripts/settings/dlc_settings.lua` and one in `resource_packages/boot_assets.package`.
 - `vmb remove` goes by `config.json`. `add` and `sync` don't clean anything up.
+- Output goes through `src/print.js`: `print.log`, `print.warn` and `print.error`, never `console` directly.
 - A task returns its exit code. vmb never calls `process.exit`: Node exits once nothing is left running, so a command
   must not leave a process, timer or watcher open. `vmb watch` keeps running through its watchers.
 

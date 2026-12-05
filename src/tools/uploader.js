@@ -1,5 +1,7 @@
 import childProcess from 'node:child_process';
 
+import * as print from '../print.js';
+
 import * as pfs from '../lib/pfs.js';
 import * as path from '../lib/path.js';
 import * as str from '../lib/str.js';
@@ -40,7 +42,7 @@ export async function uploadMod(toolsDir, modName, changenote, skip) {
         uploaderParams.push('-s');
     }
 
-    console.log(`Running uploader with steam app id ${config.get('gameId')}`);
+    print.log(`Running uploader with steam app id ${config.get('gameId')}`);
 
     return await _runUploader(toolsDir, uploaderParams);
 }
@@ -61,7 +63,7 @@ async function _runUploader(toolsDir, uploaderParams) {
         data = String(data);
 
         // Print uploader's output
-        console.log(str.rmn(data));
+        print.log(str.rmn(data));
 
         if (data.includes('Vermintide 2 End User License Agreement')) {
             ugcTool.stdin.write('y');
@@ -69,7 +71,7 @@ async function _runUploader(toolsDir, uploaderParams) {
     });
 
     ugcTool.stderr.on('data', data => {
-        console.error(str.rmn(data));
+        print.error(str.rmn(data));
     });
 
     return await new Promise((resolve, reject) => {

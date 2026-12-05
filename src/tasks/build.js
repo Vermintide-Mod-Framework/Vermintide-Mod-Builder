@@ -11,12 +11,12 @@ export default async function taskBuild() {
 
     // Only print what we're gonna build if there's more than one mod
     if (modNames.length > 1) {
-        console.log(`Mods to build:`);
+        print.log(`Mods to build:`);
         for (const modName of modNames) {
-            console.log(`  ${modName}`);
+            print.log(`  ${modName}`);
         }
     } else if (modNames.length === 0) {
-        console.log(`No mods to build`);
+        print.log(`No mods to build`);
         return exitCode;
     }
 

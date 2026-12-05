@@ -22,12 +22,12 @@ export default async function taskInfo() {
     const showCfg = cl.get('show-cfg') || false;
 
     if (modNames.length > 1) {
-        console.log(`Showing information for mods:`);
+        print.log(`Showing information for mods:`);
         for (const modName of modNames) {
-            console.log(`  ${modName}`);
+            print.log(`  ${modName}`);
         }
     } else if (modNames.length === 0) {
-        console.log(`No mods found`);
+        print.log(`No mods found`);
         return exitCode;
     }
 
@@ -41,15 +41,15 @@ export default async function taskInfo() {
         const cfgDir = cfg.getDir(modName);
         const cfgBase = cfg.getBase();
 
-        console.log(`\n${modName} information:`);
+        print.log(`\n${modName} information:`);
 
-        console.log(`Folder: "${modDir}"`);
+        print.log(`Folder: "${modDir}"`);
 
         const cfgData = cfgExists ? await cfg.readFile(cfg.getPath(modName)) : null;
 
         try {
             const modId = await modTools.getModId(modName);
-            console.log(`Published: ${uploader.formUrl(modId)}`);
+            print.log(`Published: ${uploader.formUrl(modId)}`);
         } catch {
             const explanation = cfgExists
                 ? `"published_id" not found in "${cfgDir}/${cfgBase}"`
@@ -59,7 +59,7 @@ export default async function taskInfo() {
         }
 
         if (cfgExists) {
-            console.log(`Visibility: ${cfg.getValue(cfgData, 'visibility', 'string') ?? 'not set'}`);
+            print.log(`Visibility: ${cfg.getValue(cfgData, 'visibility', 'string') ?? 'not set'}`);
         }
 
         let bundleDir = null;
@@ -91,24 +91,24 @@ export default async function taskInfo() {
 
         try {
             const stats = await pfs.stat(path.combine(bundleDir, bundleName));
-            console.log(`Last built: ${stats.mtime} ("${bundleDir}/${bundleName}")`);
+            print.log(`Last built: ${stats.mtime} ("${bundleDir}/${bundleName}")`);
         } catch {
             print.warn(`Not built (${reason})`);
         }
 
         if (cfgExists) {
             if (showCfg) {
-                console.log(`${cfgBase} in "${cfgDir}":`);
-                console.log(str.rmn(cfgData).replace(/^/gm, '  '));
+                print.log(`${cfgBase} in "${cfgDir}":`);
+                print.log(str.rmn(cfgData).replace(/^/gm, '  '));
             } else {
-                console.log(`Found ${cfgBase} in "${cfgDir}"`);
+                print.log(`Found ${cfgBase} in "${cfgDir}"`);
             }
         } else {
             print.warn(`No ${cfgBase} in "${cfgDir}"`);
         }
 
         const listedCount = sources.listedCount(modName);
-        console.log(listedCount === null ? 'No sources.txt' : `Game files: ${listedCount} in sources.txt`);
+        print.log(listedCount === null ? 'No sources.txt' : `Game files: ${listedCount} in sources.txt`);
 
         let levelNames;
         try {
@@ -128,7 +128,7 @@ export default async function taskInfo() {
             }
         }
 
-        levelLines(modName, levelNames).forEach(line => console.log(line));
+        levelLines(modName, levelNames).forEach(line => print.log(line));
     }
 
     return exitCode;

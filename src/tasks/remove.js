@@ -43,7 +43,7 @@ async function removeLevel(modName, levelName) {
     await modTools.getContentDir();
 
     for (const line of levelAdder.removeLevel(modName, levelName)) {
-        console.log(line);
+        print.log(line);
     }
 }
 
@@ -51,6 +51,6 @@ async function removeSoundbank(modName, bankName) {
     await modTools.getContentDir();
 
     for (const line of soundbank.removeSoundbank(modName, bankName)) {
-        console.log(line);
+        print.log(line);
     }
 }
