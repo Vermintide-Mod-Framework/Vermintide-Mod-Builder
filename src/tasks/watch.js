@@ -14,6 +14,9 @@ import * as sources from '../tools/sources.js';
 // In run order. sync goes first since it writes levels.lua and the package, which resolve and build read.
 const ACTIONS = ['sync', 'resolve', 'build', 'refresh'];
 
+// Run once per mod when vmb watch starts. They're quick; resolve and build wait for the first change.
+const START_ACTIONS = ['sync', 'refresh'];
+
 // Files the level editor writes that shouldn't trigger a rebuild: backups, the culling scene, navmesh generator files
 const EDITOR_FILES = [
     '*.level.backup',
@@ -163,6 +166,19 @@ export default async function taskWatch() {
 
         if (cl.get('verbose')) {
             ignoredSrc.forEach(pattern => console.log(`   Ignoring "${pattern}"`));
+        }
+
+        // Catch up on what changed while vmb watch wasn't running, like a Steam update or a level saved in the editor.
+        // Before the watcher starts, so these don't count as changes.
+        for (const action of actions.filter(action => START_ACTIONS.includes(action))) {
+            try {
+                await runAction(action, modName);
+            } catch (startError) {
+                print.error(startError);
+                print.error(`Stopped ${modName}'s ${action} at start`);
+                exitCode = 1;
+                break;
+            }
         }
 
         // These files will be watched

@@ -173,6 +173,10 @@ asked for that, and it's back. The default is all four. Turning them all off is 
 always run in that order, whatever order they're listed in (the user asked): sync writes the mod's `levels.lua` and
 package, which resolve and build read. An unknown action is an error.
 
+When it starts, `vmb watch` runs `sync` and `refresh` once per mod, if they're turned on, before its watcher starts,
+so changes made while it wasn't running (a Steam update, a level saved in the editor) are caught up on. Resolve and
+build don't run at start: the user ruled that out (2026-12-05), as a build of every watched mod is slow.
+
 - `sync` does nothing for a mod without levels in `config.json`.
 - `resolve` only runs for a mod that has a `sources.txt`, so mods that build from their own folder keep doing that.
 - `refresh` only makes the links the Content already has to the mod.

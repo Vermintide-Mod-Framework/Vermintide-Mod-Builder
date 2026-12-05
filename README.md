@@ -88,6 +88,8 @@ ToolCenter doesn't notice changes made to the mod's files outside the editor. Ru
 
 Set `watch_actions` in .vmbrc to choose which ones run. For a single run, pick them with `--actions sync,build`, or skip one with `--no-sync`, `--no-resolve`, `--no-build` or `--no-refresh`.
 
+When it starts, it runs `sync` and `refresh` once for each mod, to catch up on changes made while it wasn't running.
+
 ### Building VMB executable
 
 It needs Node.js 26 and [pnpm](https://pnpm.io/).
