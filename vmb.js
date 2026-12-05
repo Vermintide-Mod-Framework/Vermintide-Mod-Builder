@@ -1,12 +1,10 @@
-(async () => {
+import { vmb } from './src/vmb.js';
 
-    let { exitCode, finished } = await (require('./scripts/vmb')(process.argv));
+const { exitCode, finished } = await vmb(process.argv);
 
-    if (finished) {
-        process.exit(exitCode);
-    }
-    else {
-        process.exitCode = exitCode;
-    }
-
-})();
+if (finished) {
+    process.exit(exitCode);
+}
+else {
+    process.exitCode = exitCode;
+}

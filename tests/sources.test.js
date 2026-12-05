@@ -1,8 +1,8 @@
-const { test, beforeEach, afterEach } = require('node:test');
-const assert = require('node:assert/strict');
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
 
-const sources = require('../scripts/tools/sources');
-const { makeTempDir, writeFiles, read, removeTempDir } = require('./helpers');
+import * as sources from '../src/tools/sources.js';
+import { makeTempDir, writeFiles, read, removeTempDir } from './helpers.js';
 
 let dir, content, modDir;
 
@@ -46,7 +46,7 @@ function setResolve(settings) {
 }
 
 test('lists what the mod refers to and what that refers to, and never game Lua or packages', async () => {
-    let { count, changed } = await sources.resolve(modDir, [], [content]);
+    const { count, changed } = await sources.resolve(modDir, [], [content]);
 
     assert.deepEqual(listed(), [
         'global.script_flow_nodes',
@@ -82,7 +82,7 @@ test('include takes what matches and follows it, with * for part of a name', asy
     setResolve({ include: ['units/extra/*.unit'] });
     await sources.resolve(modDir, [], [content]);
 
-    let files = listed();
+    const files = listed();
     assert.ok(files.includes('units/extra/crate.unit'));
     assert.ok(files.includes('textures/crate_df.texture'));
     assert.ok(!files.includes('units/extra/crate.bsi'), 'only the .unit matches *.unit');
@@ -92,7 +92,7 @@ test('include without a wildcard takes the resource with every extension', async
     setResolve({ include: ['units/extra/crate'] });
     await sources.resolve(modDir, [], [content]);
 
-    let files = listed();
+    const files = listed();
     assert.ok(files.includes('units/extra/crate.unit'));
     assert.ok(files.includes('units/extra/crate.bsi'));
 });

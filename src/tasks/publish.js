@@ -1,0 +1,142 @@
+import openUrl from '../lib/open_url.js';
+
+import * as print from '../print.js';
+
+import * as pfs from '../lib/pfs.js';
+import * as path from '../lib/path.js';
+
+import * as cfg from '../modules/cfg.js';
+import * as config from '../modules/config.js';
+
+import * as modTools from '../tools/mod_tools.js';
+import * as builder from '../tools/builder.js';
+import * as uploader from '../tools/uploader.js';
+import * as templater from '../tools/templater.js';
+
+export default async function taskPublish() {
+
+    // Publish and build params
+    let params;
+    const buildParams = await modTools.getBuildParams();
+
+    // Make sure that params are valid and mod hasn't been published already
+    try {
+        params = await _getPublishParams();
+
+        // Validate template - we'll be copying image preview from it
+        await templater.validateTemplate(config.get('templateDir'));
+    }
+    catch (error) {
+        print.error(error);
+        return { exitCode: 1, finished: true };
+    }
+
+    const modName = params.name;
+    const modDir = modTools.getModDir(modName);
+
+    try {
+
+        // Get path to sdk
+        const toolsDir = await modTools.getModToolsDir();
+
+        // Build mod
+        await builder.buildMod(toolsDir, modName, {
+            shouldRemoveTemp: buildParams.shouldRemoveTemp,
+            makeWorkshopCopy: false,
+            verbose: buildParams.verbose,
+            ignoreBuildErrors: buildParams.ignoreBuildErrors,
+            modId: null,
+            copySource: buildParams.copySource,
+            useModCore: buildParams.useModCore
+        });
+
+        console.log();
+
+        // Copy item preview file if it doesn't exist so that uploading works
+        await pfs.copyIfDoesntExist(
+            path.combine(config.get('templateDir'), config.get('itemPreview')),
+            path.combine(modDir, params.itemPreview)
+        );
+
+        // Upload mod
+        await uploader.uploadMod(toolsDir, modName);
+
+        // Print and open mod url
+        const modId = await modTools.getModId(modName);
+        console.log(`Uploaded to ${uploader.formUrl(modId)}`);
+        console.log(`Opening url...`);
+        await openUrl(uploader.formSteamUrl(modId));
+    }
+    catch (error) {
+
+        // Clean up .cfg file if it was created
+        if (params.cfgCreated) {
+            try {
+                await pfs.unlink(cfg.getPath(modName));
+            }
+            catch { }
+        }
+
+        print.error(error);
+        return { exitCode: 1, finished: true };
+    }
+
+    return { exitCode: 0, finished: true };
+}
+
+// Gets and validates publising params based on workshop uploading params
+async function _getPublishParams() {
+
+    // Get workshop uploading params, with the default item preview image file name, which uploading needs
+    const params = { ...modTools.getWorkshopParams(), itemPreview: config.get('itemPreview') };
+
+    const modName = params.name;
+    const modDir = modTools.getModDir(modName);
+
+    // Validate mod name
+    if (!modTools.validModName(modName)) {
+        throw new Error(`Folder name "${modDir}" is invalid`);
+    }
+
+    // Make sure mod folder exists
+    if (!await pfs.accessibleDir(modDir)) {
+        throw new Error(`Folder "${modDir}" doesn't exist`);
+    }
+
+    uploader.checkVisibility(params.visibility, '-v');
+
+    // Read .cfg file if it exists, or create it based on params
+    const cfgPath = cfg.getPath(modName);
+    let cfgData = '';
+    params.cfgCreated = false;
+    try {
+        cfgData = await cfg.readFile(cfgPath);
+    }
+    catch {
+        params.filePath = cfgPath;
+        await cfg.writeFile(params);
+        params.cfgCreated = true;
+    }
+
+    if (cfgData) {
+
+        // Take image preview file name from .cfg
+        try {
+            params.itemPreview = cfg.getMappedValue(cfgPath, cfgData, 'itemPreview');
+        }
+        catch { }
+
+        // Check if mod has been published already
+        if (cfg.getValue(cfgData, 'published_id', 'number')) {
+
+            throw new Error(
+                `Mod has already been published with item cfg "${cfgPath}".\n` +
+                `Use 'vmb upload' or specify a different item cfg file with --cfg instead.`
+            );
+        }
+
+        console.log(`Using existing ${cfg.getBase()}. Command line arguments will be ignored.`);
+    }
+
+    return params;
+}

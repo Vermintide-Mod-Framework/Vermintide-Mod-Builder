@@ -9,8 +9,8 @@
 !pnpm-workspace.yaml
 !README.md
 !PLAN.md
-!/scripts
-!/scripts/**
+!/src
+!/src/**
 !/tests
 !/tests/**
 !/mods

@@ -1,7 +1,7 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 
-const { pickActions } = require('../scripts/tasks/watch');
+import { pickActions } from '../src/tasks/watch.js';
 
 const NONE_OFF = () => false;
 
@@ -11,7 +11,7 @@ test('the actions run in a fixed order, whatever order they are listed in', () =
 });
 
 test('--no-<action> takes an action out', () => {
-    let off = action => action === 'build' || action === 'resolve';
+    const off = action => action === 'build' || action === 'resolve';
 
     assert.deepEqual(pickActions(['sync', 'resolve', 'build', 'refresh'], off), ['sync', 'refresh']);
 });

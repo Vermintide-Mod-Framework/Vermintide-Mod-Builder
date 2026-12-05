@@ -200,9 +200,6 @@ importers:
       gulp-replace:
         specifier: ^1.1.4
         version: 1.1.4
-      merge-stream:
-        specifier: ^2.0.0
-        version: 2.0.0
       normalize-path:
         specifier: ^3.0.0
         version: 3.0.0
@@ -935,9 +932,6 @@ packages:
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
-
-  merge-stream@2.0.0:
-    resolution: {integrity: sha512-abv/qOcuPfk3URPfDzmZU1LKmuw8kT+0nIHvKrKgFrwifol/doWcdA4ZqsWQ8ENrFKkd67Mfpo/LovbIUsbt3w==}
 
   mimic-response@3.1.0:
     resolution: {integrity: sha512-z0yWI+4FDrrweS8Zmt4Ej5HdJmky15+L2e6Wgn3+iK5fWzb6T3fhNFq2+MeTRb064c6Wr4N/wv0DzQTjNzHNGQ==}
@@ -1953,8 +1947,6 @@ snapshots:
   lead@4.0.0: {}
 
   math-intrinsics@1.1.0: {}
-
-  merge-stream@2.0.0: {}
 
   mimic-response@3.1.0: {}
 

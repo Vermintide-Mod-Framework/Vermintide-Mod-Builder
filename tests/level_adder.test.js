@@ -1,10 +1,10 @@
-const fs = require('fs');
-const { test, beforeEach, afterEach } = require('node:test');
-const assert = require('node:assert/strict');
+import fs from 'node:fs';
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
 
-const levelAdder = require('../scripts/tools/level_adder');
-const modConfig = require('../scripts/tools/mod_config');
-const { makeTempDir, writeFiles, read, exists, removeTempDir, makeContent, makeMod } = require('./helpers');
+import * as levelAdder from '../src/tools/level_adder.js';
+import * as modConfig from '../src/tools/mod_config.js';
+import { makeTempDir, writeFiles, read, exists, removeTempDir, makeContent, makeMod } from './helpers.js';
 
 const MOD = 'test_mod';
 const LEVEL = 'my_level';
@@ -36,7 +36,7 @@ function linkTarget(relative) {
 test('add level makes the level\'s files and lists it in config.json', () => {
     addLevel();
 
-    for (let file of ['world.level', 'level.lua', 'level_settings.lua', 'missions.lua', 'terror_events.lua']) {
+    for (const file of ['world.level', 'level.lua', 'level_settings.lua', 'missions.lua', 'terror_events.lua']) {
         assert.ok(exists(modDir, `${LEVEL_DIR}/${file}`), file);
     }
     assert.match(read(modDir, `${LEVEL_DIR}/world.level`), /^editor_metadata = \{/);
@@ -47,17 +47,17 @@ test('add level makes the level\'s files and lists it in config.json', () => {
 test('add level writes levels.lua and adds the level to the mod\'s script, package and localization', () => {
     addLevel();
 
-    let levels = read(modDir, `scripts/mods/${MOD}/levels.lua`);
+    const levels = read(modDir, `scripts/mods/${MOD}/levels.lua`);
     assert.match(levels, /`Test Mod` mod must be lower than Custom Missions Support/);
     assert.match(levels, /my_level = mod\.levels:add\("my_level", mod:dofile\("levels\/test_mod\/my_level\/level"\)\)/);
 
     assert.match(read(modDir, `scripts/mods/${MOD}/${MOD}.lua`), /\n\n-- Adds the mod's levels\nlocal levels = mod:dofile\("scripts\/mods\/test_mod\/levels"\)\n$/);
 
-    let modPackage = read(modDir, `resource_packages/${MOD}/${MOD}.package`);
+    const modPackage = read(modDir, `resource_packages/${MOD}/${MOD}.package`);
     assert.match(modPackage, /level = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/);
     assert.match(modPackage, /"levels\/test_mod\/my_level\/\*"/);
 
-    let localization = read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`);
+    const localization = read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`);
     assert.match(localization, /\tlevel_my_level = \{\n\t\ten = "My Level",\n\t\},/);
     assert.match(localization, /\tlevel_my_level_description = \{\n\t\ten = "",\n\t\},\n\}\n$/);
 });
@@ -69,12 +69,12 @@ test('add level sets the Content up for the level', () => {
     assert.match(read(content, `resource_packages/levels/${MOD}/${LEVEL}.package`), /lua = \[\n\t"levels\/test_mod\/my_level\/\*"\n\]/);
     assert.match(read(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`), /local_require\("levels\/test_mod\/my_level\/missions"\)/);
 
-    let modTools = read(content, MOD_TOOLS_PACKAGE);
+    const modTools = read(content, MOD_TOOLS_PACKAGE);
     assert.match(modTools, /"resource_packages\/levels\/test_mod\/my_level"/);
     assert.match(modTools, /"scripts\/settings\/terror_events\/terror_events_my_level"/);
     assert.match(modTools, /"scripts\/settings\/dlcs\/mod_tools\/statistics_definitions_mod_tools"/);
 
-    let levelSettings = read(content, LEVEL_SETTINGS);
+    const levelSettings = read(content, LEVEL_SETTINGS);
     assert.match(levelSettings, /LevelSettings\.my_level = \{\n\tdisplay_name = "my_level",/);
     assert.match(levelSettings, /pairs\(require\("levels\/test_mod\/my_level\/level_settings"\)\)/);
 
@@ -85,10 +85,10 @@ test('add level sets the Content up for the level', () => {
 
 test('adding a level again changes nothing', () => {
     addLevel();
-    let before = [read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`), read(content, LEVEL_SETTINGS),
+    const before = [read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`), read(content, LEVEL_SETTINGS),
         read(content, MOD_TOOLS_PACKAGE), read(content, 'scripts/settings/dlc_settings.lua'), read(content, STATISTICS)];
 
-    let done = addLevel();
+    const done = addLevel();
 
     assert.deepEqual(done, [`Kept the level that is already in "${modDir}/${LEVEL_DIR}/world.level"`]);
     assert.deepEqual([read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`), read(content, LEVEL_SETTINGS),
@@ -112,11 +112,11 @@ test('a name a level of the game already has is refused', () => {
 test('sync lists the tome once there is one, and warns until then', () => {
     addLevel();
 
-    let { warnings } = levelAdder.syncLevels(content, modDir, MOD);
+    const { warnings } = levelAdder.syncLevels(content, modDir, MOD);
     assert.match(warnings[0], /my_level has no world\.tome yet/);
 
     writeFiles(modDir, { [`${LEVEL_DIR}/world.tome`]: 'tome' });
-    let result = levelAdder.syncLevels(content, modDir, MOD);
+    const result = levelAdder.syncLevels(content, modDir, MOD);
 
     assert.deepEqual(result.warnings, []);
     assert.match(read(modDir, `resource_packages/${MOD}/${MOD}.package`), /tome = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/);
@@ -128,7 +128,7 @@ test('sync makes again what the Content lost', () => {
     fs.unlinkSync(content + `/scripts/settings/terror_events/terror_events_${LEVEL}.lua`);
     fs.rmdirSync(content + `/levels/${MOD}`);
 
-    let { done } = levelAdder.syncLevels(content, modDir, MOD);
+    const { done } = levelAdder.syncLevels(content, modDir, MOD);
 
     assert.ok(exists(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`));
     assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
@@ -151,10 +151,10 @@ test('a real folder where a link goes is an error', () => {
 });
 
 test('remove level undoes add level, but keeps the level\'s folder', () => {
-    let before = [read(modDir, `resource_packages/${MOD}/${MOD}.package`), read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
+    const before = [read(modDir, `resource_packages/${MOD}/${MOD}.package`), read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
         read(content, LEVEL_SETTINGS), read(content, MOD_TOOLS_PACKAGE)];
     addLevel('other_level');
-    let withOther = [read(modDir, `resource_packages/${MOD}/${MOD}.package`), read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
+    const withOther = [read(modDir, `resource_packages/${MOD}/${MOD}.package`), read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
         read(content, LEVEL_SETTINGS), read(content, MOD_TOOLS_PACKAGE)];
     addLevel();
 

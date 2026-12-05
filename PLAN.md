@@ -180,7 +180,7 @@ package, which resolve and build read. An unknown action is an error.
 
 The files and text vmb generates are EJS templates in `embedded/templates` (the user asked, 2026-12-05), which pkg
 includes in vmb.exe with the rest of `embedded`: `level/` for a new level's files, `mod/` for `levels.lua` and the lines
-added to the mod's script and localization, and `content/` for what goes in the Content. `scripts/tools/templates.js`
+added to the mod's script and localization, and `content/` for what goes in the Content. `src/tools/templates.js`
 renders them. They put values in with `<%- %>`, as they write Lua and SJSON, not HTML. Text added to a file gets the
 file's line ends. EJS is 3.1.10, installed with Node 10's npm 6 so the lockfile stays in its version 1 format.
 
@@ -201,6 +201,28 @@ tests.
   the templates, resolve's settings and what it lists from a stand-in Content, adding, removing, syncing and refreshing
   a level against a stand-in Content, watch's actions, and the Workshop visibility check. The old `vmb-test.js` runs
   `create`, `build`, `publish` and `upload` against Steam; it stays as it is, apart from the unit tests.
+
+## ES modules and code style
+
+The user asked (2026-12-05) to move vmb to ES modules and modern code style and module patterns. `@yao-pkg/pkg` packs
+ESM: a test project with top-level `await`, `import.meta.url`, an asset read through it and a CommonJS dependency ran
+the same from the exe.
+
+- `"type": "module"` in `package.json`; every file imports and exports, with `.js` in relative paths and `node:` before
+  Node's own modules. CommonJS packages (ejs, vinyl-fs, the gulp plugins, glob-watcher, vdf) are imported as defaults.
+- Modules that were functions to call once to set themselves up (`modules/cl`, `modules/config`, `modules/cfg`,
+  `modules/task_manager`) export named functions and keep their state in the module, with an `init` to call instead.
+- `src/lib/pfs.js` uses `node:fs/promises` instead of promisifying `fs`, and keeps its own helpers.
+- `import.meta.dirname` instead of `__dirname`.
+- `const` unless the variable changes, arrow functions for callbacks, `async`/`await`, template strings, `?.` and
+  `??` where they say the same thing more simply. Behaviour stays the same; the unit tests, the commands on Example
+  Mission and the exe check it.
+- The vendored `src/lib/minimist.js` stays minimist, as an ES module: vmb reads flags it doesn't declare, like
+  `--no-build`, which Node's `util.parseArgs` handles differently.
+- `build.js`, `vmb-test.js` and the tests move too.
+- The source folder is `src` instead of `scripts` (the user asked, 2026-12-05).
+- Repeated code is shared: the check that a mod name is a mod's folder (`modTools.modFolderError`) and the mod's
+  bundle folders (`builder.getBundleDirs`).
 
 ## Not decided
 
@@ -259,10 +281,20 @@ tests.
 - [x] MIT license (the user asked, 2026-12-05), in place of CC0, which let anyone relicense the code.
 - [x] Dependencies updated (the user asked, 2026-12-05). Replaced by what Node 26 has: `@octetstream/promisify` by
   `util.promisify`, `del` by reading the folder and unlinking, and `opn` (deprecated; its successor `open` is ESM-only)
-  by url.dll's handler through rundll32, in `scripts/lib/open_url.js`. The release build is `build.js` instead of gulp,
+  by url.dll's handler through rundll32, in `src/lib/open_url.js`. The release build is `build.js` instead of gulp,
   as `gulp-vinyl-zip` is deprecated: it writes the version, runs pkg and zips with `archiver` 8. Updated to their
   latest: ejs 7, glob-watcher 6, gulp-rename 2 (no more `DEP0180` warning), gulp-replace 1, merge-stream 2, vinyl-fs 4.
   Tests, `resolve`, `sync`, `watch`, a build of Example Mission, `pnpm build` and the exe work. Not run: opening a URL,
   which `create`, `publish`, `upload`, `open` and `help <command>` do.
+- [x] ES modules and modern code style, in `src`. The tests, `resolve`, `sync`, `refresh`, `info`, `watch`, `config`,
+  a build of Example Mission and `create` work from source, and the exe builds Example Mission. Three bugs from the two
+  changes before it were found and fixed with it:
+  - Builds since the dependency update copied the `.mod` and `.stream` files but no bundle, to the mod's bundle folder
+    and the Workshop folder: `merge-stream` dropped `vinyl-fs` 4's files, which are `streamx` streams. The files are
+    copied with `fs` now, and `merge-stream` is gone.
+  - Since Node 26, the uploader got its own path split at the spaces of `Program Files (x86)` ("invalid parameter:
+    files"), so `create`, `publish` and `upload` failed: vmb passed its arguments verbatim, unquoted. The uploader and
+    the compiler get their arguments one by one now, which Node quotes.
+  - `vmb upload --open` called the flag instead of the URL opener after the rename of `opn`.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.

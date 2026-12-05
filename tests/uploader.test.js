@@ -1,10 +1,10 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 
-const { checkVisibility } = require('../scripts/tools/uploader');
+import { checkVisibility } from '../src/tools/uploader.js';
 
 test('the uploader\'s visibilities and keep_as_is are allowed', () => {
-    for (let visibility of ['public', 'friends', 'private', 'keep_as_is']) {
+    for (const visibility of ['public', 'friends', 'private', 'keep_as_is']) {
         assert.doesNotThrow(() => checkVisibility(visibility, 'test'));
     }
 });

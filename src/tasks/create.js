@@ -1,0 +1,86 @@
+import openUrl from '../lib/open_url.js';
+
+import * as print from '../print.js';
+
+import * as pfs from '../lib/pfs.js';
+
+import * as cfg from '../modules/cfg.js';
+import * as config from '../modules/config.js';
+
+import * as modTools from '../tools/mod_tools.js';
+import * as modConfig from '../tools/mod_config.js';
+import * as uploader from '../tools/uploader.js';
+import * as templater from '../tools/templater.js';
+
+export default async function taskCreate() {
+
+    const params = modTools.getWorkshopParams();
+    const modName = params.name;
+    const modDir = modTools.getModDir(modName);
+
+    // Validate modName
+    let error = '';
+    if (!modTools.validModName(modName)) {
+        error = `Folder name "${modDir}" is invalid`;
+    }
+    else if (await pfs.accessibleDir(modDir)) {
+        error = `Folder "${modDir}" already exists`;
+    }
+    else {
+        try {
+            uploader.checkVisibility(params.visibility, '-v');
+        }
+        catch (visibilityError) {
+            error = visibilityError.message;
+        }
+    }
+
+    if (error) {
+        print.error(new Error(error));
+        return { exitCode: 1, finished: true };
+    }
+
+    try {
+
+        // Copy and customize template
+        console.log(`Copying template from "${config.get('templateDir')}"`);
+        await templater.copyTemplate(params);
+
+        // Copy placeholder .mod file
+        await templater.createPlaceholderModFile(modName, params.content);
+
+        // The mod's config.json, with its sections empty, unless the template has one
+        if (modConfig.create(modDir)) {
+            console.log(`Made "${modConfig.filePath(modDir)}"`);
+        }
+
+        // Create .cfg file
+        params.filePath = cfg.getPath(modName);
+        await cfg.writeFile(params);
+
+        // Get path to sdk and upload mod
+        const modId = await uploader.uploadMod(await modTools.getModToolsDir(), modName);
+
+        // Print and open url
+        console.log(`Now you need to subscribe to ${uploader.formUrl(modId)} in order to be able to build and test your mod.`);
+        console.log(`Opening url...`);
+        await openUrl(uploader.formSteamUrl(modId));
+    }
+    catch (createError) {
+        print.error(createError);
+
+        // Cleanup directory if it has been created
+        if (await pfs.accessibleDir(modDir)) {
+            try {
+                await pfs.deleteDirectory(modDir);
+            }
+            catch (deleteError) {
+                print.error(deleteError);
+            }
+        }
+
+        return { exitCode: 1, finished: true };
+    }
+
+    return { exitCode: 0, finished: true };
+}

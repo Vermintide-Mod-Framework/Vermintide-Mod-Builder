@@ -1,8 +1,8 @@
-const { test, beforeEach, afterEach } = require('node:test');
-const assert = require('node:assert/strict');
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
 
-const modConfig = require('../scripts/tools/mod_config');
-const { makeTempDir, writeFiles, read, removeTempDir } = require('./helpers');
+import * as modConfig from '../src/tools/mod_config.js';
+import { makeTempDir, writeFiles, read, removeTempDir } from './helpers.js';
 
 let dir;
 beforeEach(() => { dir = makeTempDir(); });
@@ -28,7 +28,7 @@ test('create writes the empty sections once', () => {
 });
 
 test('write and read give back the same config', () => {
-    let config = { levels: { a: {}, b: {} }, resolve: { ignore: ['units/**'] } };
+    const config = { levels: { a: {}, b: {} }, resolve: { ignore: ['units/**'] } };
 
     modConfig.write(dir, config);
     assert.deepEqual(modConfig.read(dir), config);

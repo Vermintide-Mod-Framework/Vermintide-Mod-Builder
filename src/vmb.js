@@ -1,0 +1,63 @@
+import * as print from './print.js';
+import version from './version.js';
+
+import * as cl from './modules/cl.js';
+import * as config from './modules/config.js';
+import * as cfg from './modules/cfg.js';
+import * as taskManager from './modules/task_manager.js';
+
+import { tasks } from './tasks.js';
+
+// vmb driver
+export async function vmb(argv, configData) {
+
+    // Read command line parameters
+    cl.init(argv);
+
+    // Early execution and exit for --version param
+    if (cl.get('version')) {
+        console.log(version);
+        return { exitCode: 0, finished: true };
+    }
+
+    // Init tasks
+    taskManager.init(tasks);
+
+    // Get current task from commandline
+    const { taskName, plainArgs } = taskManager.getCurrentTask(cl.get('_'));
+    cl.setPlainArgs(plainArgs);
+
+    // Early execution and exit for help task
+    if (cl.get('h', 'help') || !taskName || taskName === 'help') {
+        return await taskManager.runTask('help', taskName);
+    }
+
+    // Read config from file or object
+    try {
+        await config.readData(configData);
+    }
+    catch (error) {
+        print.error(error);
+        return { exitCode: 2, finished: true };
+    }
+
+    // Early execution and exit for config tasks
+    if (taskName === 'config') {
+        return await taskManager.runTask(taskName);
+    }
+
+    // Parse config data
+    try {
+        await config.parseData();
+    }
+    catch (error) {
+        print.error(error);
+        return { exitCode: 3, finished: true };
+    }
+
+    // Init item cfg reader
+    cfg.init();
+
+    // Run task
+    return await taskManager.runTask(taskName);
+}
