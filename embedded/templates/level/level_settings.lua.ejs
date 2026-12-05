@@ -1,50 +1,45 @@
 -- <%- title %>'s LevelSettings
 return {
-	-- The hordes, specials and pacing. "disabled" turns them off
+	-- Overrides the default conflict directors with one from conflict_settings.lua's ConflictDirectors, such as
+	-- "disabled" for a level without any bosses or specials
 	conflict_settings = "default",
 	-- "snow" puts snow on the heroes and the enemies
 	climate_type = "default",
-	-- The surface material for effects where what was hit has none
+	-- Surface material for effects on surfaces without one
 	default_surface_material = "stone",
-	-- Small groups of enemies that attack like a tiny horde
+	-- Mini patrols are a handful of enemies spawning and attacking, like a tiny horde
 	use_mini_patrols = false,
 
-	-- "hand_placed" uses the level's boss waypoints instead, and "bypassed" spawns no bosses
+	-- If set to "hand_placed", bosses spawn at the level's boss waypoints. If nil, they spawn according to the
+	-- recurring_distance boss settings below. "bypassed" spawns none
 	-- boss_spawning_method = "hand_placed",
-	-- Boss events come every recurring_distance meters along the main path, from safe_dist on
 	boss_events = {
 		recurring_distance = 300,
 		safe_dist = 150,
 	},
-	-- The same for rare events. disabled = true turns them off
+	-- disabled = true turns off rare events
 	rare_events = {
 		recurring_distance = 1500,
 		safe_dist = 50,
 	},
 
-	-- Sound
-	ambient_sound_event = "silent_default_world_sound",
-	environment_state = "exterior",
-	player_aux_bus_name = "environment_reverb_outside",
-	source_aux_bus_name = "environment_reverb_outside_source",
+	knocked_down_setting = "knocked_down", -- Environment settings for when players are knocked down
+	player_aux_bus_name = "environment_reverb_outside", -- Sound settings
+	source_aux_bus_name = "environment_reverb_outside_source", -- Sound settings
+	environment_state = "exterior", -- Sound settings
+	ambient_sound_event = "silent_default_world_sound", -- Sound settings
+	level_particle_effects = {}, -- Level particle effects, if any
+	level_screen_effects = {}, -- Camera screen space effects, if any, like rain
+	locations = {}, -- Level locations, if any
 
-	knocked_down_setting = "knocked_down",
-	level_particle_effects = {},
-	-- Screen effects, like rain
-	level_screen_effects = {},
-	-- The text ids of the level's locations
-	locations = {},
+	-- environment_variations = {}, -- Weather variations of the level's environment, if any
+	-- loading_screen_wwise_events = {}, -- Lines spoken on the loading screen, if any
 
-	-- Other environments the level can have
-	-- environment_variations = {},
-	-- Lines spoken on the loading screen
-	-- loading_screen_wwise_events = {},
-
-	-- How many pickups spawn. normal is Recruit, and the other difficulties use default. primary ones are on the main
-	-- path, secondary ones off it.
+	-- Pickup settings for each difficulty (normal, hard, harder, hardest, cataclysm) if wanted, or use default as a
+	-- fallback
 	pickup_settings = {
 		default = {
-			primary = {
+			primary = { -- Primary pickup spawners
 				ammo = 4,
 				grenades = 4,
 				painting_scrap = 3,
@@ -58,7 +53,7 @@ return {
 					lamp_oil = 4,
 				},
 			},
-			secondary = {
+			secondary = { -- Bonus spawners (off the main path)
 				ammo = 3,
 				grenades = 4,
 				healing = 3,
