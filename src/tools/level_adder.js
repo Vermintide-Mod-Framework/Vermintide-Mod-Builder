@@ -62,16 +62,15 @@ export function addLevel(modName, levelName) {
     _linkLevels(modName, done);
     contentSetup.addEditorRequires(done);
     contentSetup.register(modName, levelName, done);
-    _addTome(modName, levelName, done, []);
+    _addTome(modName, levelName, done);
 
     return done;
 }
 
 // Rewrites levels.lua and re-adds anything missing in the Content for every level in config.json.
-// Returns the level names, messages and warnings.
+// Returns the level names and messages.
 export function syncLevels(modName) {
     const done = [];
-    const warnings = [];
     const levelNames = Object.keys(modConfig.read(modName).levels);
 
     for (const levelName of levelNames) {
@@ -86,10 +85,10 @@ export function syncLevels(modName) {
 
     for (const levelName of levelNames) {
         contentSetup.register(modName, levelName, done);
-        _addTome(modName, levelName, done, warnings);
+        _addTome(modName, levelName, done);
     }
 
-    return { levelNames, done, warnings };
+    return { levelNames, done };
 }
 
 // Undoes addLevel, but keeps the level's folder. Returns a list of messages.
@@ -163,15 +162,12 @@ export function refreshLinks(modName, onlyLinked) {
     return done;
 }
 
-// Adds the level's tome to the mod's package and the Content's level package. A package with a missing tome won't
-// build, and the editor can't compute one for an empty level, so if there's no tome yet we just warn.
-function _addTome(modName, levelName, done, warnings) {
+// Adds the level's tome to the mod's package and the Content's level package once the level editor has made it.
+// A package that lists a missing tome won't build.
+function _addTome(modName, levelName, done) {
     const levelResource = _levelResource(modName, levelName);
 
     if (!fs.existsSync(_mod(modName, `${levelResource}.tome`))) {
-        warnings.push(
-            `${levelName} has no world.tome yet. Compute occlusion culling in the level editor, then run vmb sync ${modName}.`
-        );
         return;
     }
 

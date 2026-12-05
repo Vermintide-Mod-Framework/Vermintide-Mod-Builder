@@ -176,16 +176,13 @@ test('a level name only compared with == somewhere is free', () => {
     addLevel();
 });
 
-test('sync lists the tome once there is one, and warns until then', () => {
+test('sync lists the tome once there is one', () => {
     addLevel();
-
-    const { warnings } = levelAdder.syncLevels(MOD);
-    assert.match(warnings[0], /my_level has no world\.tome yet/);
+    assert.doesNotMatch(read(modDir, `resource_packages/${MOD}/${MOD}.package`), /tome = /);
 
     writeFiles(modDir, { [`${LEVEL_DIR}/world.tome`]: 'tome' });
-    const result = levelAdder.syncLevels(MOD);
+    levelAdder.syncLevels(MOD);
 
-    assert.deepEqual(result.warnings, []);
     assert.match(
         read(modDir, `resource_packages/${MOD}/${MOD}.package`),
         /tome = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/

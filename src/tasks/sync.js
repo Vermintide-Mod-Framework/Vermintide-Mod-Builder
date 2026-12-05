@@ -18,7 +18,7 @@ export default async function taskSync() {
 
     try {
         await modTools.getContentDir();
-        const { levelNames, done, warnings } = levelAdder.syncLevels(modName);
+        const { levelNames, done } = levelAdder.syncLevels(modName);
 
         if (levelNames.length === 0) {
             console.log(`${modName} has no levels in its config.json. vmb add level adds them there.`);
@@ -30,8 +30,6 @@ export default async function taskSync() {
         if (done.length === 0) {
             console.log('Nothing to sync');
         }
-
-        warnings.forEach(warning => print.warn(warning));
     } catch (syncError) {
         print.error(syncError);
         return { exitCode: 1, finished: true };

@@ -88,9 +88,7 @@ export default async function taskWatch() {
             }
 
             case 'sync': {
-                const { done, warnings } = levelAdder.syncLevels(modName);
-                done.forEach(line => console.log(line));
-                warnings.forEach(warning => print.warn(warning));
+                levelAdder.syncLevels(modName).done.forEach(line => console.log(line));
                 break;
             }
 
