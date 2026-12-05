@@ -23,23 +23,32 @@ return {
 		safe_dist = 50,
 	},
 
-	knocked_down_setting = "knocked_down", -- Environment settings for when players are knocked down
-	player_aux_bus_name = "environment_reverb_outside", -- Sound settings
-	source_aux_bus_name = "environment_reverb_outside_source", -- Sound settings
-	environment_state = "exterior", -- Sound settings
-	ambient_sound_event = "silent_default_world_sound", -- Sound settings
-	level_particle_effects = {}, -- Level particle effects, if any
-	level_screen_effects = {}, -- Camera screen space effects, if any, like rain
-	locations = {}, -- Level locations, if any
+	-- Sound settings
+	player_aux_bus_name = "environment_reverb_outside",
+	source_aux_bus_name = "environment_reverb_outside_source",
+	environment_state = "exterior",
+	ambient_sound_event = "silent_default_world_sound",
 
-	-- environment_variations = {}, -- Weather variations of the level's environment, if any
-	-- loading_screen_wwise_events = {}, -- Lines spoken on the loading screen, if any
+	-- Environment settings for when players are knocked down
+	knocked_down_setting = "knocked_down",
+	-- Level particle effects, if any
+	level_particle_effects = {},
+	-- Camera screen space effects, if any, like rain
+	level_screen_effects = {},
+	-- Level locations, if any
+	locations = {},
+
+	-- Weather variations of the level's environment, if any
+	-- environment_variations = {},
+	-- Lines spoken on the loading screen, if any
+	-- loading_screen_wwise_events = {},
 
 	-- Pickup settings for each difficulty (normal, hard, harder, hardest, cataclysm) if wanted, or use default as a
 	-- fallback
 	pickup_settings = {
 		default = {
-			primary = { -- Primary pickup spawners
+			-- Primary pickup spawners
+			primary = {
 				ammo = 4,
 				grenades = 4,
 				painting_scrap = 3,
@@ -53,7 +62,8 @@ return {
 					lamp_oil = 4,
 				},
 			},
-			secondary = { -- Bonus spawners (off the main path)
+			-- Bonus spawners (off the main path)
+			secondary = {
 				ammo = 3,
 				grenades = 4,
 				healing = 3,
