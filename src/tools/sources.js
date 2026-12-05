@@ -42,14 +42,15 @@ const BINARY_EXTENSIONS = [
     '.umbrascene',
     '.mod_bundle',
     '.dmp',
+    '.bsi',
     '.bsiz',
     '.ttf',
     '.otf'
 ];
 const MAX_TEXT_FILE_SIZE = 8 * 1024 * 1024;
 
-// A quoted resource path, e.g. "units/props/barrel_01"
-const REFERENCE_PATTERN = /"([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.-]+)+)"/g;
+// A resource path in double or single quotes, e.g. "units/props/barrel_01" or 'units/props/inn/*'
+const REFERENCE_PATTERN = /(["'])([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.*-]+)+)\1/g;
 
 // The Content first, then source_dirs
 async function _getRoots() {
@@ -85,10 +86,11 @@ export async function resolve(modName) {
     const topLevelFiles = TOP_LEVEL_FILES.filter(name =>
         sourceRoots.some(root => fs.existsSync(path.combine(root, name)))
     );
-    const modFiles = _modFiles(modDir, await modTools.getBundleDirs(modName));
-    const used = _filesUsed(modFiles, sourceRoots, new Map(), modDir, settings);
+    // The mod's ignored_dirs aren't compiled, so what they reference isn't needed
+    const skippedDirs = [...(await modTools.getBundleDirs(modName)), ...modConfig.ignoredDirs(modName)];
+    const used = _filesUsed(_modFiles(modDir, skippedDirs), sourceRoots, new Map(), modDir, settings);
 
-    const lines = [...topLevelFiles, ...[...used.keys()].sort()];
+    const lines = [...topLevelFiles, ...[...used.values()].map(source => source.relative).sort()];
     const listFile = _listFile(modName);
     const text = lines.join('\n') + '\n';
     const changed = !fs.existsSync(listFile) || fs.readFileSync(listFile, 'utf8') !== text;
@@ -125,9 +127,10 @@ function _resolveSettings(modName) {
     return settings;
 }
 
+// Case-insensitive, like Windows paths
 function _patternRegExp(pattern) {
     const parts = pattern.split('**').map(part => part.split('*').map(_escapeRegExp).join('[^/]*'));
-    return new RegExp(`^${parts.join('.*')}$`);
+    return new RegExp(`^${parts.join('.*')}$`, 'i');
 }
 
 function _escapeRegExp(text) {
@@ -140,34 +143,31 @@ function _matches(regExp, relative) {
     return regExp.test(relative) || regExp.test(withoutExtension);
 }
 
-function _includedFiles(patterns, sourceRoots, listings) {
-    const files = [];
+// The files a resource path or pattern names in the source folders. The first source folder that has a file wins.
+function _filesNamed(reference, sourceRoots, listings) {
+    if (!reference.includes('*')) {
+        return _filesFor(reference, sourceRoots, listings);
+    }
 
-    for (const pattern of patterns) {
-        if (!pattern.includes('*')) {
-            files.push(..._filesFor(pattern, sourceRoots, listings));
+    // Only search below the part before the first wildcard
+    const fixedDirs = reference.slice(0, reference.indexOf('*')).split('/').slice(0, -1).join('/');
+    const regExp = _patternRegExp(reference);
+    const files = [];
+    const found = new Set();
+
+    for (const root of sourceRoots) {
+        const searchDir = path.combine(root, fixedDirs);
+
+        if (!fs.existsSync(searchDir)) {
             continue;
         }
 
-        // Only search below the part before the first wildcard
-        const fixedDirs = pattern.slice(0, pattern.indexOf('*')).split('/').slice(0, -1).join('/');
-        const regExp = _patternRegExp(pattern);
-        const found = new Set();
+        for (const file of _allFilesIn(searchDir, [])) {
+            const relative = _relative(root, file);
 
-        for (const root of sourceRoots) {
-            const searchDir = path.combine(root, fixedDirs);
-
-            if (!fs.existsSync(searchDir)) {
-                continue;
-            }
-
-            for (const file of _allFilesIn(searchDir, [])) {
-                const relative = _relative(root, file);
-
-                if (_matches(regExp, relative) && !found.has(relative) && !_isSkipped(file)) {
-                    found.add(relative);
-                    files.push({ relative, file });
-                }
+            if (_matches(regExp, relative) && !found.has(relative.toLowerCase()) && !_isSkipped(file)) {
+                found.add(relative.toLowerCase());
+                files.push({ relative, file });
             }
         }
     }
@@ -181,25 +181,38 @@ export async function stage(modName, stagingDir) {
     const sourceRoots = await _getRoots();
     const skippedDirs = await modTools.getBundleDirs(modName);
 
-    // relative path -> source file. The mod's files come last, so they win over game files with the same path.
-    const needed = new Map([
-        ..._filesListed(_listFile(modName), sourceRoots),
-        ..._modFiles(modDir, skippedDirs).map(file => [_relative(modDir, file), file])
-    ]);
+    // Lower-case relative path -> { relative, file }. Windows paths ignore case, so neither does this.
+    // The mod's files come last, so they win over game files with the same path.
+    const needed = new Map(
+        [
+            ..._filesListed(_listFile(modName), sourceRoots),
+            ..._modFiles(modDir, skippedDirs).map(file => ({ relative: _relative(modDir, file), file }))
+        ].map(source => [source.relative.toLowerCase(), source])
+    );
 
     _copyNeeded(needed, stagingDir);
     _removeUnneeded(needed, stagingDir);
 }
 
+// Without sources.txt, skippedDirs, and names starting with a dot unless include_dot_files is set
 function _modFiles(modDir, skippedDirs) {
     const listFile = path.combine(modDir, LIST_FILE);
+    const includeDotFiles = config.get('includeDotFiles');
+
     return _allFilesIn(
         modDir,
         skippedDirs.map(dir => path.fix(dir))
-    ).filter(file => file !== listFile);
+    ).filter(
+        file =>
+            file !== listFile &&
+            (includeDotFiles ||
+                !_relative(modDir, file)
+                    .split('/')
+                    .some(name => name.startsWith('.')))
+    );
 }
 
-// Follows references recursively. Returns a map of relative path -> source file.
+// Follows references recursively. Returns a map of lower-case relative path -> { relative, file }.
 // Skips the mod's own files, which the Content can reach through the levels junction, and game files the mod has
 // its own copy of.
 function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
@@ -209,8 +222,10 @@ function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
     const realDirs = new Map();
 
     const use = source => {
+        const key = source.relative.toLowerCase();
+
         if (
-            used.has(source.relative) ||
+            used.has(key) ||
             settings.isIgnored(source.relative) ||
             _isInside(_realDir(source.file, realDirs), modRealDir) ||
             fs.existsSync(path.combine(modDir, source.relative))
@@ -218,27 +233,29 @@ function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
             return;
         }
 
-        used.set(source.relative, source.file);
+        used.set(key, source);
 
         if (_isText(source.file)) {
             queue.push(source.file);
         }
     };
 
-    _includedFiles(settings.include, sourceRoots, listings).forEach(use);
+    for (const pattern of settings.include) {
+        _filesNamed(pattern, sourceRoots, listings).forEach(use);
+    }
 
     while (queue.length > 0) {
         for (const reference of _referencesIn(queue.pop())) {
-            _filesFor(reference, sourceRoots, listings).forEach(use);
+            _filesNamed(reference, sourceRoots, listings).forEach(use);
         }
     }
 
     return used;
 }
 
-// Reads sources.txt into a map of relative path -> source file. The first source folder that has the file wins.
+// Reads sources.txt into a list of { relative, file }. The first source folder that has the file wins.
 function _filesListed(listFile, sourceRoots) {
-    const listed = new Map();
+    const listed = [];
 
     for (const relative of fs.readFileSync(listFile, 'utf8').split(/\r?\n/)) {
         if (!relative) {
@@ -251,7 +268,7 @@ function _filesListed(listFile, sourceRoots) {
             throw new Error(`"${relative}" in "${listFile}" is in none of the source folders. Run vmb resolve again.`);
         }
 
-        listed.set(relative, path.combine(root, relative));
+        listed.push({ relative, file: path.combine(root, relative) });
     }
 
     return listed;
@@ -295,14 +312,14 @@ function _referencesIn(file) {
         return [];
     }
 
-    return new Set(Array.from(text.matchAll(REFERENCE_PATTERN), match => match[1]));
+    return new Set(Array.from(text.matchAll(REFERENCE_PATTERN), match => match[2]));
 }
 
-// Returns every file with the resource's name, whatever the extension: a unit's .unit, .bsi and .physics, a texture's
-// .texture and .dds, etc. The first source folder that has a file wins.
+// Returns every file with the resource's name, whatever the extension and case: a unit's .unit, .bsi and .physics, a
+// texture's .texture and .dds, etc. The first source folder that has a file wins.
 function _filesFor(reference, sourceRoots, listings) {
     const relativeDir = path.dirname(reference);
-    const wantedName = path.basename(reference);
+    const wantedName = path.basename(reference).toLowerCase();
 
     const files = [];
     const found = new Set();
@@ -311,13 +328,14 @@ function _filesFor(reference, sourceRoots, listings) {
         const sourceDir = path.combine(root, relativeDir);
 
         for (const fileName of _listing(sourceDir, listings)) {
-            const stem = path.basename(fileName, path.extname(fileName));
+            const lowerName = fileName.toLowerCase();
+            const stem = path.basename(lowerName, path.extname(lowerName));
 
             // The reference may or may not have an extension
-            const named = stem === wantedName || fileName === wantedName;
+            const named = stem === wantedName || lowerName === wantedName;
 
-            if (named && !found.has(fileName) && !_isSkipped(fileName)) {
-                found.add(fileName);
+            if (named && !found.has(lowerName) && !_isSkipped(fileName)) {
+                found.add(lowerName);
                 files.push({ relative: path.combine(relativeDir, fileName), file: path.combine(sourceDir, fileName) });
             }
         }
@@ -366,7 +384,7 @@ function _isText(file) {
 
 // Copies new and changed files and keeps their mtime, so the compiler only recompiles what changed
 function _copyNeeded(needed, stagingDir) {
-    for (const [relative, source] of needed) {
+    for (const { relative, file: source } of needed.values()) {
         const staged = path.combine(stagingDir, relative);
         const sourceStats = fs.statSync(source);
 
@@ -393,7 +411,7 @@ function _removeUnneeded(needed, stagingDir) {
     }
 
     for (const file of _allFilesIn(stagingDir, [])) {
-        if (!needed.has(_relative(stagingDir, file))) {
+        if (!needed.has(_relative(stagingDir, file).toLowerCase())) {
             fs.unlinkSync(file);
         }
     }

@@ -19,4 +19,4 @@ Each mod has its own settings in `config.json` in its folder.
 
 - `"levels": {}` - the mod's levels. See [add](Command-Add).
 - `"resolve": {}` - see [resolve](Command-Resolve).
-- `"ignored_dirs": []` - folders in the mod that [watch](Command-Watch) and `build --source` skip.
+- `"ignored_dirs": []` - folders in the mod that [watch](Command-Watch), [resolve](Command-Resolve) and `build --source` skip.

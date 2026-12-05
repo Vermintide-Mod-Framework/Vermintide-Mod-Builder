@@ -7,7 +7,7 @@ import * as config from '../modules/config.js';
 // A mod's config.json:
 //   levels: the mod's levels, by name
 //   resolve: settings for vmb resolve
-//   ignored_dirs: folders in the mod that vmb watch and build --source skip
+//   ignored_dirs: folders in the mod that vmb watch, resolve and build --source skip
 // Missing sections (or a missing file) read as empty.
 
 export const CONFIG_FILE = 'config.json';

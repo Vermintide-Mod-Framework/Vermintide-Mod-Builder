@@ -382,6 +382,20 @@ bringing everything up to date.
   mod_tools files exactly as Steam ships them.
 - Not yet tried in ToolCenter: that the vmb DLC's package compiles and loads, and that a level plays and finishes.
 
+## Scanner improvements
+
+The user asked (2026-12-05) to improve resolve's scanner, after the design review found what it misses:
+
+- Paths in single quotes count, as Lua uses both.
+- A reference with a wildcard, like a package's `"units/props/inn/*"`, takes every resource it matches, with the same
+  matching as `include`.
+- File and folder names match whatever their case, and paths are compared in lower case, so staging doesn't delete a
+  file whose folder is already staged with different capitals.
+- `.bsi` files are compressed binaries and aren't read for references anymore.
+- Folders whose names start with a dot (unless `include_dot_files`) and the mod's `ignored_dirs` aren't scanned.
+
+On a copy of Example Mission against the real Content, it lists the same 116 files as before, in about a second.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.

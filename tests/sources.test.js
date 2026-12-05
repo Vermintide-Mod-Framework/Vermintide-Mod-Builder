@@ -15,7 +15,7 @@ beforeEach(() => {
     dir = makeTempDir();
     content = dir + '/content';
     modDir = dir + '/mods/my_mod';
-    config.set('modsDir', dir + '/mods', 'contentDir', content, 'sourceDirs', []);
+    config.set('modsDir', dir + '/mods', 'contentDir', content, 'sourceDirs', [], 'includeDotFiles', false);
     cl.init([]);
     cfg.init();
 
@@ -127,4 +127,61 @@ test("the mod's own copy of a game file isn't listed, and is the one staged", as
     await sources.stage('my_mod', `${dir}/staging`);
 
     assert.equal(read(`${dir}/staging`, 'units/props/barrel/barrel.unit'), 'mine\n');
+});
+
+test('single-quoted paths are followed too', async () => {
+    writeFiles(modDir, { 'scripts/mods/my_mod/my_mod.lua': "spawn('units/enemies/rat/rat')\n" });
+    await sources.resolve('my_mod');
+
+    assert.ok(listed().includes('units/enemies/rat/rat.unit'));
+});
+
+test('a wildcard reference takes every resource in its folder, and follows them', async () => {
+    writeFiles(modDir, {
+        'resource_packages/my_mod/my_mod.package': 'unit = [\n\t"units/props/barrel/*"\n]\n',
+        'scripts/mods/my_mod/my_mod.lua': ''
+    });
+    writeFiles(content, { 'units/props/barrel/keg.unit': 'keg\n' });
+    await sources.resolve('my_mod');
+
+    for (const file of [
+        'units/props/barrel/barrel.unit',
+        'units/props/barrel/keg.unit',
+        'textures/barrel_df.texture'
+    ]) {
+        assert.ok(listed().includes(file), file);
+    }
+});
+
+test('references find files whatever their case', async () => {
+    writeFiles(content, { 'environment/textures/Skydome_Blue.texture': 'sky\n' });
+    writeFiles(modDir, { 'scripts/mods/my_mod/my_mod.lua': 'load("environment/textures/skydome_blue")\n' });
+    await sources.resolve('my_mod');
+
+    assert.ok(listed().includes('environment/textures/Skydome_Blue.texture'));
+});
+
+test("dot folders and the mod's ignored_dirs aren't scanned", async () => {
+    writeFiles(modDir, {
+        'scripts/mods/my_mod/my_mod.lua': '',
+        '.git/notes': '"units/enemies/rat/rat"',
+        'art/notes.txt': '"units/extra/crate"',
+        'config.json': '{ "ignored_dirs": ["art"] }'
+    });
+    await sources.resolve('my_mod');
+
+    assert.ok(!listed().includes('units/enemies/rat/rat.unit'));
+    assert.ok(!listed().includes('units/extra/crate.unit'));
+});
+
+test('staging keeps a listed file whose folder is already staged with different capitals', async () => {
+    writeFiles(modDir, { 'sources.txt': 'units/props/barrel/barrel.unit\n' });
+    writeFiles(`${dir}/staging`, { 'Units/Props/Barrel/barrel.unit': 'old' });
+
+    await sources.stage('my_mod', `${dir}/staging`);
+
+    assert.equal(
+        read(`${dir}/staging`, 'units/props/barrel/barrel.unit'),
+        'material = "units/props/barrel/barrel_mat"\n'
+    );
 });
