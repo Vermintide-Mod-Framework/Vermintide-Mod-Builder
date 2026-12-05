@@ -18,7 +18,7 @@ When it starts, it runs `sync` and `refresh` once for each mod, to catch up on c
 
 ### Parameters
 
-`--actions <action1>,<action2>...` - run these actions instead of the ones in `watch_actions`.
+`--actions <action1>,<action2>...` - run these actions instead of the ones in `watch_actions` in [.vmbrc](Configuration).
 
 `--no-sync`, `--no-resolve`, `--no-build`, `--no-refresh` - skip an action.
 
