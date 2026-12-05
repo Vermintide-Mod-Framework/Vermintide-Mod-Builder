@@ -100,14 +100,14 @@ export async function copyIfDoesntExist(sourceFile, destFile) {
 
     return await new Promise((resolve, reject) => {
         vinyl
-            .src(sourceFile, { base: sourcePath.dir })
+            .src(sourceFile, { base: sourcePath.dir, encoding: false })
             .pipe(
                 rename(p => {
                     p.basename = destPath.name;
                     p.extname = destPath.ext;
                 })
             )
-            .pipe(vinyl.dest(destPath.dir))
+            .pipe(vinyl.dest(destPath.dir, { encoding: false }))
             .on('error', reject)
             .on('end', resolve);
     });

@@ -39,9 +39,11 @@ export async function copyTemplate(params) {
 
     // Copy folder, renaming files and dirs and replacing contents
     // config already has a blob definition for which files should be copied and modified
+    // vinyl-fs reads and writes files as UTF-8 unless encoding is false, which breaks images.
+    // gulp-replace skips binary files.
     await new Promise((resolve, reject) => {
         vinyl
-            .src(config.get('modSrc'), { base: templateDir })
+            .src(config.get('modSrc'), { base: templateDir, encoding: false })
             .pipe(replace(regexName, modName))
             .pipe(replace(regexTitle, params.title))
             .pipe(replace(regexDescription, params.description))
@@ -51,7 +53,7 @@ export async function copyTemplate(params) {
                     p.basename = p.basename.replace(regexName, modName);
                 })
             )
-            .pipe(vinyl.dest(modDir))
+            .pipe(vinyl.dest(modDir, { encoding: false }))
             .on('error', reject)
             .on('end', resolve);
     });
@@ -60,8 +62,8 @@ export async function copyTemplate(params) {
     if (config.get('coreSrc').length > 0) {
         await new Promise((resolve, reject) => {
             vinyl
-                .src(config.get('coreSrc'), { base: templateDir })
-                .pipe(vinyl.dest(modDir))
+                .src(config.get('coreSrc'), { base: templateDir, encoding: false })
+                .pipe(vinyl.dest(modDir, { encoding: false }))
                 .on('error', reject)
                 .on('end', resolve);
         });

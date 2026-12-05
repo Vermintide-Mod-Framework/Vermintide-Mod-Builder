@@ -372,8 +372,8 @@ async function _copySource(modName, targetBundleDir, bundleDirs = [], itemPrevie
     console.log(`Copying source files to "${sourcePath}"`);
     return await new Promise((resolve, reject) => {
         vinyl
-            .src(src, { base: modDir, dot: config.get('includeDotFiles') })
-            .pipe(vinyl.dest(sourcePath))
+            .src(src, { base: modDir, dot: config.get('includeDotFiles'), encoding: false })
+            .pipe(vinyl.dest(sourcePath, { encoding: false }))
             .on('error', reject)
             .on('end', resolve);
     });

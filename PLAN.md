@@ -344,5 +344,12 @@ that way, and minimist's header now says what was changed in it: `--no-x` sets `
       rewritten; `pnpm format:check`, `pnpm lint` and the tests pass.
 - [x] `editor_requires.lua` made by `vmb add level` and `vmb sync`, covered by a unit test. Not yet tried by the mod
       dev whose path generation failed.
+- [x] The pre-release workflow published "VMB v2.0.0-alpha4" (2026-12-05), after `.gitattributes` made checkouts LF:
+      the Windows runner checked files out as CRLF, and `pnpm format:check` failed on every file. The workflows use
+      actions that run on Node 24.
+- [x] Binary files copied with `vinyl-fs` keep their bytes: since the dependency update, `vinyl-fs` 4 read and wrote
+      every file as UTF-8, so `vmb create` mangled the template's `item_preview.png` (found in test_level_123, made with
+      alpha4), and `publish` and `build --source` would mangle binaries too. They pass `encoding: false` now; a unit
+      test checks `create` and the preview copy.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
       run with its terror events.
