@@ -45,6 +45,8 @@ export default async function taskInfo() {
 
         console.log(`Folder: "${modDir}"`);
 
+        const cfgData = cfgExists ? await cfg.readFile(cfg.getPath(modName)) : null;
+
         try {
             const modId = await modTools.getModId(modName);
             console.log(`Published: ${uploader.formUrl(modId)}`);
@@ -54,6 +56,10 @@ export default async function taskInfo() {
                 : `"${cfgDir}/${cfgBase}" not found`;
 
             print.warn(`Not published (${explanation})`);
+        }
+
+        if (cfgExists) {
+            console.log(`Visibility: ${cfg.getValue(cfgData, 'visibility', 'string') ?? 'not set'}`);
         }
 
         let bundleDir = null;
@@ -91,16 +97,12 @@ export default async function taskInfo() {
         }
 
         if (cfgExists) {
-            const cfgData = await cfg.readFile(cfg.getPath(modName));
-
             if (showCfg) {
                 console.log(`${cfgBase} in "${cfgDir}":`);
                 console.log(str.rmn(cfgData).replace(/^/gm, '  '));
             } else {
                 console.log(`Found ${cfgBase} in "${cfgDir}"`);
             }
-
-            console.log(`Visibility: ${cfg.getValue(cfgData, 'visibility', 'string') ?? 'not set'}`);
         } else {
             print.warn(`No ${cfgBase} in "${cfgDir}"`);
         }
