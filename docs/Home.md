@@ -1,4 +1,4 @@
-A Windows CLI program created to ease the ever-growing pain of creating, building and uploading mods for Vermintide 2, and making levels for them. Vermintide 1 mods are made with [vmb 1.8](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/tag/1.8.4).
+A Windows CLI program created to ease the ever-growing pain of creating, building and uploading mods for Vermintide 2, and making levels for them. Vermintide 1 mods are made with [vmb 1.9.1](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/tag/1.9.1).
 
     vmb <command> [command-specific params] [-f <mods_folder>] [--cfg <path_to_item_cfg>] [--dot]
                                             [--rc <config_folder>] [--reset] [--use-fallback] [--cwd] [--debug]

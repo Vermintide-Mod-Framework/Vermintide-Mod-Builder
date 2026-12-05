@@ -270,7 +270,7 @@ The user asked (2026-12-05) to keep the wiki in vmb's repo, pack it into the exe
 to the wiki from there.
 
 - The pages are in `docs`, named as wiki pages without the `:` the old ones had (`Command-:-Build` is `Command-Build`),
-  which Windows can't have in a file name. The user chose to drop it, though vmb 1.8 and alphas 1 to 5 link to the
+  which Windows can't have in a file name. The user chose to drop it, though vmb 1.x and alphas 1 to 5 link to the
   old names; there are no stub pages under them.
 - The old wiki's pages were for vmb 1.x. They're updated for vmb 2: no `-g` or Vermintide 1 folders, `itemV2.cfg`,
   `keep_as_is`, `--dot`, the .vmbrc options vmb 2 has. Pages for `resolve`, `add`, `remove`, `sync` and `refresh`
