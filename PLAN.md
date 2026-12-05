@@ -376,10 +376,9 @@ bringing everything up to date.
 - Each level still has its own package and terror events file. The game finds terror events by the file name
   `terror_events_<level>` (terror_event_blueprints.lua).
 - `content_setup.js` does all this; `level_adder.js` keeps the mod's files and the junctions.
-- Levels set up by older versions move over on the first add, sync or remove: the old statistics file lists them, and
-  their entries come out of `mod_tools.package`, `level_settings_mod_tools.lua` and the mod_tools entry in
-  `dlc_settings.lua`. Run on copies of the user's real files, it moved example_level and test_level and left both
-  mod_tools files exactly as Steam ships them.
+- A one-time migration moved the user's Content off the old mod_tools setup (example_level and test_level, both
+  mod_tools files left exactly as Steam ships them), then was removed: no migration code between alpha versions (the
+  user asked, 2026-12-05). A Content set up by an older alpha needs its old entries cleaned up by hand.
 - Not yet tried in ToolCenter: that the vmb DLC's package compiles and loads, and that a level plays and finishes.
 
 ## Scanner improvements

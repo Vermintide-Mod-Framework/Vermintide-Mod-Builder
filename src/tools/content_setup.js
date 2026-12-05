@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 
 import * as path from '../lib/path.js';
-import * as packageFile from '../lib/package_file.js';
 import { newlineOf } from '../lib/str.js';
 
 import * as config from '../modules/config.js';
@@ -32,14 +31,6 @@ const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
 const DLC_SETTINGS = 'scripts/settings/dlc_settings.lua';
 const DLC_SETTINGS_HOOK = 'DLCSettings.vmb = {';
 const EDITOR_REQUIRES = 'editor_requires.lua';
-
-// Where vmb versions before vmb_levels.lua put their setup, in the mod_tools DLC
-const OLD_PACKAGE = 'resource_packages/dlcs/mod_tools.package';
-const OLD_LEVEL_SETTINGS = 'scripts/settings/dlcs/mod_tools/level_settings_mod_tools.lua';
-const OLD_STATISTICS = 'scripts/settings/dlcs/mod_tools/statistics_definitions_mod_tools';
-
-// Plain Lua tables next to level.lua that the game reads at boot
-const LEVEL_DATA_FILES = ['level_settings', 'missions', 'terror_events'];
 
 function _content(relative = '') {
     return path.combine(config.get('contentDir'), relative);
@@ -73,13 +64,7 @@ export function checkLevelKeyFree(modName, levelName) {
         throw new Error(`The mod ${owner} already has a level named "${levelName}". Choose another name.`);
     }
 
-    const ownFiles = [VMB_LEVEL_SETTINGS, OLD_LEVEL_SETTINGS];
-
     for (const file of _luaFilesIn(_content('scripts'))) {
-        if (ownFiles.some(ownFile => file.endsWith(ownFile))) {
-            continue;
-        }
-
         if (_definesLevelKey(fs.readFileSync(file, 'utf8'), levelName)) {
             throw new Error(`The game already has a level named "${levelName}" (${file}). Choose another name.`);
         }
@@ -88,7 +73,7 @@ export function checkLevelKeyFree(modName, levelName) {
 
 // Adds whatever is missing for the level, and brings vmb's files and the dlc_settings.lua entry up to date
 export function register(modName, levelName, done) {
-    const levels = _migrateOldSetup(done);
+    const levels = _readLevels();
 
     const levelDir = _levelDir(modName, levelName);
     const levelResource = `${levelDir}/world`;
@@ -114,7 +99,7 @@ export function register(modName, levelName, done) {
 
 // Deletes the level's files in the Content and takes it out of vmb's files
 export function unregister(modName, levelName, done) {
-    const levels = _migrateOldSetup(done);
+    const levels = _readLevels();
 
     for (const relative of [
         `${_packageResource(modName, levelName)}.package`,
@@ -215,100 +200,6 @@ function _addDlcSettingsHook(done) {
     const newline = newlineOf(text);
     fs.writeFileSync(file, text.trimEnd() + newline + templates.render('content/dlc_settings_vmb.lua', {}, newline));
     done.push(`Added DLCSettings.vmb to "${file}"`);
-}
-
-// Moves levels set up by older vmb versions out of the mod_tools DLC's files. The old statistics file lists every
-// level they set up. Returns the levels for vmb_levels.lua: the ones it has, plus the moved ones.
-function _migrateOldSetup(done) {
-    const levels = _readLevels();
-    const oldStatistics = _content(`${OLD_STATISTICS}.lua`);
-
-    if (!fs.existsSync(oldStatistics)) {
-        return levels;
-    }
-
-    const levelSettingsFile = _content(OLD_LEVEL_SETTINGS);
-    const levelSettings = _readIfExists(levelSettingsFile);
-    const lines = levelSettings.split(/\r?\n/);
-    const oldPackage = _content(OLD_PACKAGE);
-    const moved = [];
-
-    for (const [, levelName] of _readIfExists(oldStatistics).matchAll(/^add_level_statistics\("([a-z0-9_]+)"\)/gm)) {
-        const modName = new RegExp(`level_name = "levels/([^/"]+)/${levelName}/world"`).exec(levelSettings)?.[1];
-        const oldEntries = [_terrorEventsResource(levelName)];
-
-        if (modName) {
-            if (!levels.some(level => level.name === levelName)) {
-                levels.push({ name: levelName, mod: modName });
-            }
-
-            moved.push(levelName);
-            oldEntries.push(
-                _packageResource(modName, levelName),
-                ...LEVEL_DATA_FILES.map(name => `${_levelDir(modName, levelName)}/${name}`)
-            );
-
-            const loop = `^for .* in pairs\\(require\\("${_levelDir(modName, levelName)}/level_settings"\\)\\)`;
-            _removeBlock(lines, new RegExp(loop), 'end');
-        }
-
-        _removeBlock(lines, new RegExp(`^LevelSettings\\.${levelName}\\s*=`), '}');
-
-        if (fs.existsSync(oldPackage)) {
-            oldEntries.forEach(entry => packageFile.removeFromList(oldPackage, entry));
-        }
-    }
-
-    if (levelSettings) {
-        fs.writeFileSync(levelSettingsFile, lines.join(newlineOf(levelSettings)));
-    }
-
-    if (fs.existsSync(oldPackage)) {
-        packageFile.removeFromList(oldPackage, OLD_STATISTICS);
-    }
-
-    _removeOldStatisticsEntry();
-    fs.unlinkSync(oldStatistics);
-
-    done.push(`Moved ${moved.join(', ') || 'nothing'} out of the mod_tools DLC's files into vmb's own files`);
-    return levels;
-}
-
-// The statistics_definitions list older versions added to the mod_tools entry in dlc_settings.lua
-function _removeOldStatisticsEntry() {
-    const file = _content(DLC_SETTINGS);
-    const text = _readIfExists(file);
-    const entry = new RegExp(`\\r?\\n[ \\t]*statistics_definitions = \\{\\s*"${OLD_STATISTICS}",\\s*\\},`);
-
-    if (entry.test(text)) {
-        fs.writeFileSync(file, text.replace(entry, ''));
-    }
-}
-
-// Removes lines from the one matching start through the next line equal to end, along with the comments and the
-// blank line above it. Returns false if start isn't found.
-function _removeBlock(lines, start, end) {
-    let first = lines.findIndex(line => start.test(line));
-
-    if (first === -1) {
-        return false;
-    }
-
-    const last = lines.indexOf(end, first);
-    if (last === -1) {
-        throw new Error(`No "${end}" after "${lines[first]}"`);
-    }
-
-    while (first > 0 && lines[first - 1].startsWith('--')) {
-        first--;
-    }
-
-    if (first > 0 && lines[first - 1].trim() === '') {
-        first--;
-    }
-
-    lines.splice(first, last - first + 1);
-    return true;
 }
 
 function _definesLevelKey(text, levelKey) {
