@@ -518,8 +518,8 @@ how to get it (`vmb update`, or `vmb update --pre`) (the user asked, 2026-12-06)
 - The check starts with the command and never delays it: it gives up after a few seconds
   (`AbortSignal.timeout`), and its answer is printed only if it came before the command finished. A failed check
   prints nothing.
-- The day of the last check is kept in a small file next to `vmb.exe`, not in `.vmbrc`, so the modder's settings
-  aren't rewritten every day.
+- The day of the last check is kept in a small file in the user's folder (`os.homedir()`), `.vmb-update-check` (the
+  user's choice, 2026-12-06), not in `.vmbrc`, so the modder's settings aren't rewritten every day.
 - `vmb update` itself doesn't print the notice.
 
 GitHub allows 60 unauthenticated API requests an hour, so once a day is far below it.
