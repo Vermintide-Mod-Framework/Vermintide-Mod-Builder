@@ -287,8 +287,18 @@ to the wiki from there.
 
 ## vmb info
 
-`vmb info` also lists the mod's levels from `config.json` (the user asked, 2026-12-05), or says it has none. A
-`config.json` it can't read is a warning.
+`vmb info` also prints (the user asked, 2026-12-05):
+
+- the visibility from `itemV2.cfg`
+- how many files `sources.txt` lists, or that there's none
+- the mod's levels from `config.json`, each with whether it's set up in the Content. A level that isn't lists what
+  `vmb sync` would add back: the `levels/<mod>` link, the level package, its `mod_tools.package` entry, its
+  `LevelSettings` entry, its statistics, `editor_requires.lua`. Without the Content, the levels are listed unchecked.
+
+A `config.json` it can't read is a warning.
+
+Not done: whether the Workshop needs an upload. Comparing the local bundle with the Workshop folder's copy doesn't
+say that, as `vmb build` writes both.
 
 ## Not decided
 

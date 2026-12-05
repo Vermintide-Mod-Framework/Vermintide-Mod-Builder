@@ -10,10 +10,13 @@ import * as cfg from '../modules/cfg.js';
 
 import * as modTools from '../tools/mod_tools.js';
 import * as modConfig from '../tools/mod_config.js';
+import * as levelAdder from '../tools/level_adder.js';
+import * as sources from '../tools/sources.js';
 import * as uploader from '../tools/uploader.js';
 
 export default async function taskInfo() {
     let exitCode = 0;
+    let contentDir;
 
     const modNames = await modTools.getModNames();
     const showCfg = cl.get('show-cfg') || false;
@@ -87,27 +90,65 @@ export default async function taskInfo() {
             print.warn(`Not built (${reason})`);
         }
 
-        if (showCfg && cfgExists) {
-            console.log(`${cfgBase} in "${cfgDir}":`);
+        if (cfgExists) {
             const cfgData = await cfg.readFile(cfg.getPath(modName));
-            console.log(str.rmn(cfgData).replace(/^/gm, '  '));
-        } else if (cfgExists) {
-            console.log(`Found ${cfgBase} in "${cfgDir}"`);
+
+            if (showCfg) {
+                console.log(`${cfgBase} in "${cfgDir}":`);
+                console.log(str.rmn(cfgData).replace(/^/gm, '  '));
+            } else {
+                console.log(`Found ${cfgBase} in "${cfgDir}"`);
+            }
+
+            console.log(`Visibility: ${cfg.getValue(cfgData, 'visibility', 'string') ?? 'not set'}`);
         } else {
             print.warn(`No ${cfgBase} in "${cfgDir}"`);
         }
 
+        const listedCount = sources.listedCount(modDir);
+        console.log(listedCount === null ? 'No sources.txt' : `Game files: ${listedCount} in sources.txt`);
+
+        let levelNames;
         try {
-            console.log(levelsLine(modDir));
+            levelNames = Object.keys(modConfig.read(modDir).levels);
         } catch (configError) {
             print.warn(`Couldn't read "${modConfig.filePath(modDir)}": ${configError.message}`);
+            continue;
         }
+
+        if (levelNames.length > 0 && contentDir === undefined) {
+            try {
+                contentDir = await modTools.getContentDir();
+            } catch (contentError) {
+                print.warn(`${contentError.message}\nCan't check the levels' setup in the Content.`);
+                contentDir = null;
+            }
+        }
+
+        levelLines(levelNames, contentDir, modDir, modName).forEach(line => console.log(line));
     }
 
     return { exitCode, finished: true };
 }
 
-export function levelsLine(modDir) {
-    const levelNames = Object.keys(modConfig.read(modDir).levels);
-    return levelNames.length > 0 ? `Levels: ${levelNames.join(', ')}` : 'No levels';
+// contentDir null skips the Content check
+export function levelLines(levelNames, contentDir, modDir, modName) {
+    if (levelNames.length === 0) {
+        return ['No levels'];
+    }
+
+    return [
+        'Levels:',
+        ...levelNames.map(levelName => {
+            if (!contentDir) {
+                return `  ${levelName}`;
+            }
+
+            const missing = levelAdder.missingSetup(contentDir, modDir, modName, levelName);
+
+            return missing.length === 0
+                ? `  ${levelName} - set up in the Content`
+                : `  ${levelName} - missing in the Content: ${missing.join(', ')}. Run vmb sync ${modName}`;
+        })
+    ];
 }

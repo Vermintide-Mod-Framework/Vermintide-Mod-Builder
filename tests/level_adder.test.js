@@ -252,3 +252,32 @@ test("refresh makes the Content's links again, and only those it has with onlyLi
     assert.equal(levelAdder.refreshLinks(content, modDir, MOD).length, 2);
     assert.equal(linkTarget(`wwise/${MOD}`), `${modDir}/wwise/${MOD}`.toLowerCase());
 });
+
+test('missingSetup is empty after add level, and names what sync would add back', () => {
+    addLevel();
+    assert.deepEqual(levelAdder.missingSetup(content, modDir, MOD, LEVEL), []);
+
+    fs.rmdirSync(`${content}/levels/${MOD}`);
+    fs.unlinkSync(`${content}/resource_packages/levels/${MOD}/${LEVEL}.package`);
+    fs.unlinkSync(`${content}/editor_requires.lua`);
+
+    assert.deepEqual(levelAdder.missingSetup(content, modDir, MOD, LEVEL), [
+        `link to levels/${MOD}`,
+        'level package',
+        'editor_requires.lua'
+    ]);
+
+    levelAdder.syncLevels(content, modDir, MOD);
+    assert.deepEqual(levelAdder.missingSetup(content, modDir, MOD, LEVEL), []);
+});
+
+test('missingSetup names everything for a level that was never added', () => {
+    assert.deepEqual(levelAdder.missingSetup(content, modDir, MOD, LEVEL), [
+        `link to levels/${MOD}`,
+        'level package',
+        'entry in mod_tools.package',
+        'LevelSettings entry',
+        'level statistics',
+        'editor_requires.lua'
+    ]);
+});

@@ -450,6 +450,51 @@ function _linkableFolders(modName) {
     return [`levels/${modName}`, `wwise/${modName}`];
 }
 
+// Returns what vmb sync would add to the Content for this level. Empty when it's all set up.
+export function missingSetup(contentDir, modDir, modName, levelName) {
+    const missing = [];
+    const folder = `levels/${modName}`;
+    let target = null;
+
+    try {
+        target = _linkTarget(path.combine(contentDir, folder));
+    } catch {
+        // A real folder in place of the link
+    }
+
+    if (target === null || path.fix(target).toLowerCase() !== path.combine(modDir, folder).toLowerCase()) {
+        missing.push(`link to ${folder}`);
+    }
+
+    const packageResource = `resource_packages/levels/${modName}/${levelName}`;
+    if (!fs.existsSync(path.combine(contentDir, `${packageResource}.package`))) {
+        missing.push('level package');
+    }
+
+    const modToolsPackage = _readIfExists(path.combine(contentDir, MOD_TOOLS_PACKAGE));
+    if (!modToolsPackage.includes(`"${packageResource}"`)) {
+        missing.push('entry in mod_tools.package');
+    }
+
+    if (!_definesLevelKey(_readIfExists(path.combine(contentDir, MOD_TOOLS_LEVEL_SETTINGS)), levelName)) {
+        missing.push('LevelSettings entry');
+    }
+
+    if (!_statisticsLevels(path.combine(contentDir, `${MOD_TOOLS_STATISTICS}.lua`)).includes(levelName)) {
+        missing.push('level statistics');
+    }
+
+    if (!fs.existsSync(path.combine(contentDir, EDITOR_REQUIRES))) {
+        missing.push(EDITOR_REQUIRES);
+    }
+
+    return missing;
+}
+
+function _readIfExists(file) {
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+}
+
 // Creates the junction unless it already exists
 function _linkFolder(contentDir, modDir, folder, done) {
     const modFolder = path.combine(modDir, folder);

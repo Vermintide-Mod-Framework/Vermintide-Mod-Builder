@@ -63,6 +63,18 @@ export function hasList(modDir) {
     return fs.existsSync(path.combine(modDir, LIST_FILE));
 }
 
+// Returns null if the mod has no sources.txt
+export function listedCount(modDir) {
+    if (!hasList(modDir)) {
+        return null;
+    }
+
+    return fs
+        .readFileSync(path.combine(modDir, LIST_FILE), 'utf8')
+        .split(/\r?\n/)
+        .filter(line => line).length;
+}
+
 // Writes sources.txt, but only if it changed, so vmb watch doesn't see a change that isn't there.
 // skippedDirs: absolute paths of mod folders that aren't compiled, like the bundle folder.
 // sourceRoots defaults to the Content and source_dirs.
