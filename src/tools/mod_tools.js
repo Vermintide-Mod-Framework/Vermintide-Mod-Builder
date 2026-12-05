@@ -243,7 +243,6 @@ export async function getContentDir() {
         );
     }
 
-    console.log(`Modding Tools Content folder "${contentDir}"`);
     return contentDir;
 }
 
