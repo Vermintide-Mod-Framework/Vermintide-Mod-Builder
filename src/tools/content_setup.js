@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 
 import * as path from '../lib/path.js';
@@ -24,6 +25,7 @@ import * as templates from './templates.js';
 //
 // The Content folder comes from config: call modTools.getContentDir() first.
 
+const VMB_DIR = 'scripts/settings/dlcs/vmb';
 const VMB_LEVELS = 'scripts/settings/dlcs/vmb/vmb_levels.lua';
 const VMB_LEVEL_SETTINGS = 'scripts/settings/dlcs/vmb/vmb_level_settings.lua';
 const VMB_STATISTICS = 'scripts/settings/dlcs/vmb/vmb_statistics.lua';
@@ -31,6 +33,12 @@ const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
 const DLC_SETTINGS = 'scripts/settings/dlc_settings.lua';
 const DLC_SETTINGS_HOOK = 'DLCSettings.vmb = {';
 const EDITOR_REQUIRES = 'editor_requires.lua';
+
+// In the temp folder: the game's level keys, see _gameLevelKeys
+const LEVEL_KEYS_CACHE = 'game_level_keys.json';
+
+// LevelSettings.key = or LevelSettings["key"] =, but not ==
+const LEVEL_KEY_PATTERN = /LevelSettings\.([A-Za-z0-9_]+)\s*=(?!=)|LevelSettings\[\s*"([^"]+)"\s*\]\s*=(?!=)/g;
 
 function _content(relative = '') {
     return path.combine(config.get('contentDir'), relative);
@@ -64,11 +72,62 @@ export function checkLevelKeyFree(modName, levelName) {
         throw new Error(`The mod ${owner} already has a level named "${levelName}". Choose another name.`);
     }
 
-    for (const file of _luaFilesIn(_content('scripts'))) {
-        if (_definesLevelKey(fs.readFileSync(file, 'utf8'), levelName)) {
-            throw new Error(`The game already has a level named "${levelName}" (${file}). Choose another name.`);
+    const file = _gameLevelKeys()[levelName];
+
+    if (file) {
+        throw new Error(`The game already has a level named "${levelName}" (${file}). Choose another name.`);
+    }
+}
+
+// The last result of _gameLevelKeys in this run, for vmb watch
+let lastLevelKeys = null;
+
+// Level key -> the file that defines it, from the game's Lua under scripts. Reading all of it takes about half a
+// second, so the result is kept in the temp folder under a hash of every Lua file's path, size and modification time,
+// and only read again when one of them changes. vmb's own folder is left out.
+function _gameLevelKeys() {
+    const files = _luaFilesIn(_content('scripts')).filter(file => !file.startsWith(_content(VMB_DIR) + '/'));
+    const hash = crypto.createHash('sha1');
+
+    for (const file of files) {
+        const stats = fs.statSync(file);
+        hash.update(`${file}|${stats.size}|${stats.mtimeMs}\n`);
+    }
+
+    const digest = hash.digest('hex');
+
+    if (lastLevelKeys?.hash === digest) {
+        return lastLevelKeys.keys;
+    }
+
+    const cacheFile = config.has('tempDir') ? path.combine(config.get('tempDir'), LEVEL_KEYS_CACHE) : null;
+    let cached = null;
+
+    try {
+        cached = cacheFile ? JSON.parse(fs.readFileSync(cacheFile, 'utf8')) : null;
+    } catch {
+        // No cache yet, or one that can't be read
+    }
+
+    if (cached?.hash !== digest) {
+        const keys = {};
+
+        for (const file of files) {
+            for (const [, dotted, quoted] of fs.readFileSync(file, 'utf8').matchAll(LEVEL_KEY_PATTERN)) {
+                keys[dotted ?? quoted] ??= file;
+            }
+        }
+
+        cached = { hash: digest, keys };
+
+        if (cacheFile) {
+            fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+            fs.writeFileSync(cacheFile, JSON.stringify(cached));
         }
     }
+
+    lastLevelKeys = cached;
+    return cached.keys;
 }
 
 // Adds whatever is missing for the level, and brings vmb's files and the dlc_settings.lua entry up to date
@@ -99,8 +158,14 @@ export function register(modName, levelName, done) {
 
 // Deletes the level's files in the Content and takes it out of vmb's files
 export function unregister(modName, levelName, done) {
-    const levels = _readLevels();
+    _deleteLevelFiles(modName, levelName, done);
+    _writeVmbFiles(
+        _readLevels().filter(level => level.name !== levelName),
+        done
+    );
+}
 
+function _deleteLevelFiles(modName, levelName, done) {
     for (const relative of [
         `${_packageResource(modName, levelName)}.package`,
         `${_terrorEventsResource(levelName)}.lua`
@@ -112,11 +177,6 @@ export function unregister(modName, levelName, done) {
             done.push(`Deleted "${file}"`);
         }
     }
-
-    _writeVmbFiles(
-        levels.filter(level => level.name !== levelName),
-        done
-    );
 }
 
 // The Content doesn't ship editor_requires.lua, and without it the level editor's Path Generator fails.
@@ -202,22 +262,13 @@ function _addDlcSettingsHook(done) {
     done.push(`Added DLCSettings.vmb to "${file}"`);
 }
 
-function _definesLevelKey(text, levelKey) {
-    return new RegExp(`LevelSettings\\.${levelKey}\\s*=|LevelSettings\\[\\s*"${levelKey}"\\s*\\]\\s*=`).test(text);
-}
-
 function _readIfExists(file) {
     return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
 }
 
 function _luaFilesIn(dir) {
-    return fs.readdirSync(dir).flatMap(name => {
-        const file = path.combine(dir, name);
-
-        if (fs.statSync(file).isDirectory()) {
-            return _luaFilesIn(file);
-        }
-
-        return name.endsWith('.lua') ? [file] : [];
-    });
+    return fs
+        .readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter(entry => entry.isFile() && entry.name.endsWith('.lua'))
+        .map(entry => path.combine(entry.parentPath, entry.name));
 }

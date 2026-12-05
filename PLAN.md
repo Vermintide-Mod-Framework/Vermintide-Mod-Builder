@@ -395,6 +395,17 @@ The user asked (2026-12-05) to improve resolve's scanner, after the design revie
 
 On a copy of Example Mission against the real Content, it lists the same 116 files as before, in about a second.
 
+## Level name check cache
+
+Checking that a new level's name isn't one of the game's read all of the Content's Lua (3,463 files, 56 MB) for
+every level on every add and sync, about half a second each. The user asked for a hash-based cache (2026-12-05):
+the game's level names and their files are kept in `game_level_keys.json` in the temp folder, under a hash of every
+Lua file's path, size and modification time, and read again only when one changes. vmb's own folder isn't hashed. The
+walk is one recursive `readdir`. On the real Content: 580 ms with no cache, about 200 ms with it.
+
+Stale levels (those of deleted or moved mods) aren't cleaned up: the user doesn't want add or sync to do it, and
+remove goes by the mod's `config.json`.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.
