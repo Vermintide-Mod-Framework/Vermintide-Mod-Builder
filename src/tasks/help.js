@@ -38,6 +38,7 @@ export default function taskHelp(taskName) {
                 '  vmb add     soundbank <mod_name> [<bank_name>] [<file_path>]\n\n' +
                 '  vmb remove  {level|soundbank} <mod_name> <asset_name>\n\n' +
                 '  vmb sync    [<mod_name1> <mod_name2>...]\n\n' +
+                '  vmb update  [--pre]\n\n' +
                 'For more information on specific commands:\n' +
                 '  vmb help <command>\n' +
                 '  vmb      <command> --help\n\n' +

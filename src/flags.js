@@ -59,7 +59,8 @@ const COMMAND_FLAGS = {
     info: { 'show-cfg': {} },
     add: {},
     remove: {},
-    sync: {}
+    sync: {},
+    update: { pre: {} }
 };
 
 function _allFlags() {

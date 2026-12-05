@@ -6,6 +6,9 @@
   "main": "vmb.js",
   "bin": "vmb.js",
   "pkg": {
+    "scripts": [
+      "node_modules/fflate/lib/*.cjs"
+    ],
     "assets": [
       "embedded/**/*",
       "docs/**/*"
@@ -20,6 +23,7 @@
   "packageManager": "pnpm@12.26.0",
   "dependencies": {
     "ejs": "^7.0.2",
+    "fflate": "^0.8.3",
     "glob-watcher": "^6.0.0",
     "normalize-path": "^3.0.0",
     "vdf": "0.0.2"

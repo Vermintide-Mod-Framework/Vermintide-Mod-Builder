@@ -11,6 +11,7 @@ import info from './tasks/info.js';
 import add from './tasks/add.js';
 import remove from './tasks/remove.js';
 import sync from './tasks/sync.js';
+import update from './tasks/update.js';
 
 export const tasks = {
     // Prints all existing commands with params
@@ -53,5 +54,8 @@ export const tasks = {
 
     // Rewrites levels.lua, makes the links again so ToolCenter picks up changes, and re-adds the mod's levels to the
     // Content
-    sync
+    sync,
+
+    // Replaces vmb with the newest release from GitHub
+    update
 };

@@ -2,6 +2,8 @@ import packageJson from '../package.json' with { type: 'json' };
 
 import * as print from './print.js';
 
+import * as path from './lib/path.js';
+
 import * as cl from './modules/cl.js';
 import * as config from './modules/config.js';
 import * as cfg from './modules/cfg.js';
@@ -9,10 +11,17 @@ import * as taskManager from './modules/task_manager.js';
 
 import { tasks } from './tasks.js';
 
+import * as updater from './tools/updater.js';
+
 // vmb driver. Returns the exit code.
 export async function vmb(argv, configData) {
     // Read command line parameters
     cl.init(argv);
+
+    // vmb.exe deletes what an update set aside
+    if (process.pkg) {
+        updater.removeAsideFiles(path.fix(path.dirname(process.execPath)));
+    }
 
     // Early execution and exit for --version param
     if (cl.get('version')) {
@@ -43,6 +52,11 @@ export async function vmb(argv, configData) {
         return await taskManager.runTask('help', taskName);
     }
 
+    // Needs no .vmbrc or mods folder
+    if (taskName === 'update') {
+        return await taskManager.runTask('update');
+    }
+
     // Read config from file or object
     try {
         await config.readData(configData);
@@ -67,11 +81,24 @@ export async function vmb(argv, configData) {
     // Init item cfg reader
     cfg.init();
 
+    // vmb.exe checks once a day for a new version while the command runs
+    const updateCheck = process.pkg ? updater.startCheck(packageJson.version) : null;
+    let exitCode;
+
     // Errors a command doesn't catch itself are printed like the others, with the stack only with --debug
     try {
-        return await taskManager.runTask(taskName);
+        exitCode = await taskManager.runTask(taskName);
     } catch (error) {
         print.error(error);
-        return 1;
+        exitCode = 1;
     }
+
+    // A quick command ends before GitHub answers and misses the notice. vmb watch keeps running, so it waits for it.
+    if (taskName === 'watch') {
+        updater.finishCheckLater(updateCheck, line => console.log(line));
+    } else {
+        updater.finishCheck(updateCheck, line => console.log(line));
+    }
+
+    return exitCode;
 }

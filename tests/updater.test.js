@@ -1,0 +1,257 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { zipSync, strToU8 } from 'fflate';
+
+import * as updater from '../src/tools/updater.js';
+import { makeTempDir, writeFiles, read, exists, removeTempDir } from './helpers.js';
+
+let dir;
+beforeEach(() => {
+    dir = makeTempDir();
+});
+afterEach(() => removeTempDir(dir));
+
+const version = text => updater.parseVersion(text);
+const compare = (a, b) => Math.sign(updater.compareVersions(version(a), version(b)));
+
+function release(tag, { prerelease = tag.includes('-'), zip = null, digest = null } = {}) {
+    const name = `vmb-${tag}.zip`;
+    return {
+        tag_name: tag,
+        prerelease,
+        draft: false,
+        assets: zip ? [{ name, browser_download_url: `https://example.com/${name}`, digest }] : []
+    };
+}
+
+function releaseZip(files) {
+    return Buffer.from(zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)]))));
+}
+
+function sha256(data) {
+    return 'sha256:' + crypto.createHash('sha256').update(data).digest('hex');
+}
+
+// Answers the releases list and the zip download like GitHub
+function fakeGitHub(releases, zipData) {
+    return url =>
+        Promise.resolve({
+            ok: true,
+            status: 200,
+            json: () => Promise.resolve(releases),
+            arrayBuffer: () => Promise.resolve(url.endsWith('.zip') ? zipData : null)
+        });
+}
+
+test('alpha10 comes after alpha6, and a release after its pre-releases', () => {
+    assert.equal(compare('2.0.0-alpha10', '2.0.0-alpha6'), 1);
+    assert.equal(compare('2.0.0-alpha.10', '2.0.0-alpha6'), 1);
+    assert.equal(compare('2.0.0-alpha.6', '2.0.0-alpha6'), 0);
+    assert.equal(compare('2.0.0', '2.0.0-alpha6'), 1);
+    assert.equal(compare('2.0.0-beta1', '2.0.0-alpha9'), 1);
+    assert.equal(compare('1.9.1', '2.0.0-alpha1'), -1);
+    assert.equal(compare('2.0.1', '2.0.0'), 1);
+    assert.equal(updater.parseVersion('latest'), null);
+});
+
+test('the newest higher release is picked, pre-releases only when asked, and never an older one', () => {
+    const releases = [release('2.0.0-alpha7'), release('2.0.0-alpha10'), release('1.9.1'), release('2.0.0-alpha6')];
+
+    assert.equal(updater.newestRelease(releases, '2.0.0-alpha6', true).tag_name, '2.0.0-alpha10');
+    assert.equal(updater.newestRelease(releases, '2.0.0-alpha6', false), null);
+    assert.equal(updater.newestRelease(releases, '2.0.0-alpha10', true), null);
+    assert.equal(updater.newestRelease([{ ...release('2.0.0'), draft: true }], '1.9.1', true), null);
+    assert.equal(updater.newestRelease([release('2.0.0'), ...releases], '1.9.1', false).tag_name, '2.0.0');
+});
+
+test('a release needs its zip and a SHA-256, and a download has to match it', async () => {
+    assert.throws(() => updater.releaseZip(release('2.0.0-alpha7')), /has no vmb-2\.0\.0-alpha7\.zip/);
+    assert.throws(() => updater.releaseZip(release('2.0.0-alpha7', { zip: true })), /lists no SHA-256/);
+
+    const zipData = releaseZip({ 'vmb.exe': 'new' });
+    const zip = updater.releaseZip(release('2.0.0-alpha7', { zip: true, digest: sha256(Buffer.from('other')) }));
+
+    await assert.rejects(updater.download(zip, fakeGitHub([], zipData)), /doesn't match its SHA-256/);
+});
+
+test('the zip is extracted with its folders, and needs vmb.exe', () => {
+    fs.mkdirSync(`${dir}/a`);
+    updater.extract(releaseZip({ 'vmb.exe': 'exe', '.template/core/x.lua': 'x', 'mods/': '' }), `${dir}/a`);
+
+    assert.equal(read(dir, 'a/vmb.exe'), 'exe');
+    assert.equal(read(dir, 'a/.template/core/x.lua'), 'x');
+    assert.ok(exists(dir, 'a/mods'));
+
+    fs.mkdirSync(`${dir}/b`);
+    assert.throws(() => updater.extract(releaseZip({ LICENSE: 'l' }), `${dir}/b`), /no vmb\.exe/);
+    assert.throws(() => updater.extract(Buffer.from('not a zip'), `${dir}/b`), /can't be read/);
+});
+
+test('replace swaps whole folders, keeps mods, and deletes what it set aside', () => {
+    writeFiles(dir, {
+        'vmb/vmb.exe': 'old exe',
+        'vmb/.template/dropped.txt': 'old',
+        'vmb/LICENSE': 'old',
+        'vmb/mods/my_mod/my_mod.mod': 'mine',
+        'staging/vmb.exe': 'new exe',
+        'staging/.template/kept.txt': 'new',
+        'staging/LICENSE': 'new',
+        'staging/resources/mask.png': 'png'
+    });
+
+    updater.replace(`${dir}/vmb`, `${dir}/staging`);
+
+    assert.equal(read(dir, 'vmb/vmb.exe'), 'new exe');
+    assert.equal(read(dir, 'vmb/.template/kept.txt'), 'new');
+    assert.ok(!exists(dir, 'vmb/.template/dropped.txt'));
+    assert.equal(read(dir, 'vmb/resources/mask.png'), 'png');
+    assert.equal(read(dir, 'vmb/mods/my_mod/my_mod.mod'), 'mine');
+    assert.deepEqual(fs.readdirSync(`${dir}/vmb`).sort(), ['.template', 'LICENSE', 'mods', 'resources', 'vmb.exe']);
+});
+
+test('a failed replace puts everything back as it was', t => {
+    writeFiles(dir, {
+        'vmb/vmb.exe': 'old exe',
+        'vmb/.template/a.txt': 'old',
+        'vmb/LICENSE': 'old',
+        'staging/vmb.exe': 'new exe',
+        'staging/.template/a.txt': 'new',
+        'staging/LICENSE': 'new'
+    });
+
+    // Moving LICENSE in fails
+    const rename = fs.renameSync;
+    t.mock.method(fs, 'renameSync', (from, to) => {
+        if (from.endsWith('staging/LICENSE')) {
+            throw new Error('busy');
+        }
+        return rename(from, to);
+    });
+
+    assert.throws(() => updater.replace(`${dir}/vmb`, `${dir}/staging`), /busy/);
+    t.mock.restoreAll();
+
+    assert.equal(read(dir, 'vmb/vmb.exe'), 'old exe');
+    assert.equal(read(dir, 'vmb/.template/a.txt'), 'old');
+    assert.equal(read(dir, 'vmb/LICENSE'), 'old');
+    assert.deepEqual(fs.readdirSync(`${dir}/vmb`).sort(), ['.template', 'LICENSE', 'vmb.exe']);
+});
+
+test('an exe set aside that is still in use gets the next free name, and a later start deletes it', t => {
+    writeFiles(dir, { 'vmb/vmb.exe': 'old', 'vmb/vmb.exe.old': 'running', 'staging/vmb.exe': 'new' });
+
+    // An old vmb watch still runs vmb.exe.old, and the running exe can't be deleted
+    const rm = fs.rmSync;
+    t.mock.method(fs, 'rmSync', (file, options) => {
+        if (/vmb\.exe\.old\d*$/.test(file)) {
+            throw new Error('in use');
+        }
+        return rm(file, options);
+    });
+
+    updater.replace(`${dir}/vmb`, `${dir}/staging`);
+    t.mock.restoreAll();
+
+    assert.equal(read(dir, 'vmb/vmb.exe'), 'new');
+    assert.equal(read(dir, 'vmb/vmb.exe.old'), 'running');
+    assert.equal(read(dir, 'vmb/vmb.exe.old2'), 'old');
+
+    writeFiles(dir, { 'vmb/.template.old/x': 'x', 'vmb/my.old': 'not vmb' });
+    updater.removeAsideFiles(`${dir}/vmb`);
+
+    assert.deepEqual(fs.readdirSync(`${dir}/vmb`).sort(), ['my.old', 'vmb.exe']);
+});
+
+test('update installs the newest release, and says when vmb is up to date', async () => {
+    writeFiles(dir, { 'vmb/vmb.exe': 'old exe', 'vmb/LICENSE': 'old' });
+    const zipData = releaseZip({ 'vmb.exe': 'new exe', LICENSE: 'new', 'mods/': '' });
+    const releases = [release('2.0.0-alpha7', { zip: true, digest: sha256(zipData) }), release('2.0.0-alpha6')];
+    const lines = [];
+
+    const updated = await updater.update(
+        `${dir}/vmb`,
+        '2.0.0-alpha6',
+        true,
+        line => lines.push(line),
+        fakeGitHub(releases, zipData)
+    );
+
+    assert.equal(updated, '2.0.0-alpha7');
+    assert.equal(read(dir, 'vmb/vmb.exe'), 'new exe');
+    assert.deepEqual(fs.readdirSync(`${dir}/vmb`).sort(), ['LICENSE', 'vmb.exe']);
+    assert.deepEqual(lines, ['Downloading vmb 2.0.0-alpha7', 'Updated vmb from 2.0.0-alpha6 to 2.0.0-alpha7']);
+
+    lines.length = 0;
+    await updater.update(`${dir}/vmb`, '2.0.0-alpha6', false, line => lines.push(line), fakeGitHub(releases, zipData));
+    assert.deepEqual(lines, [
+        'vmb 2.0.0-alpha6 is up to date',
+        'A newer pre-release is out, 2.0.0-alpha7. To get it, run vmb update --pre.'
+    ]);
+});
+
+test('the notice checks once a day, and only counts a check that worked', async () => {
+    const releases = [release('2.0.0-alpha7')];
+    const options = { homeDir: dir, today: '2026-12-06' };
+
+    const failed = updater.startCheck('2.0.0-alpha6', {
+        ...options,
+        fetchFn: () => Promise.resolve({ ok: false, status: 500 })
+    });
+    await failed.done;
+    assert.ok(!exists(dir, '.vmb-update-check'));
+
+    const check = updater.startCheck('2.0.0-alpha6', { ...options, fetchFn: fakeGitHub(releases) });
+    await check.done;
+    const lines = [];
+    updater.finishCheck(check, line => lines.push(line));
+
+    assert.deepEqual(lines, ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb update --pre.']);
+    assert.equal(read(dir, '.vmb-update-check'), '2026-12-06\n');
+    assert.equal(updater.startCheck('2.0.0-alpha6', { ...options, fetchFn: fakeGitHub(releases) }), null);
+
+    // A full release only hears about full releases
+    const full = updater.startCheck('2.0.0', { ...options, today: '2026-12-07', fetchFn: fakeGitHub(releases) });
+    await full.done;
+    lines.length = 0;
+    updater.finishCheck(full, line => lines.push(line));
+    assert.deepEqual(lines, []);
+});
+
+test('vmb watch prints the notice whenever the answer comes', async () => {
+    let answer;
+    const fetchFn = () => new Promise(resolve => (answer = resolve));
+    const check = updater.startCheck('2.0.0-alpha6', { homeDir: dir, today: '2026-12-06', fetchFn });
+    const lines = [];
+
+    updater.finishCheckLater(check, line => lines.push(line));
+    assert.deepEqual(lines, []);
+
+    answer({ ok: true, json: () => Promise.resolve([release('2.0.0-alpha7')]) });
+    await check.done;
+    await Promise.resolve();
+
+    assert.deepEqual(lines, ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb update --pre.']);
+});
+
+test("a check that hasn't answered when the command ends is aborted and prints nothing", async () => {
+    let aborted = false;
+    const fetchFn = (url, { signal }) =>
+        new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => {
+                aborted = true;
+                reject(signal.reason);
+            });
+        });
+
+    const check = updater.startCheck('2.0.0-alpha6', { homeDir: dir, today: '2026-12-06', fetchFn });
+    const lines = [];
+    updater.finishCheck(check, line => lines.push(line));
+    await check.done;
+
+    assert.ok(aborted);
+    assert.deepEqual(lines, []);
+    assert.ok(!exists(dir, '.vmb-update-check'));
+});

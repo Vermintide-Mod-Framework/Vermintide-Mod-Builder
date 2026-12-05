@@ -539,10 +539,18 @@ how to get it (`vmb update`, or `vmb update --pre`) (the user asked, 2026-12-06)
 - The day of the last check is kept in a small file in the user's folder (`os.homedir()`), `.vmb-update-check` (the
   user's choice, 2026-12-06), not in `.vmbrc`, so the modder's settings aren't rewritten every day. It's written only
   after a check succeeds, so a day offline doesn't silence the notice until the next day.
-- `vmb watch` prints it once, after the first actions run, and aborts the request then if it hasn't answered.
+- GitHub took 0.3 to 1.6 seconds to answer when tried, so a quick command like `vmb info` (about half a second) ends
+  first and misses the notice, while a build gets it. A missed check writes nothing, so commands keep trying until
+  one gets the answer.
+- `vmb watch` keeps running anyway, so its check isn't aborted: it prints the notice whenever the answer comes, once.
+  The plan first had it aborted after the first actions, which run in under a second, so it would have missed the
+  answer too.
 - `vmb update` itself doesn't print the notice.
 
 GitHub allows 60 unauthenticated API requests an hour, so once a day is far below it.
+
+pkg doesn't follow fflate's `exports` map, so `node_modules/fflate/lib/*.cjs` is listed under `pkg.scripts` in
+`package.json`. Without it vmb.exe stopped at start with "Cannot find module ... fflate\lib\node.cjs".
 
 ## ESLint
 
@@ -850,9 +858,18 @@ removed.
       1's default for the SDK folder, which was wrong. The file is written back and vmb prints what changed. Reading an
       object instead of a file no longer leaves later file reads looking for `[object Object]`.
 - [x] The plan for `vmb update` and the update notice (2026-12-06).
-- [ ] `vmb update [--pre]`, with unit tests for picking the release and comparing versions.
-- [ ] The once-a-day update notice.
-- [ ] An update tried from an older exe to the newest pre-release.
+- [x] `vmb update [--pre]`, in `src/tools/updater.js`, with unit tests for the version order (alpha10 after alpha6),
+      picking the release, the zip and digest checks, extracting, replacing whole folders, rolling back a failed
+      replace, the next free `.old` name and the startup cleanup.
+- [x] The once-a-day update notice, with unit tests for the day file, a failed check, an aborted check, a full release
+      not hearing about pre-releases, and watch's later notice.
+- [x] An update tried from an older exe to the newest pre-release (2026-12-06). An exe built as 2.0.0-alpha5, in a
+      scratch folder with a `.template` and a mod: `vmb update` said it was up to date and that alpha6 is out with
+      `--pre`; `vmb update --pre` downloaded the real alpha6 release in 18 seconds and replaced everything. The old
+      `.template` file was gone, the mod was kept, and the new exe printed `2.0.0-alpha6`. The running exe was left as
+      `vmb.exe.old`, and a new build started in that folder deleted it. Its `build` printed the notice and wrote the
+      day; a second build that day didn't check; `vmb watch` printed the notice after it started. Not tried: a folder
+      vmb can't write to.
 - [x] The plan for the level's default pictures: the big one, the small one and the loading screen (2026-12-05).
 - [x] The default pictures made by `vmb add level`, with 2 unit tests. Added a level to a copy of Example Mission and
       the Content's files: it made the three PNGs, textures and materials, the five fields and the package entries, and

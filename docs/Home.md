@@ -19,6 +19,7 @@ A Windows CLI program created to ease the ever-growing pain of creating, buildin
 - [add](Command-Add) - add a level or a sound bank to a mod
 - [remove](Command-Remove) - remove a level or a sound bank from a mod
 - [sync](Command-Sync) - set up a mod's levels in the Modding Tools Content again
+- [update](Command-Update) - update vmb to the newest release
 
 ### Parameters
 
