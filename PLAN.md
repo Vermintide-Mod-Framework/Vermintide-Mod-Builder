@@ -95,8 +95,9 @@ The defaults are question marks (the user's choice). vmb cuts and converts nothi
 
 - `level_image.png` and `small_level_image.png`, cut from `gui/1080p/level_images/gui_level_images_atlas.png` in the
   Content at the UVs in `scripts/ui/atlas_settings/gui_level_images_atlas.lua`;
-- `loading_screen.png`, a black 1920 by 1080 picture with `level_image.png` in its center (the user's choice), made
-  once with ffmpeg.
+- `loading_screen.png`, a black 1920 by 1080 picture with `level_image.png` in its center (the user's choice). The
+  picture fades into the black from 40 to 78 pixels from its center, with a smoothstep curve, so the octagon's edge
+  doesn't show (the user asked, 2026-12-05). Made once with a script.
 
 The map pictures are the ones the game shows for a level without them, so they look the same as no pictures. What they
 add is the wiring, so pictures of the modder's own need nothing but the PNGs. The loading screen is new: without it,
