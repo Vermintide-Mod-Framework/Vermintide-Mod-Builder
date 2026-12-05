@@ -62,6 +62,10 @@ Once per mod, added to the mod's own files where they don't have it:
 - its localization: `level_<level_name>`, the level's name made from its key (`my_level` is "My Level"), and
   `level_<level_name>_description`, empty, which the map shows as no description.
 
+Then it resolves the mod's sources, as `vmb resolve-sources` does (the user asked, 2026-12-05): the new level uses the
+game's skydome and environment, so a mod without `sources.txt` failed its first build, and a mod with one may not list
+them yet. The list is only written when it changed.
+
 Custom Missions fills in every other `LevelSettings` field. The level's name is lower case letters, digits and `_`,
 starting with a letter, and no level of the game may have it.
 
@@ -181,5 +185,7 @@ package, which resolve and build read. An unknown action is an error.
   nothing; a file written in three parts a second apart ran the actions once, 2.5 seconds after the last part. Neither
   a build (compiling or not) nor a sync writes into the watched folder. Open: in the run with build, two more no-op runs
   (about 1.3 seconds each) came than the changes account for, and their cause wasn't found.
+- [x] `vmb add level` resolves the mod's sources. Tested on Example Mission with its `sources.txt` moved away: adding a
+  level made the list again, the same 108 files, and `vmb remove level` took the level out again.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.

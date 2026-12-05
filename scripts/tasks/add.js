@@ -5,7 +5,9 @@ const pfs = require('../lib/pfs');
 const cl = require('../modules/cl');
 
 const modTools = require('../tools/mod_tools');
+const builder = require('../tools/builder');
 const levelAdder = require('../tools/level_adder');
+const sources = require('../tools/sources');
 
 // What vmb add can add to a mod, by kind
 const KINDS = {
@@ -61,6 +63,22 @@ async function addLevel(modDir, modName, levelName) {
 
     for (let line of levelAdder.addLevel(contentDir, modDir, modName, levelName)) {
         console.log(line);
+    }
+
+    // The level uses the game's skydome and environment, so the mod needs its list of the game's files to build
+    let bundleDir;
+    try {
+        bundleDir = await modTools.getBundleDir(modName);
+    }
+    catch (error) {
+        bundleDir = modTools.getDefaultBundleDir(modName);
+    }
+
+    let { bundleDirs } = await builder.getRelevantCfgParams(modName, bundleDir);
+    let { listFile, count, changed } = await sources.resolve(modDir, bundleDirs);
+
+    if (changed) {
+        console.log(`Listed ${count} files from the game's sources in "${listFile}"`);
     }
 
     console.log(

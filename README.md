@@ -57,6 +57,7 @@ In the mod:
 - it makes the level's folder, `levels/<mod_name>/<level_name>`: `world.level`, a level with the game's skydome and one of its environments, and `level.lua`, the level's definition for Custom Missions, which reads the level's `level_settings.lua`, `missions.lua` and `terror_events.lua`
 - it writes `scripts/mods/<mod_name>/levels.lua`, which adds every level in `config.json` to the game. vmb writes this file again whenever it changes the levels, so don't edit it
 - the first time, it adds a line that runs `levels.lua` to the mod's script, and for each level, the level to the mod's package and its name and an empty description to the mod's localization
+- it runs `vmb resolve-sources` for the mod, so `sources.txt` lists the game's files the level uses, such as its skydome and environment, and the mod builds
 
 All the other files are yours: vmb makes each once, when it's missing.
 
