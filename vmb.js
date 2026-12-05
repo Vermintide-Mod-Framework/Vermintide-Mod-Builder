@@ -4,7 +4,6 @@ const { exitCode, finished } = await vmb(process.argv);
 
 if (finished) {
     process.exit(exitCode);
-}
-else {
+} else {
     process.exitCode = exitCode;
 }

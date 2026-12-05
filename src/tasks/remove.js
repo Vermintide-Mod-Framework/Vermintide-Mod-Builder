@@ -14,17 +14,14 @@ const USAGE = `Usage: vmb remove <kind> <mod_name> <name>, with <kind> one of: $
 
 // Removes something vmb add added to a mod: vmb remove <kind> <mod_name> <name>
 export default async function taskRemove() {
-
     const [kind, modName, name] = cl.getPlainArgs();
 
     let error;
     if (!kind || !modName || !name) {
         error = USAGE;
-    }
-    else if (!KINDS[kind]) {
+    } else if (!KINDS[kind]) {
         error = `Unknown kind "${kind}". ${USAGE}`;
-    }
-    else {
+    } else {
         error = await modTools.modFolderError(modName);
     }
 
@@ -35,8 +32,7 @@ export default async function taskRemove() {
 
     try {
         await KINDS[kind](modTools.getModDir(modName), modName, name);
-    }
-    catch (removeError) {
+    } catch (removeError) {
         print.error(removeError);
         return { exitCode: 1, finished: true };
     }

@@ -7,7 +7,6 @@ import * as levelAdder from '../tools/level_adder.js';
 
 // Makes the Modding Tools Content's compiler pick up changes in a mod's linked folders: vmb refresh <mod_name>
 export default async function taskRefresh() {
-
     const [modName] = cl.getPlainArgs();
 
     const error = modName ? await modTools.modFolderError(modName) : 'Usage: vmb refresh <mod_name>';
@@ -27,8 +26,7 @@ export default async function taskRefresh() {
 
         done.forEach(line => console.log(line));
         console.log('Compile in ToolCenter to pick up the changes.');
-    }
-    catch (refreshError) {
+    } catch (refreshError) {
         print.error(refreshError);
         return { exitCode: 1, finished: true };
     }

@@ -7,7 +7,6 @@ import * as sources from '../tools/sources.js';
 // Finds the files each mod uses from the Modding Tools Content and source_dirs, and writes them to its sources.txt,
 // which vmb build then copies
 export default async function taskResolve() {
-
     let exitCode = 0;
 
     const modNames = await modTools.getModNames();
@@ -17,7 +16,6 @@ export default async function taskResolve() {
     }
 
     for (const { modName, modDir, error } of await modTools.validateModNames(modNames, false)) {
-
         if (error) {
             print.error(`\n${error}`);
             exitCode = 1;
@@ -27,8 +25,7 @@ export default async function taskResolve() {
         try {
             const { listFile, count } = await sources.resolve(modDir, await builder.getBundleDirs(modName));
             console.log(`${modName}: ${count} files from the game's sources, listed in "${listFile}"`);
-        }
-        catch (resolveError) {
+        } catch (resolveError) {
             print.error(resolveError);
             exitCode = 1;
         }

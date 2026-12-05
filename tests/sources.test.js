@@ -104,8 +104,11 @@ test('ignore wins over include', async () => {
     assert.ok(!listed().some(file => file.startsWith('units/extra/')));
 });
 
-test('a setting that isn\'t a list of paths is an error', async () => {
+test("a setting that isn't a list of paths is an error", async () => {
     setResolve({ ignore: 'units/**' });
 
-    await assert.rejects(sources.resolve(modDir, [], [content]), /"resolve\.ignore" .* must be a list of resource paths/);
+    await assert.rejects(
+        sources.resolve(modDir, [], [content]),
+        /"resolve\.ignore" .* must be a list of resource paths/
+    );
 });

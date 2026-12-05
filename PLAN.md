@@ -238,9 +238,16 @@ the same version.
 
 The user asked (2026-12-05) to properly introduce ESLint. The old `.eslintrc.json` was for ESLint 8 and nothing
 installed ESLint, so it's replaced by ESLint 10 with a flat `eslint.config.js`: `@eslint/js`'s recommended rules, Node's
-globals, a few more rules that catch mistakes (`curly`, `eqeqeq`, `no-var`, `prefer-const`, `require-await`), and the
-code style with `@stylistic/eslint-plugin`, as ESLint no longer has style rules. The vendored minimist is left out.
-`pnpm lint` and `pnpm lint:fix` run it, and both workflows run `pnpm lint` before the tests.
+globals, and a few more rules that catch mistakes (`curly`, `eqeqeq`, `no-var`, `prefer-const`, `require-await`). The
+vendored minimist is left out. `pnpm lint` and `pnpm lint:fix` run it, and both workflows run `pnpm lint` before the
+tests.
+
+Prettier formats the code instead of ESLint's style rules (the user asked, 2026-12-05, after a first try with
+`@stylistic/eslint-plugin`): `.prettierrc.json` has four spaces, single quotes, lines up to 120 characters, no trailing
+commas, `x => ...` without parentheses, and LF line ends, with two spaces for YAML. It formats the JavaScript and the
+workflows; `.prettierignore` leaves out Markdown (edited by hand), JSON and the lockfile (pnpm writes them), the mod and
+EJS templates, and the vendored minimist. `pnpm format` and `pnpm format:check` run it, and both workflows check the
+format first.
 
 ## Not decided
 
@@ -318,5 +325,6 @@ code style with `@stylistic/eslint-plugin`, as ESLint no longer has style rules.
   `vmb-2.0.0-alpha3.zip`, whose vmb.exe runs (2026-12-05).
 - [x] ESLint: `pnpm lint` passes. What it found was fixed: empty catch blocks say why they're empty, rethrown errors
   keep their cause, needless escapes in two regular expressions, and two variables that were never reassigned.
+- [x] Prettier: everything it formats was formatted with it, and `pnpm format:check`, `pnpm lint` and the tests pass.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.

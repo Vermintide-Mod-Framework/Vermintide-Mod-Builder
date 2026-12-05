@@ -14,7 +14,6 @@ import * as uploader from '../tools/uploader.js';
 import * as templater from '../tools/templater.js';
 
 export default async function taskPublish() {
-
     // Publish and build params
     let params;
     const buildParams = await modTools.getBuildParams();
@@ -25,8 +24,7 @@ export default async function taskPublish() {
 
         // Validate template - we'll be copying image preview from it
         await templater.validateTemplate(config.get('templateDir'));
-    }
-    catch (error) {
+    } catch (error) {
         print.error(error);
         return { exitCode: 1, finished: true };
     }
@@ -35,7 +33,6 @@ export default async function taskPublish() {
     const modDir = modTools.getModDir(modName);
 
     try {
-
         // Get path to sdk
         const toolsDir = await modTools.getModToolsDir();
 
@@ -66,15 +63,12 @@ export default async function taskPublish() {
         console.log(`Uploaded to ${uploader.formUrl(modId)}`);
         console.log(`Opening url...`);
         await openUrl(uploader.formSteamUrl(modId));
-    }
-    catch (error) {
-
+    } catch (error) {
         // Clean up .cfg file if it was created
         if (params.cfgCreated) {
             try {
                 await pfs.unlink(cfg.getPath(modName));
-            }
-            catch {
+            } catch {
                 // The error that stopped publishing is the one to report
             }
         }
@@ -88,7 +82,6 @@ export default async function taskPublish() {
 
 // Gets and validates publising params based on workshop uploading params
 async function _getPublishParams() {
-
     // Get workshop uploading params, with the default item preview image file name, which uploading needs
     const params = { ...modTools.getWorkshopParams(), itemPreview: config.get('itemPreview') };
 
@@ -101,7 +94,7 @@ async function _getPublishParams() {
     }
 
     // Make sure mod folder exists
-    if (!await pfs.accessibleDir(modDir)) {
+    if (!(await pfs.accessibleDir(modDir))) {
         throw new Error(`Folder "${modDir}" doesn't exist`);
     }
 
@@ -113,29 +106,25 @@ async function _getPublishParams() {
     params.cfgCreated = false;
     try {
         cfgData = await cfg.readFile(cfgPath);
-    }
-    catch {
+    } catch {
         params.filePath = cfgPath;
         await cfg.writeFile(params);
         params.cfgCreated = true;
     }
 
     if (cfgData) {
-
         // Take image preview file name from .cfg
         try {
             params.itemPreview = cfg.getMappedValue(cfgPath, cfgData, 'itemPreview');
-        }
-        catch {
+        } catch {
             // A .cfg without a preview keeps the default one
         }
 
         // Check if mod has been published already
         if (cfg.getValue(cfgData, 'published_id', 'number')) {
-
             throw new Error(
                 `Mod has already been published with item cfg "${cfgPath}".\n` +
-                `Use 'vmb upload' or specify a different item cfg file with --cfg instead.`
+                    `Use 'vmb upload' or specify a different item cfg file with --cfg instead.`
             );
         }
 

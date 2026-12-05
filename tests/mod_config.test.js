@@ -5,7 +5,9 @@ import * as modConfig from '../src/tools/mod_config.js';
 import { makeTempDir, writeFiles, read, removeTempDir } from './helpers.js';
 
 let dir;
-beforeEach(() => { dir = makeTempDir(); });
+beforeEach(() => {
+    dir = makeTempDir();
+});
 afterEach(() => removeTempDir(dir));
 
 test('a mod without config.json has empty sections', () => {

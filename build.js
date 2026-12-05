@@ -14,8 +14,7 @@ try {
     const version = applyVersion();
     await pkg.exec(['.']);
     await zipVmb(version);
-}
-catch (error) {
+} catch (error) {
     console.error(error);
     process.exitCode = 1;
 }

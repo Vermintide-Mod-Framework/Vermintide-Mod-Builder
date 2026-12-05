@@ -10,7 +10,6 @@ import { tasks } from './tasks.js';
 
 // vmb driver
 export async function vmb(argv, configData) {
-
     // Read command line parameters
     cl.init(argv);
 
@@ -35,8 +34,7 @@ export async function vmb(argv, configData) {
     // Read config from file or object
     try {
         await config.readData(configData);
-    }
-    catch (error) {
+    } catch (error) {
         print.error(error);
         return { exitCode: 2, finished: true };
     }
@@ -49,8 +47,7 @@ export async function vmb(argv, configData) {
     // Parse config data
     try {
         await config.parseData();
-    }
-    catch (error) {
+    } catch (error) {
         print.error(error);
         return { exitCode: 3, finished: true };
     }

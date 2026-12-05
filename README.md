@@ -123,11 +123,12 @@ The `VMB pre-release` workflow then runs the tests, builds the executable and th
 
 A version without a pre-release part, such as `2.0.0`, is released when it is pushed to master, by the `VMB build` workflow.
 
-### Linting
+### Formatting and linting
 
+	pnpm format
 	pnpm lint
 
-checks the code with ESLint, set up in `eslint.config.js`: ESLint's recommended rules, a few more that catch mistakes, and vmb's code style (four spaces, single quotes, semicolons). `pnpm lint:fix` fixes what it can on its own. The workflows run it before the tests.
+`pnpm format` formats the code with Prettier, set up in `.prettierrc.json`: four spaces, single quotes, lines up to 120 characters. `.prettierignore` leaves out Markdown, JSON, the templates and the vendored minimist. `pnpm lint` checks the code with ESLint, set up in `eslint.config.js`: ESLint's recommended rules and a few more that catch mistakes. `pnpm lint:fix` fixes what it can on its own. The workflows run `pnpm format:check` and `pnpm lint` before the tests.
 
 ### Tests
 

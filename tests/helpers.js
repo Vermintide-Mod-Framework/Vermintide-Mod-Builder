@@ -38,8 +38,7 @@ function _removeLinks(dir) {
 
         if (entry.isSymbolicLink()) {
             fs.rmdirSync(entryPath);
-        }
-        else if (entry.isDirectory()) {
+        } else if (entry.isDirectory()) {
             _removeLinks(entryPath);
         }
     }
@@ -69,7 +68,6 @@ export function makeMod(modDir, modName) {
         [`scripts/mods/${modName}/${modName}_data.lua`]: 'return {\n\tname = "Test Mod",\n}\n',
         [`scripts/mods/${modName}/${modName}_localization.lua`]:
             'return {\n\tmod_description = {\n\t\ten = "Test Mod description",\n\t},\n}\n',
-        [`resource_packages/${modName}/${modName}.package`]:
-            `mod = [\n\t"${modName}"\n]\n\nlua = [\n\t"scripts/mods/${modName}/*"\n]\n`
+        [`resource_packages/${modName}/${modName}.package`]: `mod = [\n\t"${modName}"\n]\n\nlua = [\n\t"scripts/mods/${modName}/*"\n]\n`
     });
 }

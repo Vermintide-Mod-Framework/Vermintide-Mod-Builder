@@ -19,16 +19,23 @@ const ACTIONS = ['sync', 'resolve', 'build', 'refresh'];
 
 // The level editor's working files in a level's folder: its backups, the culling scene and the navigation generator's
 // files. The game's own levels don't have them, and changes to them don't start the actions.
-const EDITOR_FILES = ['*.level.backup', '*.umbrascene', 'Generator.DataIndex', 'Generator.GenIO', '*.ClientInput', '*.processed'];
+const EDITOR_FILES = [
+    '*.level.backup',
+    '*.umbrascene',
+    'Generator.DataIndex',
+    'Generator.GenIO',
+    '*.ClientInput',
+    '*.processed'
+];
 
 // How long, in milliseconds, a file has to stay unchanged before its change counts
 const WRITE_FINISH_TIME = 2000;
 
 export default async function taskWatch() {
-
     let exitCode = 0;
 
-    const { modNames, verbose, shouldRemoveTemp, modId, makeWorkshopCopy, ignoreBuildErrors, copySource, useModCore } = await modTools.getBuildParams();
+    const { modNames, verbose, shouldRemoveTemp, modId, makeWorkshopCopy, ignoreBuildErrors, copySource, useModCore } =
+        await modTools.getBuildParams();
 
     if (modNames.length === 0) {
         console.log(`No mods to watch`);
@@ -38,8 +45,7 @@ export default async function taskWatch() {
     let actions;
     try {
         actions = _getActions();
-    }
-    catch (error) {
+    } catch (error) {
         print.error(error);
         return { exitCode: 1, finished: true };
     }
@@ -48,8 +54,7 @@ export default async function taskWatch() {
     let toolsDir;
     try {
         toolsDir = await modTools.getModToolsDir();
-    }
-    catch (error) {
+    } catch (error) {
         print.error(error);
         return { exitCode: 1, finished: true };
     }
@@ -59,8 +64,7 @@ export default async function taskWatch() {
     if (actions.includes('sync') || actions.includes('refresh')) {
         try {
             contentDir = await modTools.getContentDir();
-        }
-        catch (error) {
+        } catch (error) {
             print.error(error);
             return { exitCode: 1, finished: true };
         }
@@ -77,7 +81,6 @@ export default async function taskWatch() {
         const { modDir, bundleDirs } = mods[modName];
 
         switch (action) {
-
             // Only mods that take files from the game's sources have a list; the others build from their own folder
             case 'resolve': {
                 if (!sources.hasList(modDir)) {
@@ -129,8 +132,7 @@ export default async function taskWatch() {
             for (const action of actions) {
                 try {
                     await runAction(action, modName);
-                }
-                catch (error) {
+                } catch (error) {
                     print.error(error);
                     print.error(`Stopped ${modName}'s actions after ${action} failed`);
                     exitCode = 1;
@@ -143,7 +145,6 @@ export default async function taskWatch() {
     };
 
     for (const { modName, modDir, error } of await modTools.validateModNames(modNames, makeWorkshopCopy && !modId)) {
-
         if (error) {
             print.error(error);
             exitCode = 1;
@@ -184,7 +185,6 @@ export default async function taskWatch() {
         // glob-watcher waits for changes to stop for a moment before it calls this, and while it runs, queues one more
         // call for the changes made meanwhile
         const watcher = watch(src, options, async () => {
-
             // Several files changed at once run the actions once
             if (!queue.includes(modName)) {
                 queue.push(modName);
@@ -211,7 +211,6 @@ function _getActions() {
 
 // The actions in the list given, without the ones isTurnedOff says are, in the order they run
 export function pickActions(actions, isTurnedOff) {
-
     if (!Array.isArray(actions)) {
         throw new Error(`watch_actions must be a list of: ${ACTIONS.join(', ')}`);
     }

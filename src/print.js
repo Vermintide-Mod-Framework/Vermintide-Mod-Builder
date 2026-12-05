@@ -1,7 +1,6 @@
 import * as cl from './modules/cl.js';
 
 function print(error, func) {
-
     // If this isn't an error, just print it as is
     if (!error.stack) {
         func.call(console, error.message ?? error);

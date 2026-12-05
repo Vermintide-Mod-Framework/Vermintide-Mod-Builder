@@ -8,7 +8,6 @@ import * as modTools from '../tools/mod_tools.js';
 import * as uploader from '../tools/uploader.js';
 
 export default async function taskUpload() {
-
     let exitCode = 0;
 
     if (cl.getPlainArgs().length === 0 && !cl.get('all')) {
@@ -25,8 +24,7 @@ export default async function taskUpload() {
         for (const modName of modNames) {
             console.log(`  ${modName}`);
         }
-    }
-    else if (modNames.length === 0) {
+    } else if (modNames.length === 0) {
         console.log('No mods to upload');
     }
 
@@ -40,14 +38,12 @@ export default async function taskUpload() {
     let modToolsDir;
     try {
         modToolsDir = await modTools.getModToolsDir();
-    }
-    catch (error) {
+    } catch (error) {
         print.error(error);
         return { exitCode: 1, finished: true };
     }
 
     for (const { modName, error } of await modTools.validateModNames(modNames, true)) {
-
         if (error) {
             print.error(`\n${error}`);
             exitCode = 1;
@@ -69,8 +65,7 @@ export default async function taskUpload() {
                 console.log(`Opening url...`);
                 await openUrl(uploader.formSteamUrl(modId));
             }
-        }
-        catch (uploadError) {
+        } catch (uploadError) {
             print.error(uploadError);
             exitCode = 1;
         }

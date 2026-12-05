@@ -30,10 +30,14 @@ function addLevel(levelName = LEVEL) {
 }
 
 function linkTarget(relative) {
-    return fs.readlinkSync(content + '/' + relative).replace(/\\/g, '/').replace(/\/$/, '').toLowerCase();
+    return fs
+        .readlinkSync(content + '/' + relative)
+        .replace(/\\/g, '/')
+        .replace(/\/$/, '')
+        .toLowerCase();
 }
 
-test('add level makes the level\'s files and lists it in config.json', () => {
+test("add level makes the level's files and lists it in config.json", () => {
     addLevel();
 
     for (const file of ['world.level', 'level.lua', 'level_settings.lua', 'missions.lua', 'terror_events.lua']) {
@@ -44,14 +48,17 @@ test('add level makes the level\'s files and lists it in config.json', () => {
     assert.deepEqual(modConfig.read(modDir).levels, { [LEVEL]: {} });
 });
 
-test('add level writes levels.lua and adds the level to the mod\'s script, package and localization', () => {
+test("add level writes levels.lua and adds the level to the mod's script, package and localization", () => {
     addLevel();
 
     const levels = read(modDir, `scripts/mods/${MOD}/levels.lua`);
     assert.match(levels, /`Test Mod` mod must be lower than Custom Missions Support/);
     assert.match(levels, /my_level = mod\.levels:add\("my_level", mod:dofile\("levels\/test_mod\/my_level\/level"\)\)/);
 
-    assert.match(read(modDir, `scripts/mods/${MOD}/${MOD}.lua`), /\n\n-- Adds the mod's levels\nlocal levels = mod:dofile\("scripts\/mods\/test_mod\/levels"\)\n$/);
+    assert.match(
+        read(modDir, `scripts/mods/${MOD}/${MOD}.lua`),
+        /\n\n-- Adds the mod's levels\nlocal levels = mod:dofile\("scripts\/mods\/test_mod\/levels"\)\n$/
+    );
 
     const modPackage = read(modDir, `resource_packages/${MOD}/${MOD}.package`);
     assert.match(modPackage, /level = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/);
@@ -66,8 +73,14 @@ test('add level sets the Content up for the level', () => {
     addLevel();
 
     assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
-    assert.match(read(content, `resource_packages/levels/${MOD}/${LEVEL}.package`), /lua = \[\n\t"levels\/test_mod\/my_level\/\*"\n\]/);
-    assert.match(read(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`), /local_require\("levels\/test_mod\/my_level\/missions"\)/);
+    assert.match(
+        read(content, `resource_packages/levels/${MOD}/${LEVEL}.package`),
+        /lua = \[\n\t"levels\/test_mod\/my_level\/\*"\n\]/
+    );
+    assert.match(
+        read(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`),
+        /local_require\("levels\/test_mod\/my_level\/missions"\)/
+    );
 
     const modTools = read(content, MOD_TOOLS_PACKAGE);
     assert.match(modTools, /"resource_packages\/levels\/test_mod\/my_level"/);
@@ -79,23 +92,38 @@ test('add level sets the Content up for the level', () => {
     assert.match(levelSettings, /pairs\(require\("levels\/test_mod\/my_level\/level_settings"\)\)/);
 
     assert.match(read(content, STATISTICS), /\nadd_level_statistics\("my_level"\)\n$/);
-    assert.match(read(content, 'scripts/settings/dlc_settings.lua'),
-        /level_settings_mod_tools",\n\t\tstatistics_definitions = \{\n\t\t\t"scripts\/settings\/dlcs\/mod_tools\/statistics_definitions_mod_tools",\n\t\t\},/);
+    assert.match(
+        read(content, 'scripts/settings/dlc_settings.lua'),
+        /level_settings_mod_tools",\n\t\tstatistics_definitions = \{\n\t\t\t"scripts\/settings\/dlcs\/mod_tools\/statistics_definitions_mod_tools",\n\t\t\},/
+    );
 });
 
 test('adding a level again changes nothing', () => {
     addLevel();
-    const before = [read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`), read(content, LEVEL_SETTINGS),
-        read(content, MOD_TOOLS_PACKAGE), read(content, 'scripts/settings/dlc_settings.lua'), read(content, STATISTICS)];
+    const before = [
+        read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
+        read(content, LEVEL_SETTINGS),
+        read(content, MOD_TOOLS_PACKAGE),
+        read(content, 'scripts/settings/dlc_settings.lua'),
+        read(content, STATISTICS)
+    ];
 
     const done = addLevel();
 
     assert.deepEqual(done, [`Kept the level that is already in "${modDir}/${LEVEL_DIR}/world.level"`]);
-    assert.deepEqual([read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`), read(content, LEVEL_SETTINGS),
-        read(content, MOD_TOOLS_PACKAGE), read(content, 'scripts/settings/dlc_settings.lua'), read(content, STATISTICS)], before);
+    assert.deepEqual(
+        [
+            read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
+            read(content, LEVEL_SETTINGS),
+            read(content, MOD_TOOLS_PACKAGE),
+            read(content, 'scripts/settings/dlc_settings.lua'),
+            read(content, STATISTICS)
+        ],
+        before
+    );
 });
 
-test('a level\'s files that are already there are kept', () => {
+test("a level's files that are already there are kept", () => {
     writeFiles(modDir, { [`${LEVEL_DIR}/missions.lua`]: 'return { mine = {} }\n' });
     addLevel();
 
@@ -119,7 +147,10 @@ test('sync lists the tome once there is one, and warns until then', () => {
     const result = levelAdder.syncLevels(content, modDir, MOD);
 
     assert.deepEqual(result.warnings, []);
-    assert.match(read(modDir, `resource_packages/${MOD}/${MOD}.package`), /tome = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/);
+    assert.match(
+        read(modDir, `resource_packages/${MOD}/${MOD}.package`),
+        /tome = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/
+    );
     assert.match(read(content, `resource_packages/levels/${MOD}/${LEVEL}.package`), /tome = \[/);
 });
 
@@ -135,7 +166,7 @@ test('sync makes again what the Content lost', () => {
     assert.equal(done.length, 2);
 });
 
-test('sync links the mod\'s own sound banks too', () => {
+test("sync links the mod's own sound banks too", () => {
     writeFiles(modDir, { [`wwise/${MOD}/bank.bnk`]: 'bank' });
     fs.mkdirSync(content + '/wwise');
     addLevel();
@@ -150,18 +181,33 @@ test('a real folder where a link goes is an error', () => {
     assert.throws(() => addLevel(), /is a folder, not a link/);
 });
 
-test('remove level undoes add level, but keeps the level\'s folder', () => {
-    const before = [read(modDir, `resource_packages/${MOD}/${MOD}.package`), read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
-        read(content, LEVEL_SETTINGS), read(content, MOD_TOOLS_PACKAGE)];
+test("remove level undoes add level, but keeps the level's folder", () => {
+    const before = [
+        read(modDir, `resource_packages/${MOD}/${MOD}.package`),
+        read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
+        read(content, LEVEL_SETTINGS),
+        read(content, MOD_TOOLS_PACKAGE)
+    ];
     addLevel('other_level');
-    const withOther = [read(modDir, `resource_packages/${MOD}/${MOD}.package`), read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
-        read(content, LEVEL_SETTINGS), read(content, MOD_TOOLS_PACKAGE)];
+    const withOther = [
+        read(modDir, `resource_packages/${MOD}/${MOD}.package`),
+        read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
+        read(content, LEVEL_SETTINGS),
+        read(content, MOD_TOOLS_PACKAGE)
+    ];
     addLevel();
 
     levelAdder.removeLevel(content, modDir, MOD, LEVEL);
 
-    assert.deepEqual([read(modDir, `resource_packages/${MOD}/${MOD}.package`), read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
-        read(content, LEVEL_SETTINGS), read(content, MOD_TOOLS_PACKAGE)], withOther);
+    assert.deepEqual(
+        [
+            read(modDir, `resource_packages/${MOD}/${MOD}.package`),
+            read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
+            read(content, LEVEL_SETTINGS),
+            read(content, MOD_TOOLS_PACKAGE)
+        ],
+        withOther
+    );
     assert.notDeepEqual(withOther, before);
     assert.deepEqual(modConfig.read(modDir).levels, { other_level: {} });
     assert.doesNotMatch(read(modDir, `scripts/mods/${MOD}/levels.lua`), /my_level/);
@@ -172,11 +218,14 @@ test('remove level undoes add level, but keeps the level\'s folder', () => {
     assert.ok(exists(modDir, `${LEVEL_DIR}/world.level`));
 });
 
-test('removing a level the mod doesn\'t have is an error', () => {
-    assert.throws(() => levelAdder.removeLevel(content, modDir, MOD, LEVEL), /test_mod has no level "my_level" in its config\.json/);
+test("removing a level the mod doesn't have is an error", () => {
+    assert.throws(
+        () => levelAdder.removeLevel(content, modDir, MOD, LEVEL),
+        /test_mod has no level "my_level" in its config\.json/
+    );
 });
 
-test('refresh makes the Content\'s links again, and only those it has with onlyLinked', () => {
+test("refresh makes the Content's links again, and only those it has with onlyLinked", () => {
     addLevel();
     writeFiles(modDir, { [`wwise/${MOD}/bank.bnk`]: 'bank' });
     fs.mkdirSync(content + '/wwise');

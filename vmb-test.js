@@ -20,7 +20,7 @@ console.log(`Succesfully finished all tests`);
 await cleanup();
 
 async function cleanup() {
-    await pfs.deleteDirectory('mods/test').catch(() => { });
+    await pfs.deleteDirectory('mods/test').catch(() => {});
 }
 
 async function runTest(name, params) {

@@ -13,11 +13,9 @@ import * as cl from '../modules/cl.js';
 // Checks an array of mod names, returns a new array
 // that contains modName, modDir, whether mod has .cfg file and an error message
 export async function validateModNames(modNames, cfgMustExist) {
-
     const modInfo = [];
 
     for (const modName of modNames) {
-
         if (!modName) {
             continue;
         }
@@ -30,11 +28,9 @@ export async function validateModNames(modNames, cfgMustExist) {
 
         if (!validModName(modName)) {
             error = `Folder name "${modDir}" is invalid`;
-        }
-        else if (!await pfs.accessibleDir(modDir)) {
+        } else if (!(await pfs.accessibleDir(modDir))) {
             error = `Folder "${modDir}" doesn't exist`;
-        }
-        else if (!cfgExists && cfgMustExist) {
+        } else if (!cfgExists && cfgMustExist) {
             error = `${cfg.getBase()} not found in "${cfg.getDir(modName)}"`;
         }
 
@@ -52,7 +48,7 @@ export async function modFolderError(modName) {
         return `Folder name "${modDir}" is invalid`;
     }
 
-    if (!await pfs.accessibleDir(modDir)) {
+    if (!(await pfs.accessibleDir(modDir))) {
         return `Folder "${modDir}" doesn't exist`;
     }
 
@@ -66,14 +62,12 @@ export function validModName(modName) {
 
 // Gets workshop item id from .cfg file
 export async function getModId(modName) {
-
     // Read .cfg file
     let cfgData;
     const cfgPath = cfg.getPath(modName);
     try {
         cfgData = await cfg.readFile(cfgPath);
-    }
-    catch {
+    } catch {
         throw new Error(`${cfg.getBase()} not found in ${cfg.getDir(modName)}`);
     }
 
@@ -83,8 +77,8 @@ export async function getModId(modName) {
     if (typeof modId !== 'string') {
         throw new Error(
             `Item ID not found in "${cfgPath}".\n` +
-            `You need to publish your mod to workshop before you can work with it.\n` +
-            `Alternatively, you can specify the workshop item id with --id param.`
+                `You need to publish your mod to workshop before you can work with it.\n` +
+                `Alternatively, you can specify the workshop item id with --id param.`
         );
     }
 
@@ -104,7 +98,6 @@ async function _findSteamAppsDir(libraryDirs, appManifestName) {
 
 // Return steamapps folder path of a specific app
 export async function getSteamAppsDir(appId) {
-
     const appKey = 'HKEY_CURRENT_USER\\Software\\Valve\\Steam';
     const value = 'SteamPath';
     let steamDir;
@@ -112,8 +105,7 @@ export async function getSteamAppsDir(appId) {
     // Find steam installation directory in win registry
     try {
         steamDir = await reg.get(appKey, value);
-    }
-    catch (error) {
+    } catch (error) {
         throw new Error(`${error}\nSteam installation directory not found`, { cause: error });
     }
 
@@ -131,16 +123,14 @@ export async function getSteamAppsDir(appId) {
     let file;
     try {
         file = await pfs.readFile(path.combine(steamAppsDir, vdfName), 'utf-8');
-    }
-    catch (error) {
+    } catch (error) {
         throw new Error(`${error}\nCouldn't read ${vdfName}`, { cause: error });
     }
 
     let data;
     try {
         data = vdf.parse(file);
-    }
-    catch (error) {
+    } catch (error) {
         throw new Error(`${error}\nCouldn't parse ${vdfName}`, { cause: error });
     }
 
@@ -149,12 +139,14 @@ export async function getSteamAppsDir(appId) {
     let libraryDirs;
     if (data.LibraryFolders) {
         libraryDirs = data.LibraryFolders;
-    }
-    else if (data.libraryfolders) {
-        libraryDirs = Object.fromEntries(Object.entries(data.libraryfolders).map(([key, folder]) => [key, folder?.path]));
-    }
-    else {
-        throw new Error(`Missing key (LibraryFolders|libraryfolders) in ${vdfName}. Found keys: [${Object.keys(data).join(', ')}]`);
+    } else if (data.libraryfolders) {
+        libraryDirs = Object.fromEntries(
+            Object.entries(data.libraryfolders).map(([key, folder]) => [key, folder?.path])
+        );
+    } else {
+        throw new Error(
+            `Missing key (LibraryFolders|libraryfolders) in ${vdfName}. Found keys: [${Object.keys(data).join(', ')}]`
+        );
     }
 
     const appsDir = await _findSteamAppsDir(libraryDirs, appManifestName);
@@ -167,7 +159,6 @@ export async function getSteamAppsDir(appId) {
 
 // Returns the folder of a steam app
 export async function getAppDir(appId) {
-
     // Find in which steamapps folder the app manifest file is
     const steamAppsDir = await getSteamAppsDir(appId);
 
@@ -177,8 +168,7 @@ export async function getAppDir(appId) {
     // Read and parse app manifest file
     try {
         data = vdf.parse(await pfs.readFile(path.combine(steamAppsDir, appManifestName), 'utf-8'));
-    }
-    catch (error) {
+    } catch (error) {
         throw new Error(`${error}\nCoudln't parse ${appManifestName}`, { cause: error });
     }
 
@@ -194,19 +184,15 @@ export async function getAppDir(appId) {
 
 // Gets mod tools placement from steam's intall location
 export async function getModToolsDir() {
-
     let toolsDir;
 
     if (config.get('useFallback')) {
         console.log(`Using fallback mod tools folder.`);
-    }
-    else {
-
+    } else {
         // Get app location
         try {
             toolsDir = await getAppDir(config.get('toolsId'));
-        }
-        catch (error) {
+        } catch (error) {
             print.error(error);
         }
 
@@ -219,11 +205,10 @@ export async function getModToolsDir() {
     toolsDir ||= config.get('fallbackToolsDir');
 
     // Check that the path is correct by finding stingray exe inside the app
-    if (!await pfs.accessibleFile(path.combine(toolsDir, config.get('stingrayDir'), config.get('stingrayExe')))) {
-
+    if (!(await pfs.accessibleFile(path.combine(toolsDir, config.get('stingrayDir'), config.get('stingrayExe'))))) {
         throw new Error(
             `Mod tools not found in "${toolsDir}".\n` +
-            `You need to install Vermintide Mod Tools from Steam client or specify a valid fallback path.`
+                `You need to install Vermintide Mod Tools from Steam client or specify a valid fallback path.`
         );
     }
 
@@ -234,15 +219,13 @@ export async function getModToolsDir() {
 // Gets the Modding Tools Content's project folder (its "content" folder), the game's source content that
 // the level editor works in, from steam's install location or the fallback
 export async function getContentDir() {
-
     const contentId = config.get('contentId');
     let appDir;
 
     if (!config.get('useFallback')) {
         try {
             appDir = await getAppDir(contentId);
-        }
-        catch (error) {
+        } catch (error) {
             print.error(error);
         }
 
@@ -255,10 +238,10 @@ export async function getContentDir() {
 
     // The project folder has the game's scripts
     const contentDir = path.combine(appDir, 'content');
-    if (!await pfs.accessibleFile(path.combine(contentDir, 'scripts/boot.lua'))) {
+    if (!(await pfs.accessibleFile(path.combine(contentDir, 'scripts/boot.lua')))) {
         throw new Error(
             `Modding Tools Content not found in "${appDir}".\n` +
-            `You need to install it from Steam client or specify a valid fallback path.`
+                `You need to install it from Steam client or specify a valid fallback path.`
         );
     }
 
@@ -274,14 +257,11 @@ export async function getWorkshopDir() {
 
     if (config.get('useFallback')) {
         console.log(`Using fallback SteamApps folder.`);
-    }
-    else {
-
+    } else {
         // Get steamapps folder location
         try {
             steamAppsDir = await getSteamAppsDir(gameId);
-        }
-        catch (error) {
+        } catch (error) {
             print.error(error);
         }
 
@@ -294,7 +274,7 @@ export async function getWorkshopDir() {
     steamAppsDir ||= config.get('fallbackSteamAppsDir');
 
     // Check that steamapps path is valid
-    if (!await pfs.accessibleDir(steamAppsDir)) {
+    if (!(await pfs.accessibleDir(steamAppsDir))) {
         throw new Error(`SteamApps folder "${steamAppsDir}" not found.\nYou need to specify a valid fallback path.`);
     }
 
@@ -329,7 +309,6 @@ export function getDefaultBundleDir(modName) {
 
 // Returns an object with all create/upload/publish params
 export function getWorkshopParams() {
-
     const modName = getFirstModName();
     const modTitle = cl.get('t', 'title') || modName;
 
@@ -351,7 +330,6 @@ export function getFirstModName() {
 
 // Returns an array of mod names either from command line params or from scanning modDir folder
 export async function getModNames() {
-
     // Get mod names from cl params
     let modNames = cl.getPlainArgs();
 
@@ -362,8 +340,7 @@ export async function getModNames() {
     // No mod names in cl params
     try {
         modNames = await pfs.getDirs(config.get('modsDir'), config.get('ignoredDirs'));
-    }
-    catch (error) {
+    } catch (error) {
         modNames = [];
         print.error(error);
     }
@@ -378,7 +355,6 @@ export async function getModNames() {
 
 // Returns an object with all build params
 export async function getBuildParams() {
-
     const verbose = cl.get('verbose') || false;
     const shouldRemoveTemp = cl.get('clean') || false;
     const modNames = await getModNames();

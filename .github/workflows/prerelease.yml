@@ -6,7 +6,7 @@ name: VMB pre-release
 
 on:
   push:
-    tags: [ '*.*.*-*' ]
+    tags: ['*.*.*-*']
 
 jobs:
   prerelease:
@@ -28,6 +28,8 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      - run: pnpm format:check
 
       - run: pnpm lint
 

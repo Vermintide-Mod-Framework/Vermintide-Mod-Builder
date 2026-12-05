@@ -13,7 +13,6 @@ import * as uploader from '../tools/uploader.js';
 import * as templater from '../tools/templater.js';
 
 export default async function taskCreate() {
-
     const params = modTools.getWorkshopParams();
     const modName = params.name;
     const modDir = modTools.getModDir(modName);
@@ -22,15 +21,12 @@ export default async function taskCreate() {
     let error = '';
     if (!modTools.validModName(modName)) {
         error = `Folder name "${modDir}" is invalid`;
-    }
-    else if (await pfs.accessibleDir(modDir)) {
+    } else if (await pfs.accessibleDir(modDir)) {
         error = `Folder "${modDir}" already exists`;
-    }
-    else {
+    } else {
         try {
             uploader.checkVisibility(params.visibility, '-v');
-        }
-        catch (visibilityError) {
+        } catch (visibilityError) {
             error = visibilityError.message;
         }
     }
@@ -41,7 +37,6 @@ export default async function taskCreate() {
     }
 
     try {
-
         // Copy and customize template
         console.log(`Copying template from "${config.get('templateDir')}"`);
         await templater.copyTemplate(params);
@@ -62,19 +57,19 @@ export default async function taskCreate() {
         const modId = await uploader.uploadMod(await modTools.getModToolsDir(), modName);
 
         // Print and open url
-        console.log(`Now you need to subscribe to ${uploader.formUrl(modId)} in order to be able to build and test your mod.`);
+        console.log(
+            `Now you need to subscribe to ${uploader.formUrl(modId)} in order to be able to build and test your mod.`
+        );
         console.log(`Opening url...`);
         await openUrl(uploader.formSteamUrl(modId));
-    }
-    catch (createError) {
+    } catch (createError) {
         print.error(createError);
 
         // Cleanup directory if it has been created
         if (await pfs.accessibleDir(modDir)) {
             try {
                 await pfs.deleteDirectory(modDir);
-            }
-            catch (deleteError) {
+            } catch (deleteError) {
                 print.error(deleteError);
             }
         }

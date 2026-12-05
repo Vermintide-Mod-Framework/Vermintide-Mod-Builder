@@ -31,8 +31,23 @@ const SKIPPED_EXTENSIONS = ['.lua', '.package'];
 
 // Files that are never read for references: binary data, and big plain-text meshes
 const BINARY_EXTENSIONS = [
-    '.dds', '.png', '.jpg', '.tga', '.wav', '.ogg', '.wem', '.bnk', '.ivf', '.navdata', '.tome',
-    '.umbrascene', '.mod_bundle', '.dmp', '.bsiz', '.ttf', '.otf'
+    '.dds',
+    '.png',
+    '.jpg',
+    '.tga',
+    '.wav',
+    '.ogg',
+    '.wem',
+    '.bnk',
+    '.ivf',
+    '.navdata',
+    '.tome',
+    '.umbrascene',
+    '.mod_bundle',
+    '.dmp',
+    '.bsiz',
+    '.ttf',
+    '.otf'
 ];
 const MAX_TEXT_FILE_SIZE = 8 * 1024 * 1024;
 
@@ -62,7 +77,9 @@ export async function resolve(modDir, skippedDirs, sourceRoots) {
     sourceRoots ??= await _getRoots();
     const settings = _resolveSettings(modDir);
 
-    const topLevelFiles = TOP_LEVEL_FILES.filter(name => sourceRoots.some(root => fs.existsSync(path.combine(root, name))));
+    const topLevelFiles = TOP_LEVEL_FILES.filter(name =>
+        sourceRoots.some(root => fs.existsSync(path.combine(root, name)))
+    );
     const used = _filesUsed(_modFiles(modDir, skippedDirs), sourceRoots, new Map(), modDir, settings);
 
     const lines = [...topLevelFiles, ...[...used.keys()].sort()];
@@ -126,7 +143,6 @@ function _includedFiles(patterns, sourceRoots, listings) {
     const files = [];
 
     for (const pattern of patterns) {
-
         // A pattern without wildcards is a resource path, as a reference is
         if (!pattern.includes('*')) {
             files.push(..._filesFor(pattern, sourceRoots, listings));
@@ -176,7 +192,10 @@ export async function stage(modDir, stagingDir, skippedDirs) {
 // The mod's files, without its list and the skipped folders
 function _modFiles(modDir, skippedDirs) {
     const listFile = path.combine(modDir, LIST_FILE);
-    return _allFilesIn(modDir, skippedDirs.map(dir => path.fix(dir))).filter(file => file !== listFile);
+    return _allFilesIn(
+        modDir,
+        skippedDirs.map(dir => path.fix(dir))
+    ).filter(file => file !== listFile);
 }
 
 // The files the mod's files refer to in the source folders, the files those refer to, and so on: relative path -> source file.
@@ -189,8 +208,11 @@ function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
     const realDirs = new Map();
 
     const use = source => {
-        if (used.has(source.relative) || settings.isIgnored(source.relative) ||
-            _isInside(_realDir(source.file, realDirs), modRealDir)) {
+        if (
+            used.has(source.relative) ||
+            settings.isIgnored(source.relative) ||
+            _isInside(_realDir(source.file, realDirs), modRealDir)
+        ) {
             return;
         }
 
@@ -270,8 +292,7 @@ function _referencesIn(file) {
 
     try {
         text = fs.readFileSync(file, 'latin1');
-    }
-    catch {
+    } catch {
         return [];
     }
 
@@ -309,14 +330,14 @@ function _filesFor(reference, sourceRoots, listings) {
 
 // The file names in a folder, read once
 function _listing(dir, listings) {
-
     if (!listings.has(dir)) {
         let fileNames = [];
 
         try {
-            fileNames = _entries(dir).filter(entry => entry.isFile).map(entry => entry.name);
-        }
-        catch {
+            fileNames = _entries(dir)
+                .filter(entry => entry.isFile)
+                .map(entry => entry.name);
+        } catch {
             // A reference to a folder that doesn't exist names no files
         }
 
@@ -327,7 +348,6 @@ function _listing(dir, listings) {
 }
 
 function _isText(file) {
-
     const extension = path.extname(file).toLowerCase();
 
     if (BINARY_EXTENSIONS.includes(extension)) {
@@ -341,8 +361,7 @@ function _isText(file) {
 
     try {
         return fs.statSync(file).size <= MAX_TEXT_FILE_SIZE;
-    }
-    catch {
+    } catch {
         return false;
     }
 }
@@ -350,7 +369,6 @@ function _isText(file) {
 // Copies each needed file that is missing or changed, with its modification time,
 // so that the compiler only recompiles what changed
 function _copyNeeded(needed, stagingDir) {
-
     for (const [relative, source] of needed) {
         const staged = path.combine(stagingDir, relative);
         const sourceStats = fs.statSync(source);
@@ -374,7 +392,6 @@ function _copyNeeded(needed, stagingDir) {
 
 // Deletes staged files the mod no longer uses
 function _removeUnneeded(needed, stagingDir) {
-
     if (!fs.existsSync(stagingDir)) {
         return;
     }
@@ -391,7 +408,6 @@ function _removeUnneeded(needed, stagingDir) {
 // Deletes the empty folders inside dir. A folder left from a removed file still counts as a source folder to the
 // compiler: an empty core folder takes the place of the SDK's.
 function _removeEmptyDirs(dir) {
-
     for (const entry of _entries(dir)) {
         if (!entry.isDirectory) {
             continue;

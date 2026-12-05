@@ -24,7 +24,6 @@ async function _entriesOfKind(dir, except, wantDirs) {
     const names = [];
 
     for (const name of await readdir(dir)) {
-
         if (except?.includes(name)) {
             continue;
         }
@@ -44,8 +43,7 @@ export async function accessible(file) {
     try {
         await access(file);
         return true;
-    }
-    catch {
+    } catch {
         return false;
     }
 }
@@ -62,8 +60,7 @@ export async function accessibleFileOrDir(file, isDir) {
     try {
         const stats = await stat(file);
         return isDir ? stats.isDirectory() : stats.isFile();
-    }
-    catch {
+    } catch {
         return false;
     }
 }
@@ -79,8 +76,7 @@ export async function deleteFile(dir, file) {
 
     try {
         await unlink(filePath);
-    }
-    catch {
+    } catch {
         // A file that can't be deleted is left
     }
 }
@@ -103,11 +99,14 @@ export async function copyIfDoesntExist(sourceFile, destFile) {
     }
 
     return await new Promise((resolve, reject) => {
-        vinyl.src(sourceFile, { base: sourcePath.dir })
-            .pipe(rename(p => {
-                p.basename = destPath.name;
-                p.extname = destPath.ext;
-            }))
+        vinyl
+            .src(sourceFile, { base: sourcePath.dir })
+            .pipe(
+                rename(p => {
+                    p.basename = destPath.name;
+                    p.extname = destPath.ext;
+                })
+            )
             .pipe(vinyl.dest(destPath.dir))
             .on('error', reject)
             .on('end', resolve);

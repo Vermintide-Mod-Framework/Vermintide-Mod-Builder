@@ -36,9 +36,7 @@ const defaultData = {
 
     template_preview_image: 'item_preview.png',
 
-    template_core_files: [
-        'core/**'
-    ],
+    template_core_files: ['core/**'],
 
     include_dot_files: false,
 
@@ -61,27 +59,27 @@ let data = {};
 
 // Actual config values
 const values = {
-    dir: undefined,     // Folder with config file
+    dir: undefined, // Folder with config file
     filename: '.vmbrc', // Name of config file
-    exeDir: undefined,  // Folder with vmb executable
+    exeDir: undefined, // Folder with vmb executable
 
-    modsDir: undefined,    // Folder with mods
-    tempDir: undefined,    // Folder for temp files created by stingray.exe
-    gameId: undefined,     // Steam app id of Vermintide 2
-    toolsId: undefined,    // Steam app id of Vermintide 2 SDK
+    modsDir: undefined, // Folder with mods
+    tempDir: undefined, // Folder for temp files created by stingray.exe
+    gameId: undefined, // Steam app id of Vermintide 2
+    toolsId: undefined, // Steam app id of Vermintide 2 SDK
 
-    fallbackToolsDir: undefined,     // Fallback Vermintide SDK folder
-    contentId: undefined,            // Steam app id of the Modding Tools Content
-    fallbackContentDir: undefined,   // Fallback Modding Tools Content folder
+    fallbackToolsDir: undefined, // Fallback Vermintide SDK folder
+    contentId: undefined, // Steam app id of the Modding Tools Content
+    fallbackContentDir: undefined, // Fallback Modding Tools Content folder
     fallbackSteamAppsDir: undefined, // Fallback steamapps folder
-    includeDotFiles: undefined,      // Whether to ignore files & folders starting with .
-    ignoredDirs: undefined,          // Folders that are ignored when scanning for mods
-    ignoredDirsPerMod: undefined,    // Folders that are ignored when watching a mod or copying its sourse code
-    sourceDirs: undefined,           // Folders mods can take resources from besides the Modding Tools Content
-    watchActions: undefined,         // What vmb watch does when a mod changes
+    includeDotFiles: undefined, // Whether to ignore files & folders starting with .
+    ignoredDirs: undefined, // Folders that are ignored when scanning for mods
+    ignoredDirsPerMod: undefined, // Folders that are ignored when watching a mod or copying its sourse code
+    sourceDirs: undefined, // Folders mods can take resources from besides the Modding Tools Content
+    watchActions: undefined, // What vmb watch does when a mod changes
 
-    templateDir: undefined,  // Folder with template for creating new mods
-    itemPreview: undefined,  // Name of item preview image file
+    templateDir: undefined, // Folder with template for creating new mods
+    itemPreview: undefined, // Name of item preview image file
 
     // These will be replaced in the template
     templateName: '%%name',
@@ -89,17 +87,17 @@ const values = {
     templateDescription: '%%description',
 
     // Files in template
-    coreSrc: undefined,  // Blob of files to copy without changes
-    modSrc: undefined,   // Blob of files to copy and replace
+    coreSrc: undefined, // Blob of files to copy without changes
+    modSrc: undefined, // Blob of files to copy and replace
 
-    defaultBundleDir: 'bundleV2',     // Default folder in which the built bundle is gonna be stored
+    defaultBundleDir: 'bundleV2', // Default folder in which the built bundle is gonna be stored
     bundleExtension: '.mod_bundle', // Extension of built bundle file
-    modFileExtension: '.mod',       // Extension of .mod file
+    modFileExtension: '.mod', // Extension of .mod file
     streamFileExtension: '.stream', // Extension of .stream file
 
     ignoreBuildErrors: undefined, // Determines whether stingray.exe exit code should be ignored
-    useFallback: undefined,       // Determines whether config paths should be used instead of looking them up
-    copySource: undefined,        // Should source be copied when building mods
+    useFallback: undefined, // Determines whether config paths should be used instead of looking them up
+    copySource: undefined, // Should source be copied when building mods
 
     // Paths to mod tools relative to the mod tools folder
     uploaderDir: 'ugc_uploader/',
@@ -111,7 +109,6 @@ const values = {
 
 // Returns key value, throws if it's undefined
 export function get(key) {
-
     if (values[key] === undefined) {
         throw new Error(`Config key "${key}" is undefined`);
     }
@@ -121,7 +118,6 @@ export function get(key) {
 
 // Sets pairs of keys and values
 export function set(...pairs) {
-
     for (let i = 0; i < pairs.length; i += 2) {
         values[pairs[i]] = pairs[i + 1];
     }
@@ -130,7 +126,6 @@ export function set(...pairs) {
 // Reads and validates config data from file or object
 // Path of the file is determined by cl params
 export async function readData(optionalData) {
-
     // Set config filename to [object Object] if an object is provided
     const filename = optionalData ? optionalData.toString() : values.filename;
 
@@ -152,14 +147,13 @@ export async function readData(optionalData) {
 
     // Read data from file or object
     const shouldReset = cl.get('reset');
-    data = optionalData || await _readData(path.combine(dir, filename), shouldReset);
+    data = optionalData || (await _readData(path.combine(dir, filename), shouldReset));
 
     _validateData(shouldReset);
 }
 
 // Defines config values based on read data
 export async function parseData() {
-
     const { modsDir, tempDir } = await _getModsDir(data.mods_dir, data.temp_dir);
     values.modsDir = modsDir;
     values.tempDir = tempDir;
@@ -200,9 +194,7 @@ export function getData() {
 
 // Sets local config data based on cl args
 export function setData() {
-
     for (const key of Object.keys(defaultData)) {
-
         let value = cl.get(key);
 
         if (value === undefined) {
@@ -213,17 +205,13 @@ export function setData() {
 
         if (value === 'null') {
             value = defaultValue;
-        }
-        else if (typeof defaultValue === 'string') {
+        } else if (typeof defaultValue === 'string') {
             value = String(value);
-        }
-        else if (typeof defaultValue === 'number') {
+        } else if (typeof defaultValue === 'number') {
             value = Number(value);
-        }
-        else if (typeof defaultValue === 'boolean') {
+        } else if (typeof defaultValue === 'boolean') {
             value = value === 'false' ? false : Boolean(value);
-        }
-        else {
+        } else {
             print.error(`Cannot set key "${key}" because it is an object. Modify ${values.filename} directly.`);
             continue;
         }
@@ -235,14 +223,12 @@ export function setData() {
 
 // Wrties data to file if it wasn't taken from an object
 export async function writeData() {
-
     if (values.filename === data.toString()) {
         return;
     }
 
     await pfs.writeFile(path.combine(values.dir, values.filename), JSON.stringify(data, null, '\t'));
 }
-
 
 // Returns path to .vmbrc
 async function _getConfigDir(filename, cwd, exeDir) {
@@ -262,20 +248,16 @@ async function _getConfigDir(filename, cwd, exeDir) {
     if (rcClPath) {
         // Use .vmbrc folder from cl params
         return path.absolutify(String(rcClPath));
-    }
-    else if (rcClModsDirPath && await pfs.accessibleFile(rcClModsDirPath)) {
+    } else if (rcClModsDirPath && (await pfs.accessibleFile(rcClModsDirPath))) {
         // Use .vmbrc from modsDir set via cl param
         return clModsDir;
-    }
-    else if (await pfs.accessibleFile(rcCwdPath)) {
+    } else if (await pfs.accessibleFile(rcCwdPath)) {
         // Use .vmbrc from current working directory
         return cwd;
-    }
-    else if (rcHomePath && await pfs.accessibleFile(rcHomePath)) {
+    } else if (rcHomePath && (await pfs.accessibleFile(rcHomePath))) {
         // Use .vmbrc from %userprofile%
         return homedir;
-    }
-    else {
+    } else {
         // Otherwise use exe location as .vmbrc file location
         return exeDir;
     }
@@ -283,14 +265,12 @@ async function _getConfigDir(filename, cwd, exeDir) {
 
 // Merges and validates data from .vmbrc
 function _validateData(shouldReset) {
-
     if (!data || typeof data !== 'object') {
         throw new Error(`Invalid config data in ${values.filename}`);
     }
 
     // Merge with default values, overwrite if --reset flag was set
     for (const [key, defaultValue] of Object.entries(defaultData)) {
-
         const value = data[key];
 
         if (shouldReset || value === undefined || value === null) {
@@ -301,15 +281,14 @@ function _validateData(shouldReset) {
         // Check that value has the same type as default value
         if (!Array.isArray(value) && Array.isArray(defaultValue)) {
             throw new Error(
-                `Invalid value in ${values.filename}: ` +
-                `"${key}" must be of type array, was ${typeof value} instead.`
+                `Invalid value in ${values.filename}: ` + `"${key}" must be of type array, was ${typeof value} instead.`
             );
         }
 
         if (typeof value !== typeof defaultValue) {
             throw new Error(
                 `Invalid value in ${values.filename}: ` +
-                `"${key}" must be of type ${typeof defaultValue}, was ${typeof value} instead.`
+                    `"${key}" must be of type ${typeof defaultValue}, was ${typeof value} instead.`
             );
         }
     }
@@ -317,28 +296,23 @@ function _validateData(shouldReset) {
 
 // Reads and parses json data from file, writes default data to it if shouldReset is true
 async function _readData(filepath, shouldReset) {
-
     // Reset config file if it exists
-    if (shouldReset && await pfs.accessibleFile(filepath)) {
-
+    if (shouldReset && (await pfs.accessibleFile(filepath))) {
         try {
             console.log(`Deleting ${path.basename(filepath)}`);
             await pfs.unlink(filepath);
-        }
-        catch (error) {
+        } catch (error) {
             error.message += `\nCouldn't delete ${values.filename}`;
             throw error;
         }
     }
 
     // Create default config if it doesn't exist
-    if (!await pfs.accessibleFile(filepath)) {
-
+    if (!(await pfs.accessibleFile(filepath))) {
         try {
             console.log(`Creating default ${path.basename(filepath)}`);
             await pfs.writeFile(filepath, JSON.stringify(defaultData, null, '\t'));
-        }
-        catch (error) {
+        } catch (error) {
             error.message += `\nCouldn't create ${values.filename}`;
             throw error;
         }
@@ -347,17 +321,14 @@ async function _readData(filepath, shouldReset) {
     // Read and parse config file
     try {
         return JSON.parse(await pfs.readFile(filepath, 'utf8'));
-    }
-    catch (error) {
+    } catch (error) {
         error.message += `\nCouldn't read ${values.filename}`;
         throw error;
     }
 }
 
-
 // Gets absolute mods dir and temp dir from cl/config data
 async function _getModsDir(modsDir, tempDir) {
-
     modsDir = modsDir ? path.fix(modsDir) : '';
     tempDir = tempDir ? path.fix(tempDir) : '';
 
@@ -389,7 +360,7 @@ async function _getModsDir(modsDir, tempDir) {
     console.log(`Using mods folder "${modsDir}"`);
     console.log(`Using temp folder "${tempDir}"`);
 
-    if (!await pfs.accessibleDir(modsDir)) {
+    if (!(await pfs.accessibleDir(modsDir))) {
         throw new Error(`Mods folder "${modsDir}" doesn't exist`);
     }
 
@@ -398,11 +369,11 @@ async function _getModsDir(modsDir, tempDir) {
 
 // Checks the extra source folders and makes their paths absolute
 function _getSourceDirs(sourceDirs) {
-
     return sourceDirs.map(dir => {
-
         if (typeof dir !== 'string' || !dir) {
-            throw new Error(`Invalid value in ${values.filename}: each entry of "source_dirs" must be a folder's path.`);
+            throw new Error(
+                `Invalid value in ${values.filename}: each entry of "source_dirs" must be a folder's path.`
+            );
         }
 
         return path.absolutify(path.fix(dir));
@@ -411,7 +382,6 @@ function _getSourceDirs(sourceDirs) {
 
 // Gets absolute template path from cl/config data
 async function _getTemplateDir(templateDir) {
-
     // Owerwrite template dir with value from cl params
     const templateClDir = cl.get('template') || '';
     if (templateClDir) {
@@ -434,27 +404,22 @@ async function _getTemplateDir(templateDir) {
     if (clModsDir && templateModsDirAccessible) {
         // Use template from modsDir set via cl param
         return templateModsDir;
-    }
-    else if (await pfs.accessibleDir(templateCwdPath)) {
+    } else if (await pfs.accessibleDir(templateCwdPath)) {
         // Use template from current working directory
         return templateCwdPath;
-    }
-    else if (!clModsDir && templateModsDirAccessible) {
+    } else if (!clModsDir && templateModsDirAccessible) {
         // Use template from modsDir set via .vmbrc
         return templateModsDir;
-    }
-    else if (templateHomePath && await pfs.accessibleDir(templateHomePath)) {
+    } else if (templateHomePath && (await pfs.accessibleDir(templateHomePath))) {
         // Use template from %userprofile%
         return templateHomePath;
-    }
-    else {
+    } else {
         // Use template from the folder with exe
         return templateExePath;
     }
 }
 
 function _getTemplateSrc(configCoreSrc, templateDir) {
-
     // Static files from config
     const coreSrc = [
         path.combine(templateDir, values.itemPreview),
@@ -462,10 +427,7 @@ function _getTemplateSrc(configCoreSrc, templateDir) {
     ];
 
     // Folders with mod specific files, without the core files, which aren't altered
-    const modSrc = [
-        templateDir + '/**',
-        ...coreSrc.map(src => '!' + src)
-    ];
+    const modSrc = [templateDir + '/**', ...coreSrc.map(src => '!' + src)];
 
     return { coreSrc, modSrc };
 }

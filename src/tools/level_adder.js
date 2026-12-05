@@ -39,8 +39,7 @@ export function addLevel(contentDir, modDir, modName, levelName) {
 
     if (fs.existsSync(levelFile)) {
         done.push(`Kept the level that is already in "${levelFile}"`);
-    }
-    else {
+    } else {
         fs.mkdirSync(path.dirname(levelFile), { recursive: true });
         fs.writeFileSync(levelFile, templates.render('level/world.level'));
         done.push(`Made "${levelFile}"`);
@@ -71,7 +70,9 @@ function _addTome(contentDir, modDir, modName, levelName, done, warnings) {
     const levelResource = _levelResource(modName, levelName);
 
     if (!fs.existsSync(path.combine(modDir, `${levelResource}.tome`))) {
-        warnings.push(`${levelName} has no world.tome yet. Compute occlusion culling in the level editor, then run vmb sync ${modName}.`);
+        warnings.push(
+            `${levelName} has no world.tome yet. Compute occlusion culling in the level editor, then run vmb sync ${modName}.`
+        );
         return;
     }
 
@@ -121,8 +122,7 @@ function _addToMod(modDir, modName, levelName, done) {
     const packageFile = path.combine(modDir, `resource_packages/${modName}/${modName}.package`);
     if (!fs.existsSync(packageFile)) {
         done.push(`Left out the mod's package: there is no "${packageFile}"`);
-    }
-    else {
+    } else {
         const addedLevel = _addToList(packageFile, 'level', levelResource);
         const addedLua = _addToList(packageFile, 'lua', `${path.dirname(levelResource)}/*`);
 
@@ -136,8 +136,7 @@ function _addToMod(modDir, modName, levelName, done) {
     const dofileLine = `local levels = mod:dofile("${_levelsScript(modName)}")`;
     if (!fs.existsSync(scriptFile)) {
         done.push(`Left out "${dofileLine}": there is no "${scriptFile}"`);
-    }
-    else {
+    } else {
         const text = fs.readFileSync(scriptFile, 'utf8');
 
         if (!text.includes(`mod:dofile("${_levelsScript(modName)}")`)) {
@@ -161,13 +160,15 @@ function _addToMod(modDir, modName, levelName, done) {
 
     if (new RegExp(`(^|\\s)${displayName}\\s*=`).test(text)) {
         // Already there
-    }
-    else if (end === -1) {
+    } else if (end === -1) {
         done.push(`Left out the level's texts: "${localizationFile}" doesn't end with a table`);
-    }
-    else {
+    } else {
         const newline = _newlineOf(text);
-        const entries = templates.render('mod/localization_level.lua', { levelName, title: _titleOf(levelName) }, newline);
+        const entries = templates.render(
+            'mod/localization_level.lua',
+            { levelName, title: _titleOf(levelName) },
+            newline
+        );
         let before = text.slice(0, end).trimEnd();
 
         if (before && !before.endsWith(',') && !before.endsWith('{')) {
@@ -192,7 +193,11 @@ function _readableName(modDir, modName) {
 
 // my_level -> My Level
 function _titleOf(levelName) {
-    return levelName.split('_').filter(word => word).map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+    return levelName
+        .split('_')
+        .filter(word => word)
+        .map(word => word[0].toUpperCase() + word.slice(1))
+        .join(' ');
 }
 
 // Writes levels.lua again and sets the Content up again for every level in the mod's config.json, and lists each
@@ -240,7 +245,9 @@ export function removeLevel(contentDir, modDir, modName, levelName) {
     _removeFromMod(modDir, modName, levelName, done);
     _unregisterLevel(contentDir, modName, levelName, done);
 
-    done.push(`Kept the level's folder "${path.combine(modDir, _levelDir(modName, levelName))}". Delete it if you don't need it.`);
+    done.push(
+        `Kept the level's folder "${path.combine(modDir, _levelDir(modName, levelName))}". Delete it if you don't need it.`
+    );
     return done;
 }
 
@@ -312,7 +319,11 @@ function _unregisterLevel(contentDir, modName, levelName, done) {
     const text = fs.readFileSync(levelSettingsFile, 'utf8');
     const lines = text.split(/\r?\n/);
     const removedEntry = _removeBlock(lines, new RegExp(`^LevelSettings\\.${levelName}\\s*=`), '}');
-    const removedLoop = _removeBlock(lines, new RegExp(`^for .* in pairs\\(require\\("${levelDir}/level_settings"\\)\\)`), 'end');
+    const removedLoop = _removeBlock(
+        lines,
+        new RegExp(`^for .* in pairs\\(require\\("${levelDir}/level_settings"\\)\\)`),
+        'end'
+    );
 
     if (removedEntry || removedLoop) {
         fs.writeFileSync(levelSettingsFile, lines.join(_newlineOf(text)));
@@ -322,7 +333,10 @@ function _unregisterLevel(contentDir, modName, levelName, done) {
     const statisticsFile = path.combine(contentDir, `${MOD_TOOLS_STATISTICS}.lua`);
     const levelNames = _statisticsLevels(statisticsFile);
     if (levelNames.includes(levelName)) {
-        _writeStatistics(statisticsFile, levelNames.filter(name => name !== levelName));
+        _writeStatistics(
+            statisticsFile,
+            levelNames.filter(name => name !== levelName)
+        );
         done.push(`Removed ${levelName}'s statistics from "${statisticsFile}"`);
     }
 }
@@ -446,8 +460,7 @@ function _linkFolder(contentDir, modDir, folder, done) {
     if (target === null) {
         fs.symlinkSync(modFolder, link, 'junction');
         done.push(`Linked "${link}" to "${modFolder}"`);
-    }
-    else if (path.fix(target).toLowerCase() !== modFolder.toLowerCase()) {
+    } else if (path.fix(target).toLowerCase() !== modFolder.toLowerCase()) {
         throw new Error(`"${link}" already exists and doesn't link to "${modFolder}"`);
     }
 }
@@ -492,8 +505,11 @@ function _registerLevel(contentDir, modName, levelName, done) {
     const levelSettingsFile = path.combine(contentDir, MOD_TOOLS_LEVEL_SETTINGS);
     const levelSettings = fs.readFileSync(levelSettingsFile, 'utf8');
     if (!_definesLevelKey(levelSettings, levelName)) {
-        const entry = templates.render('content/level_settings.lua', { levelName, levelResource, packageResource, levelDir },
-            _newlineOf(levelSettings));
+        const entry = templates.render(
+            'content/level_settings.lua',
+            { levelName, levelResource, packageResource, levelDir },
+            _newlineOf(levelSettings)
+        );
         fs.appendFileSync(levelSettingsFile, entry);
         done.push(`Added LevelSettings.${levelName} to "${levelSettingsFile}"`);
     }
@@ -551,7 +567,8 @@ function _addStatistics(contentDir, levelName, done) {
         return;
     }
 
-    const levelSettingsLine = /^([ \t]*)level_settings = "scripts\/settings\/dlcs\/mod_tools\/level_settings_mod_tools",[ \t]*$/m;
+    const levelSettingsLine =
+        /^([ \t]*)level_settings = "scripts\/settings\/dlcs\/mod_tools\/level_settings_mod_tools",[ \t]*$/m;
     const match = levelSettingsLine.exec(dlcSettings);
 
     if (!match) {
@@ -569,7 +586,6 @@ function _addStatistics(contentDir, levelName, done) {
 
 // Stops if a level of the game already uses the name, or the editor's entry for it is for another level
 function _checkLevelKeyFree(contentDir, levelKey, levelResource) {
-
     for (const file of _luaFilesIn(path.combine(contentDir, 'scripts'))) {
         const text = fs.readFileSync(file, 'utf8');
 
@@ -594,8 +610,7 @@ function _linkTarget(link) {
 
     try {
         stats = fs.lstatSync(link);
-    }
-    catch {
+    } catch {
         return null;
     }
 

@@ -22,7 +22,7 @@ export async function buildMod(toolsDir, modName, params) {
 
     // Check that modName.mod file exists in the mod folder
     const modFilePath = modTools.getModFilePath(modName);
-    if (!await pfs.accessibleFile(modFilePath)) {
+    if (!(await pfs.accessibleFile(modFilePath))) {
         throw new Error(`File "${modFilePath}" not found`);
     }
 
@@ -38,7 +38,7 @@ export async function buildMod(toolsDir, modName, params) {
     // --id=<item_id> and --no-workshop allow .cfg to be absent
     const cfgPath = cfg.getPath(modName);
     const cfgExists = await pfs.accessibleFile(cfgPath);
-    const cfgData = cfgExists && await cfg.readFile(cfgPath);
+    const cfgData = cfgExists && (await cfg.readFile(cfgPath));
     if (!modId && makeWorkshopCopy && !cfgExists) {
         throw new Error(`${cfg.getBase()} not found in "${cfg.getDir(modName)}"`);
     }
@@ -106,17 +106,14 @@ async function _getTempDir(modName, shouldRemove) {
     const tempExists = await pfs.accessibleDir(tempDir);
 
     if (tempExists && shouldRemove) {
-
         try {
             await pfs.deleteDirectory(tempDir);
-        }
-        catch (error) {
+        } catch (error) {
             error.message += '\nFailed to delete temp folder';
         }
 
         console.log(`Removed ${tempDir}`);
-    }
-    else if (tempExists) {
+    } else if (tempExists) {
         console.log(`Overwriting temp folder`);
     }
 
@@ -126,10 +123,14 @@ async function _getTempDir(modName, shouldRemove) {
 // Builds the bundle
 async function _runStingray(toolsDir, modDir, dataDir, buildDir, sdkDir, verbose, useModCore) {
     const stingrayParams = [
-        '--compile-for', 'win32',
-        '--source-dir', modDir,
-        '--data-dir', dataDir,
-        '--bundle-dir', buildDir
+        '--compile-for',
+        'win32',
+        '--source-dir',
+        modDir,
+        '--data-dir',
+        dataDir,
+        '--bundle-dir',
+        buildDir
     ];
 
     // The SDK's core folder, unless the mod's own "core" folder is to be used
@@ -140,14 +141,10 @@ async function _runStingray(toolsDir, modDir, dataDir, buildDir, sdkDir, verbose
     // Spawn stingray.exe, by its full path: Node doesn't look for a program in the folder cwd sets. Node quotes the
     // path and the arguments that have spaces.
     const stingrayDir = path.combine(toolsDir, config.get('stingrayDir'));
-    const stingray = childProcess.spawn(
-        path.combine(stingrayDir, config.get('stingrayExe')),
-        stingrayParams,
-        {
-            // Working from stingray's location
-            cwd: stingrayDir
-        }
-    );
+    const stingray = childProcess.spawn(path.combine(stingrayDir, config.get('stingrayExe')), stingrayParams, {
+        // Working from stingray's location
+        cwd: stingrayDir
+    });
 
     // Print stingray output if --verbose flag is set
     stingray.stdout.on('data', data => {
@@ -166,7 +163,6 @@ async function _runStingray(toolsDir, modDir, dataDir, buildDir, sdkDir, verbose
         stingray.on('error', reject);
 
         stingray.on('close', code => {
-
             // Build time in seconds
             const buildTime = Math.round((Date.now() - startTime) / 10) / 100;
 
@@ -178,12 +174,11 @@ async function _runStingray(toolsDir, modDir, dataDir, buildDir, sdkDir, verbose
 
 // Reads and outputs processed_bundles.csv
 async function _processStingrayOutput(modName, dataDir, code, ignoreBuildErrors) {
-
     // Suggest what user needs to do if stingray exited with an exit code
     if (code) {
         print.error(
             `Stingray exited with error code: ${code}.\n` +
-            `Check your scripts for syntax errors and .package files for invalid resource paths.`
+                `Check your scripts for syntax errors and .package files for invalid resource paths.`
         );
     }
 
@@ -191,8 +186,7 @@ async function _processStingrayOutput(modName, dataDir, code, ignoreBuildErrors)
     let data = '';
     try {
         data = await pfs.readFile(path.combine(dataDir, 'processed_bundles.csv'), 'utf8');
-    }
-    catch (error) {
+    } catch (error) {
         print.error(error);
         print.error(`Failed to read processed_bundles.csv`);
     }
@@ -204,15 +198,13 @@ async function _processStingrayOutput(modName, dataDir, code, ignoreBuildErrors)
     // Throw on error if --ignore-errors flag isn't set
     if (ignoreBuildErrors) {
         console.log(`Ignoring build errors`);
-    }
-    else if (code || !data) {
+    } else if (code || !data) {
         throw new Error(`Failed to build ${modName}`);
     }
 }
 
 // Outputs built files which are empty
 function _outputFailedBundles(data, modName) {
-
     // The first line is the header
     const lines = str.rmn(data).split('\n').slice(1);
 
@@ -237,11 +229,9 @@ function _outputFailedBundles(data, modName) {
 
 // Returns mod's directory in workshop folder
 async function _getModWorkshopDir(modName, modId) {
-
     if (modId) {
         console.log(`Using specified item ID`);
-    }
-    else {
+    } else {
         modId = await modTools.getModId(modName);
     }
 
@@ -262,8 +252,7 @@ async function _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir) {
     for (const fileName of await pfs.getFileNames(buildDir)) {
         if (/^[0-9a-f]+$/.test(fileName)) {
             files.push({ source: path.combine(buildDir, fileName), name: fileName + config.get('bundleExtension') });
-        }
-        else if (/^[0-9a-f]+\.stream$/.test(fileName)) {
+        } else if (/^[0-9a-f]+\.stream$/.test(fileName)) {
             files.push({ source: path.combine(buildDir, fileName), name: fileName });
         }
     }
@@ -280,8 +269,7 @@ async function _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir) {
 
 // Removes bundle and .mod files from bundleDir
 async function _cleanBundleDir(bundleDir) {
-
-    if (!await pfs.accessibleDir(bundleDir)) {
+    if (!(await pfs.accessibleDir(bundleDir))) {
         return;
     }
 
@@ -301,8 +289,7 @@ export async function getBundleDirs(modName) {
 
     try {
         bundleDir = await modTools.getBundleDir(modName);
-    }
-    catch {
+    } catch {
         bundleDir = modTools.getDefaultBundleDir(modName);
     }
 
@@ -317,10 +304,9 @@ export async function getRelevantCfgParams(modName, targetBundleDir, targetItemP
     const itemPreviews = targetItemPreview ? [targetItemPreview] : [];
 
     for (const fileName of await pfs.getFileNames(modDir)) {
-
         const filePath = path.combine(modDir, fileName);
 
-        if (path.parse(filePath).ext !== '.cfg' || !await pfs.accessibleFile(filePath)) {
+        if (path.parse(filePath).ext !== '.cfg' || !(await pfs.accessibleFile(filePath))) {
             continue;
         }
 
@@ -345,16 +331,14 @@ function _getParamsFromCfgData(modName, cfgPath, cfgData) {
 
     try {
         bundleDir = path.absolutify(path.fix(cfg.getMappedValue(cfgPath, cfgData, 'bundleDir')), modDir);
-    }
-    catch (cfgError) {
+    } catch (cfgError) {
         bundleDir = null;
         error = cfgError;
     }
 
     try {
         itemPreview = path.absolutify(path.fix(cfg.getMappedValue(cfgPath, cfgData, 'itemPreview')), modDir);
-    }
-    catch {
+    } catch {
         itemPreview = null;
     }
 
@@ -362,7 +346,6 @@ function _getParamsFromCfgData(modName, cfgPath, cfgData) {
 }
 
 async function _deleteSource(bundleDirs = []) {
-
     console.log('Deleting old source files');
 
     for (const bundleDir of bundleDirs) {
@@ -391,7 +374,8 @@ async function _copySource(modName, targetBundleDir, bundleDirs = [], itemPrevie
 
     console.log(`Copying source files to "${sourcePath}"`);
     return await new Promise((resolve, reject) => {
-        vinyl.src(src, { base: modDir, dot: config.get('includeDotFiles') })
+        vinyl
+            .src(src, { base: modDir, dot: config.get('includeDotFiles') })
             .pipe(vinyl.dest(sourcePath))
             .on('error', reject)
             .on('end', resolve);

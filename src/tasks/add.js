@@ -16,17 +16,14 @@ const USAGE = `Usage: vmb add <kind> <mod_name> <name>, with <kind> one of: ${Ob
 
 // Adds something to a mod: vmb add <kind> <mod_name> <name>
 export default async function taskAdd() {
-
     const [kind, modName, name] = cl.getPlainArgs();
 
     let error;
     if (!kind || !modName || !name) {
         error = USAGE;
-    }
-    else if (!KINDS[kind]) {
+    } else if (!KINDS[kind]) {
         error = `Unknown kind "${kind}". ${USAGE}`;
-    }
-    else {
+    } else {
         error = await modTools.modFolderError(modName);
     }
 
@@ -37,8 +34,7 @@ export default async function taskAdd() {
 
     try {
         await KINDS[kind](modTools.getModDir(modName), modName, name);
-    }
-    catch (addError) {
+    } catch (addError) {
         print.error(addError);
         return { exitCode: 1, finished: true };
     }
@@ -48,7 +44,6 @@ export default async function taskAdd() {
 
 // Adds a level to the mod and sets the Modding Tools Content's level editor up to work on it
 async function addLevel(modDir, modName, levelName) {
-
     if (!/^[a-z][a-z0-9_]*$/.test(levelName)) {
         throw new Error(`Level name "${levelName}" must be lower case letters, digits and _, starting with a letter`);
     }
@@ -68,8 +63,8 @@ async function addLevel(modDir, modName, levelName) {
 
     console.log(
         `\nCompile the project in ToolCenter, then open levels/${modName}/${levelName}/world in the level editor.\n` +
-        `To play it from ToolCenter, run with -auto-host-level ${levelName} -disable-tutorial-at-start.\n` +
-        `Once it has geometry, compute occlusion culling in the level editor, then run vmb sync ${modName} to list its tome.\n` +
-        `In the game, the level is on the map through the Custom Missions mod, which has to load before this one.`
+            `To play it from ToolCenter, run with -auto-host-level ${levelName} -disable-tutorial-at-start.\n` +
+            `Once it has geometry, compute occlusion culling in the level editor, then run vmb sync ${modName} to list its tome.\n` +
+            `In the game, the level is on the map through the Custom Missions mod, which has to load before this one.`
     );
 }

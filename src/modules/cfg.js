@@ -18,7 +18,6 @@ const mappedKeys = {
 
 // Sets up paths based on cl and config
 export function init() {
-
     // Get custom .cfg file path from cl args
     const cfgArg = cl.get('cfg');
 
@@ -27,8 +26,7 @@ export function init() {
         const cfgPath = path.parse(String(cfgArg) + '.cfg');
         setBase(cfgPath.base);
         setRelativeDir(cfgPath.dir);
-    }
-    else {
+    } else {
         setBase('itemV2.cfg');
         setRelativeDir('');
     }
@@ -62,7 +60,6 @@ export function getDir(modName) {
 
 // Creates item.cfg file
 export async function writeFile(params) {
-
     // Construct tags string
     const tags = String(params.tags)
         .split(/;\s*/)
@@ -71,7 +68,8 @@ export async function writeFile(params) {
         .join(', ');
 
     // Construct .cfg file content
-    const configText = `title = "${params.title}";\n` +
+    const configText =
+        `title = "${params.title}";\n` +
         `description = "${params.description}";\n` +
         `preview = "${config.get('itemPreview')}";\n` +
         `content = "${params.content || config.get('defaultBundleDir')}";\n` +
@@ -95,7 +93,6 @@ export function getValue(data, key, type) {
     let pattern;
 
     switch (type) {
-
         case 'number':
             pattern = `(?:^|;)\\s*${key}\\s*=\\s*(\\d+)\\D?\\s*;`;
             break;
@@ -115,7 +112,6 @@ export function getValue(data, key, type) {
 
 // Gets value of a keys from mappedKeys array, throws if value isn't found
 export function getMappedValue(filePath, data, mappedKey) {
-
     const { key, type } = mappedKeys[mappedKey];
     const value = getValue(data, key, type);
 

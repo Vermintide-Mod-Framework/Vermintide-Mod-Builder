@@ -1,0 +1,12 @@
+# Prettier formats vmb's JavaScript and the workflows. Left as they are: Markdown, edited by hand; JSON and the
+# lockfile, which pnpm writes; the mod and EJS templates; the vendored minimist; and what is built.
+*.md
+*.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
+.template/
+.template-vmf/
+embedded/
+mods/
+src/lib/minimist.js
+*.zip

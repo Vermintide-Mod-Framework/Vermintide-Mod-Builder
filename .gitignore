@@ -5,6 +5,8 @@
 !vmb-test.js
 !build.js
 !eslint.config.js
+!.prettierrc.json
+!.prettierignore
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml

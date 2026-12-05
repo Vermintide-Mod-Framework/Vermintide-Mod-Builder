@@ -8,7 +8,6 @@ import * as levelAdder from '../tools/level_adder.js';
 // Writes a mod's levels.lua again, and sets the Modding Tools Content up again for the levels in its config.json:
 // vmb sync <mod_name>
 export default async function taskSync() {
-
     const [modName] = cl.getPlainArgs();
 
     const error = modName ? await modTools.modFolderError(modName) : 'Usage: vmb sync <mod_name>';
@@ -29,12 +28,13 @@ export default async function taskSync() {
 
         done.forEach(line => console.log(line));
 
-        console.log(`${modName}: ${levelNames.join(', ')} ` +
-            (done.length > 0 ? 'set up in the Content' : 'already set up in the Content'));
+        console.log(
+            `${modName}: ${levelNames.join(', ')} ` +
+                (done.length > 0 ? 'set up in the Content' : 'already set up in the Content')
+        );
 
         warnings.forEach(warning => print.warn(warning));
-    }
-    catch (syncError) {
+    } catch (syncError) {
         print.error(syncError);
         return { exitCode: 1, finished: true };
     }

@@ -14,19 +14,17 @@ const EMBEDDED_DIR = path.join(import.meta.dirname, '../../embedded');
 
 // Throws if template folder doesn't exist or doesn't have itemPreview file in it
 export async function validateTemplate(templateDir) {
-
-    if (!await pfs.accessibleDir(templateDir)) {
+    if (!(await pfs.accessibleDir(templateDir))) {
         throw new Error(`Template folder "${templateDir}" doesn't exist.`);
     }
 
-    if (!await pfs.accessibleFile(path.combine(templateDir, config.get('itemPreview')))) {
+    if (!(await pfs.accessibleFile(path.combine(templateDir, config.get('itemPreview'))))) {
         throw new Error(`Template folder "${templateDir}" doesn't have "${config.get('itemPreview')}" in it.`);
     }
 }
 
 // Copies and renames mod template folder and its contents
 export async function copyTemplate(params) {
-
     const modName = params.name;
     const modDir = modTools.getModDir(modName);
     const templateDir = config.get('templateDir');
@@ -42,14 +40,17 @@ export async function copyTemplate(params) {
     // Copy folder, renaming files and dirs and replacing contents
     // config already has a blob definition for which files should be copied and modified
     await new Promise((resolve, reject) => {
-        vinyl.src(config.get('modSrc'), { base: templateDir })
+        vinyl
+            .src(config.get('modSrc'), { base: templateDir })
             .pipe(replace(regexName, modName))
             .pipe(replace(regexTitle, params.title))
             .pipe(replace(regexDescription, params.description))
-            .pipe(rename(p => {
-                p.dirname = p.dirname.replace(regexName, modName);
-                p.basename = p.basename.replace(regexName, modName);
-            }))
+            .pipe(
+                rename(p => {
+                    p.dirname = p.dirname.replace(regexName, modName);
+                    p.basename = p.basename.replace(regexName, modName);
+                })
+            )
             .pipe(vinyl.dest(modDir))
             .on('error', reject)
             .on('end', resolve);
@@ -58,7 +59,8 @@ export async function copyTemplate(params) {
     // Copy files that shouldn't be modified
     if (config.get('coreSrc').length > 0) {
         await new Promise((resolve, reject) => {
-            vinyl.src(config.get('coreSrc'), { base: templateDir })
+            vinyl
+                .src(config.get('coreSrc'), { base: templateDir })
                 .pipe(vinyl.dest(modDir))
                 .on('error', reject)
                 .on('end', resolve);
@@ -68,7 +70,6 @@ export async function copyTemplate(params) {
 
 // Copies contents of placeholder.mod file to modsDir/modName/bundleDir/modName.mod
 export async function createPlaceholderModFile(modName, bundleBase) {
-
     const bundleDir = await _setUpBundleDir(modName, bundleBase);
 
     const modFileExtension = config.get('modFileExtension');
@@ -84,7 +85,7 @@ async function _setUpBundleDir(modName, bundleBase) {
         ? path.absolutify(path.fix(bundleBase), modTools.getModDir(modName))
         : modTools.getDefaultBundleDir(modName);
 
-    if (!await pfs.accessibleDir(bundleDir)) {
+    if (!(await pfs.accessibleDir(bundleDir))) {
         await pfs.mkdir(bundleDir);
     }
 
