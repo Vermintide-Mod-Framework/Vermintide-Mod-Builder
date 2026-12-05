@@ -243,13 +243,14 @@ export function removeLevel(contentDir, modDir, modName, levelName) {
 
     _checkLevelKeyFree(contentDir, levelName, _levelResource(modName, levelName));
 
-    delete config.levels[levelName];
-    modConfig.write(modDir, config);
-    done.push(`Removed the level from "${modConfig.filePath(modDir)}"`);
-
-    _writeLevelsScript(modDir, modName, Object.keys(config.levels), done);
     _removeFromMod(modDir, modName, levelName, done);
     _unregisterLevel(contentDir, modName, levelName, done);
+
+    // Last, so a failure above can be retried with vmb remove level
+    delete config.levels[levelName];
+    _writeLevelsScript(modDir, modName, Object.keys(config.levels), done);
+    modConfig.write(modDir, config);
+    done.push(`Removed the level from "${modConfig.filePath(modDir)}"`);
 
     done.push(
         `Kept the level's folder "${path.combine(modDir, _levelDir(modName, levelName))}". Delete it if you don't need it.`
@@ -432,10 +433,7 @@ export function refreshLinks(contentDir, modDir, modName, onlyLinked) {
         }
 
         if (target !== null) {
-            if (path.fix(target).toLowerCase() !== modFolder.toLowerCase()) {
-                throw new Error(`"${link}" already exists and doesn't link to "${modFolder}"`);
-            }
-
+            _checkLinkTarget(link, target, modFolder);
             fs.rmdirSync(link);
         }
 
@@ -448,6 +446,20 @@ export function refreshLinks(contentDir, modDir, modName, onlyLinked) {
 
 function _linkableFolders(modName) {
     return [`levels/${modName}`, `wwise/${modName}`];
+}
+
+// Returns true if the link points at modFolder, false if it points at a folder that's gone (like the mod's old
+// location). Throws if it points at another folder that exists.
+function _checkLinkTarget(link, target, modFolder) {
+    if (path.fix(target).toLowerCase() === modFolder.toLowerCase()) {
+        return true;
+    }
+
+    if (fs.existsSync(target)) {
+        throw new Error(`"${link}" already exists and links to "${target}", not "${modFolder}"`);
+    }
+
+    return false;
 }
 
 // Returns what vmb sync would add to the Content for this level. Empty when it's all set up.
@@ -495,18 +507,22 @@ function _readIfExists(file) {
     return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
 }
 
-// Creates the junction unless it already exists
+// Creates the junction unless it already exists. Replaces one that points at a folder that's gone.
 function _linkFolder(contentDir, modDir, folder, done) {
     const modFolder = path.combine(modDir, folder);
     const link = path.combine(contentDir, folder);
     const target = _linkTarget(link);
 
-    if (target === null) {
-        fs.symlinkSync(modFolder, link, 'junction');
-        done.push(`Linked "${link}" to "${modFolder}"`);
-    } else if (path.fix(target).toLowerCase() !== modFolder.toLowerCase()) {
-        throw new Error(`"${link}" already exists and doesn't link to "${modFolder}"`);
+    if (target !== null && _checkLinkTarget(link, target, modFolder)) {
+        return;
     }
+
+    if (target !== null) {
+        fs.rmdirSync(link);
+    }
+
+    fs.symlinkSync(modFolder, link, 'junction');
+    done.push(`Linked "${link}" to "${modFolder}"`);
 }
 
 // Adds whatever is missing to the mod_tools DLC

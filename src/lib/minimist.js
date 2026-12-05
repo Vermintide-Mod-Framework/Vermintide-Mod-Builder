@@ -1,4 +1,5 @@
-// minimist, changed so --no-x sets "no-x" instead of x = false
+// minimist, changed so --no-x sets "no-x" instead of x = false, and boolean flags that aren't given stay undefined
+// instead of false, so callers can fall back to .vmbrc
 export default function minimist(args, opts) {
     if (!opts) {
         opts = {};
@@ -47,7 +48,9 @@ export default function minimist(args, opts) {
 
     const argv = { _: [] };
     Object.keys(flags.bools).forEach(function (key) {
-        setArg(key, defaults[key] === undefined ? false : defaults[key]);
+        if (defaults[key] !== undefined) {
+            setArg(key, defaults[key]);
+        }
     });
 
     let notFlags = [];

@@ -53,8 +53,9 @@ export default async function taskCreate() {
         params.filePath = cfg.getPath(modName);
         await cfg.writeFile(params);
 
-        // Get path to sdk and upload mod
-        const modId = await uploader.uploadMod(await modTools.getModToolsDir(), modName);
+        // Get path to sdk and upload mod. The uploader writes the new item's published_id to the .cfg.
+        await uploader.uploadMod(await modTools.getModToolsDir(), modName);
+        const modId = await modTools.getModId(modName);
 
         // Print and open url
         console.log(

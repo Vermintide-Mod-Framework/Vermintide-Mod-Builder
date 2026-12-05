@@ -295,7 +295,7 @@ export function getTempDir(modName) {
 export async function getBundleDir(modName) {
     const cfgPath = cfg.getPath(modName);
     const cfgData = await cfg.readFile(cfgPath);
-    const bundleDir = cfg.getMappedValue(cfgData, 'bundleDir', 'string');
+    const bundleDir = cfg.getMappedValue(cfgPath, cfgData, 'bundleDir');
     return path.absolutify(path.fix(bundleDir), getModDir(modName));
 }
 
@@ -362,7 +362,8 @@ export async function getBuildParams() {
 
     const copySource = config.get('copySource');
 
-    const useModCore = cl.get('useModCore', 'use-mod-core', 'core', 'c') || false;
+    // Not -c, which is the content folder for create and publish
+    const useModCore = cl.get('core') || false;
 
     return { modNames, verbose, shouldRemoveTemp, modId, makeWorkshopCopy, ignoreBuildErrors, copySource, useModCore };
 }

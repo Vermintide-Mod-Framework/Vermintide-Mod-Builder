@@ -20,10 +20,11 @@ export default async function taskPublish() {
 
     // Make sure that params are valid and mod hasn't been published already
     try {
-        params = await _getPublishParams();
-
-        // Validate template - we'll be copying image preview from it
+        // Validate template - we'll be copying image preview from it.
+        // Before _getPublishParams, which may write a new .cfg that would be left behind.
         await templater.validateTemplate(config.get('templateDir'));
+
+        params = await _getPublishParams();
     } catch (error) {
         print.error(error);
         return { exitCode: 1, finished: true };

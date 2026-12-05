@@ -27,9 +27,9 @@ export default function taskHelp(taskName) {
                 '  vmb upload  {<mod_name1> <mod_name2>... | --all}  [-n <changenote>] [--open] [--skip]\n\n' +
                 '  vmb open    {<mod_name> | --id <item_id>}\n\n' +
                 '  vmb build   [<mod_name1> <mod_name2>...] [--ignore-errors] [--verbose] [--clean] [--id <item_id>]\n' +
-                '                                           [--no-workshop] [--source]\n\n' +
+                '                                           [--no-workshop] [--source] [--core]\n\n' +
                 '  vmb watch   [<mod_name1> <mod_name2>...] [--ignore-errors] [--verbose] [--clean] [--id <item_id>]\n' +
-                '                                           [--no-workshop] [--source]\n' +
+                '                                           [--no-workshop] [--source] [--core]\n' +
                 '                                           [--actions <action1>,<action2>...]\n' +
                 '                                           [--no-sync] [--no-resolve] [--no-build] [--no-refresh]\n\n' +
                 '  vmb resolve [<mod_name1> <mod_name2>...]\n\n' +

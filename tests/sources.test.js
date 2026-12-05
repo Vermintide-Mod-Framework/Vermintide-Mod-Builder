@@ -112,3 +112,16 @@ test("a setting that isn't a list of paths is an error", async () => {
         /"resolve\.ignore" .* must be a list of resource paths/
     );
 });
+
+test("the mod's own copy of a game file isn't listed, and is the one staged", async () => {
+    writeFiles(modDir, { 'units/props/barrel/barrel.unit': 'mine\n' });
+    await sources.resolve(modDir, [], [content]);
+
+    assert.ok(!listed().includes('units/props/barrel/barrel.unit'));
+    assert.ok(!listed().includes('units/props/barrel/barrel_mat.material'));
+
+    writeFiles(modDir, { 'sources.txt': 'units/props/barrel/barrel.unit\n' });
+    await sources.stage(modDir, `${dir}/staging`, [], [content]);
+
+    assert.equal(read(`${dir}/staging`, 'units/props/barrel/barrel.unit'), 'mine\n');
+});

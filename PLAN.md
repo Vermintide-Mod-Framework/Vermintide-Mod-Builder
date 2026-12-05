@@ -300,6 +300,28 @@ A `config.json` it can't read is a warning.
 Not done: whether the Workshop needs an upload. Comparing the local bundle with the Workshop folder's copy doesn't
 say that, as `vmb build` writes both.
 
+## Design review fixes
+
+A review agent read vmb 2 (2026-12-05) and the user asked for its bugs to be fixed:
+
+1. Flags that take no value are declared to minimist, so `vmb build --clean my_mod` no longer reads my_mod as the
+   value of `--clean`. The vendored minimist leaves undeclared ones undefined instead of false, so `.vmbrc` values
+   still apply.
+2. `-c` is only the content folder. `--core` is the only spelling for building with the mod's own core (the user
+   dropped `--useModCore` and `--use-mod-core`).
+3. `getBundleDir` passed its arguments to `getMappedValue` in the wrong order and always threw, since 1.x. A custom
+   `content` folder in the .cfg is now used by `info`, resolve, staging and watch.
+4. sync and refresh replace a junction whose target is gone, so sync works after moving a mod. A junction to
+   another folder that exists is still an error.
+5. `vmb remove level` updates `config.json` and `levels.lua` last, so it can be retried after a failure.
+6. The mod's own copy of a game file wins: resolve doesn't list it, and staging copies the mod's.
+7. publish validates the template before it writes a new .cfg, so a failure doesn't leave one behind.
+8. The bundle folders' old `.stream` files are cleaned before copying the new build.
+9. A failed `--clean` stops the build instead of printing "Removed".
+10. create reads the new item's ID from the .cfg the uploader writes, not from the uploader's output.
+
+Unit tests cover 1, 3, 4, 5 and 6. 7 to 10 need the SDK or Steam and aren't tested.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.

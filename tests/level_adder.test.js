@@ -281,3 +281,38 @@ test('missingSetup names everything for a level that was never added', () => {
         'editor_requires.lua'
     ]);
 });
+
+test('sync links the Content to the mod again after the mod moves', () => {
+    addLevel();
+    const movedDir = dir + '/moved/' + MOD;
+    fs.mkdirSync(dir + '/moved');
+    fs.renameSync(modDir, movedDir);
+
+    levelAdder.syncLevels(content, movedDir, MOD);
+
+    assert.equal(linkTarget(`levels/${MOD}`), `${movedDir}/levels/${MOD}`.toLowerCase());
+});
+
+test("sync won't replace a link to another folder that exists", () => {
+    addLevel();
+    const otherDir = dir + '/other/' + MOD;
+    fs.mkdirSync(`${otherDir}/levels/${MOD}`, { recursive: true });
+    modConfig.write(otherDir, { levels: { [LEVEL]: {} }, resolve: {} });
+
+    assert.throws(() => levelAdder.syncLevels(content, otherDir, MOD), /already exists and links to/);
+});
+
+test('remove level can be retried after it fails in the Content', () => {
+    addLevel();
+    const levelSettings = read(content, LEVEL_SETTINGS);
+    fs.unlinkSync(`${content}/${LEVEL_SETTINGS}`);
+
+    assert.throws(() => levelAdder.removeLevel(content, modDir, MOD, LEVEL));
+    assert.ok(modConfig.read(modDir).levels[LEVEL]);
+
+    writeFiles(content, { [LEVEL_SETTINGS]: levelSettings });
+    levelAdder.removeLevel(content, modDir, MOD, LEVEL);
+
+    assert.ok(!modConfig.read(modDir).levels[LEVEL]);
+    assert.ok(!read(content, LEVEL_SETTINGS).includes(`LevelSettings.${LEVEL}`));
+});

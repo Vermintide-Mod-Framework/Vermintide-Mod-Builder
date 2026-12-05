@@ -174,14 +174,15 @@ function _includedFiles(patterns, sourceRoots, listings) {
     return files;
 }
 
-// Syncs stagingDir with the mod's files plus everything in sources.txt
-export async function stage(modDir, stagingDir, skippedDirs) {
-    const sourceRoots = await _getRoots();
+// Syncs stagingDir with the mod's files plus everything in sources.txt.
+// sourceRoots defaults to the Content and source_dirs.
+export async function stage(modDir, stagingDir, skippedDirs, sourceRoots) {
+    sourceRoots ??= await _getRoots();
 
-    // relative path -> source file
+    // relative path -> source file. The mod's files come last, so they win over game files with the same path.
     const needed = new Map([
-        ..._modFiles(modDir, skippedDirs).map(file => [_relative(modDir, file), file]),
-        ..._filesListed(path.combine(modDir, LIST_FILE), sourceRoots)
+        ..._filesListed(path.combine(modDir, LIST_FILE), sourceRoots),
+        ..._modFiles(modDir, skippedDirs).map(file => [_relative(modDir, file), file])
     ]);
 
     _copyNeeded(needed, stagingDir);
@@ -197,7 +198,8 @@ function _modFiles(modDir, skippedDirs) {
 }
 
 // Follows references recursively. Returns a map of relative path -> source file.
-// Skips the mod's own files, which the Content can reach through the levels junction.
+// Skips the mod's own files, which the Content can reach through the levels junction, and game files the mod has
+// its own copy of.
 function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
     const used = new Map();
     const queue = modFiles.filter(_isText);
@@ -208,7 +210,8 @@ function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
         if (
             used.has(source.relative) ||
             settings.isIgnored(source.relative) ||
-            _isInside(_realDir(source.file, realDirs), modRealDir)
+            _isInside(_realDir(source.file, realDirs), modRealDir) ||
+            fs.existsSync(path.combine(modDir, source.relative))
         ) {
             return;
         }

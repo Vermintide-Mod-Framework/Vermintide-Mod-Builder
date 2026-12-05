@@ -110,6 +110,7 @@ async function _getTempDir(modName, shouldRemove) {
             await pfs.deleteDirectory(tempDir);
         } catch (error) {
             error.message += '\nFailed to delete temp folder';
+            throw error;
         }
 
         console.log(`Removed ${tempDir}`);
@@ -265,13 +266,17 @@ async function _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir) {
     }
 }
 
-// Removes bundle and .mod files from bundleDir
+// Removes bundle, .stream and .mod files from bundleDir
 async function _cleanBundleDir(bundleDir) {
     if (!(await pfs.accessibleDir(bundleDir))) {
         return;
     }
 
-    const extensions = [config.get('bundleExtension'), config.get('modFileExtension')];
+    const extensions = [
+        config.get('bundleExtension'),
+        config.get('streamFileExtension'),
+        config.get('modFileExtension')
+    ];
 
     for (const fileName of await pfs.getFileNames(bundleDir)) {
         if (extensions.some(extension => fileName.endsWith(extension))) {

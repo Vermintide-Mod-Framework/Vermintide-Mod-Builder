@@ -1,7 +1,7 @@
 Automatically build all or specified mods from current directory on changes.
 
     vmb watch [<mod_name1> <mod_name2>...] [--ignore-errors] [--verbose] [--clean] [--id <item_id>]
-                                           [--no-workshop] [--source]
+                                           [--no-workshop] [--source] [--core]
                                            [--actions <action1>,<action2>...]
                                            [--no-sync] [--no-resolve] [--no-build] [--no-refresh]
 

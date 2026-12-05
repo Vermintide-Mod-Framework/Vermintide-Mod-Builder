@@ -25,4 +25,4 @@ Mods with `sources.txt` are built together with the game's files listed in it. S
 
 `--copy-source-code` or `--source` - this will copy the source code of the mod into `<bundle_folder>/source`. This includes all files inside the mod folder, except .cfg and item preview files, and excluding bundle folders. Before building, all previously copied source code folders of a mod will be deleted to prevent Stingray from creating extraneous bundles. You can also enable this by default by setting `copy_source_code` in .vmbrc to `true`.
 
-`--core`, `-c`, `--use-mod-core` or `--useModCore` - the mod will build using the `core/` folder inside the mod's source files instead of using the `core/` folder inside the SDK install folder. If no `core/` folder is found, building will fail.
+`--core` - the mod will build using the `core/` folder inside the mod's source files instead of using the `core/` folder inside the SDK install folder. If no `core/` folder is found, building will fail.

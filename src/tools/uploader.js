@@ -57,19 +57,13 @@ async function _runUploader(toolsDir, uploaderParams) {
         cwd: uploaderDir
     });
 
-    let modId = '';
     ugcTool.stdout.on('data', data => {
         data = String(data);
 
         // Print uploader's output
         console.log(str.rmn(data));
 
-        // Check if uploader has printed item id
-        const match = data.match(/publisher_id: (-?\d*)/);
-        if (match) {
-            // The tool prints the mod id as a signed integer (-731833689), interpret it as unsigned (3563133607)
-            modId = Number(match[1]) >>> 0;
-        } else if (data.includes('Vermintide 2 End User License Agreement')) {
+        if (data.includes('Vermintide 2 End User License Agreement')) {
             ugcTool.stdin.write('y');
         }
     });
@@ -91,7 +85,7 @@ async function _runUploader(toolsDir, uploaderParams) {
                     )
                 );
             } else {
-                resolve(modId);
+                resolve();
             }
         });
     });
