@@ -360,6 +360,28 @@ does:
 - `vmb()` catches what a command doesn't, and prints it like the others.
 - Tests set `modsDir` and `contentDir` with `config.set`.
 
+## vmb's own files in the Content
+
+A Steam update put the Content's own files back and took Example Mission's entries with them (2026-12-05). The user
+asked for vmb to keep its setup in files of its own and patch Steam's files only to run them, with add and sync
+bringing everything up to date.
+
+- The game loads the package of every `DLCSettings` entry at boot and runs each entry's `level_settings` and
+  `statistics_definitions` (boot.lua, `DLCUtils.dofile`). So vmb is its own DLC: `dlc_settings.lua` gets one
+  `DLCSettings.vmb` entry, the only change vmb makes to a Steam-owned file.
+- `scripts/settings/dlcs/vmb/vmb_levels.lua` lists every vmb level and its mod, from all mods. vmb reads it back and
+  rewrites it; the user chose a Lua file over JSON. `vmb_level_settings.lua` and `vmb_statistics.lua` are fixed Lua
+  that go over it when the game loads them. `resource_packages/dlcs/vmb.package` lists each level's package and the
+  Lua the game reads at boot, regenerated from the list.
+- Each level still has its own package and terror events file. The game finds terror events by the file name
+  `terror_events_<level>` (terror_event_blueprints.lua).
+- `content_setup.js` does all this; `level_adder.js` keeps the mod's files and the junctions.
+- Levels set up by older versions move over on the first add, sync or remove: the old statistics file lists them, and
+  their entries come out of `mod_tools.package`, `level_settings_mod_tools.lua` and the mod_tools entry in
+  `dlc_settings.lua`. Run on copies of the user's real files, it moved example_level and test_level and left both
+  mod_tools files exactly as Steam ships them.
+- Not yet tried in ToolCenter: that the vmb DLC's package compiles and loads, and that a level plays and finishes.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.
@@ -450,6 +472,7 @@ does:
       test checks `create` and the preview copy.
 - [x] Docs in `docs`, printed by `vmb help` from source and from the exe; the wiki workflow's push steps work against
       an empty repo and an up-to-date one (run locally).
+- [ ] vmb's own Content files tried in ToolCenter: compile, the level editor, and a level that plays and finishes.
 - [ ] The wiki workflow run on GitHub, against the user's private repo, once `WIKI_REPO` and `WIKI_TOKEN` are set.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
       run with its terror events.
