@@ -306,6 +306,7 @@ the same version.
     files"), so `create`, `publish` and `upload` failed: vmb passed its arguments verbatim, unquoted. The uploader and
     the compiler get their arguments one by one now, which Node quotes.
   - `vmb upload --open` called the flag instead of the URL opener after the rename of `opn`.
-- [ ] The pre-release workflow, run by pushing a pre-release tag.
+- [x] The pre-release workflow: pushing the 2.0.0-alpha3 tag published "VMB v2.0.0-alpha3" as a pre-release, with
+  `vmb-2.0.0-alpha3.zip`, whose vmb.exe runs (2026-12-05).
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
   run with its terror events.
