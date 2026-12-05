@@ -23,6 +23,7 @@ const MOD_TOOLS_PACKAGE = 'resource_packages/dlcs/mod_tools.package';
 const MOD_TOOLS_LEVEL_SETTINGS = 'scripts/settings/dlcs/mod_tools/level_settings_mod_tools.lua';
 const MOD_TOOLS_STATISTICS = 'scripts/settings/dlcs/mod_tools/statistics_definitions_mod_tools';
 const DLC_SETTINGS = 'scripts/settings/dlc_settings.lua';
+const EDITOR_REQUIRES = 'editor_requires.lua';
 
 // Plain Lua tables next to level.lua. Editor test runs load them too.
 const LEVEL_DATA_FILES = ['level_settings', 'missions', 'terror_events'];
@@ -55,10 +56,22 @@ export function addLevel(contentDir, modDir, modName, levelName) {
     _writeLevelsScript(modDir, modName, Object.keys(config.levels), done);
     _addToMod(modDir, modName, levelName, done);
     _linkLevels(contentDir, modDir, modName, done);
+    _addEditorRequires(contentDir, done);
     _registerLevel(contentDir, modName, levelName, done);
     _addTome(contentDir, modDir, modName, levelName, done, []);
 
     return done;
+}
+
+// The Content doesn't ship editor_requires.lua, and without it the level editor's Path Generator fails.
+// A file that's already there is kept.
+function _addEditorRequires(contentDir, done) {
+    const file = path.combine(contentDir, EDITOR_REQUIRES);
+
+    if (!fs.existsSync(file)) {
+        fs.writeFileSync(file, templates.render('content/editor_requires.lua'));
+        done.push(`Made "${file}". Compile in ToolCenter and restart the level editor to load it.`);
+    }
 }
 
 // Adds the level's tome to the mod's package and the Content's level package. A package with a missing tome won't
@@ -208,6 +221,7 @@ export function syncLevels(contentDir, modDir, modName) {
     if (levelNames.length > 0) {
         _writeLevelsScript(modDir, modName, levelNames, done);
         _linkLevels(contentDir, modDir, modName, done);
+        _addEditorRequires(contentDir, done);
     }
 
     for (const levelName of levelNames) {

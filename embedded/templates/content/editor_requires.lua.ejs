@@ -1,0 +1,9 @@
+<%# The level editor loads this on startup, before its plugins (sdk/core/editor_slave/level_editor/boot.lua). -%>
+-- Added by vmb. The level editor loads this on startup, before its plugins. It loads what the game's own boot
+-- normally loads first: DLCUtils, which the DLC settings need, and printf, fassert, table.tostring and table.dump,
+-- which the Path Generator uses. Without it, path generation fails while loading the morris DLC settings.
+pcall(require, "scripts/settings/dlc_settings")
+require "scripts/helpers/dlc_utils"
+require "foundation/scripts/util/misc_util"
+require "foundation/scripts/util/error"
+require "foundation/scripts/util/table"

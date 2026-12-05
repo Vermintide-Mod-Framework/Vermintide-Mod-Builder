@@ -98,6 +98,20 @@ test('add level sets the Content up for the level', () => {
     );
 });
 
+test('add level and sync add editor_requires.lua to the Content, but keep one that is already there', () => {
+    addLevel();
+    assert.match(read(content, 'editor_requires.lua'), /\nrequire "scripts\/helpers\/dlc_utils"\n/);
+
+    fs.unlinkSync(content + '/editor_requires.lua');
+    levelAdder.syncLevels(content, modDir, MOD);
+    assert.ok(exists(content, 'editor_requires.lua'));
+
+    writeFiles(content, { 'editor_requires.lua': '-- mine\n' });
+    addLevel('other_level');
+    levelAdder.syncLevels(content, modDir, MOD);
+    assert.equal(read(content, 'editor_requires.lua'), '-- mine\n');
+});
+
 test('adding a level again changes nothing', () => {
     addLevel();
     const before = [

@@ -79,6 +79,7 @@ In the Content:
 
 - it links the Content's `levels/<mod_name>` folder to the mod's, so the editor opens and saves the mod's own files, and anything else under that folder, such as the level's units, is in the Content too. If the mod has its own sound banks in `wwise/<mod_name>`, it links that folder too, since the game only loads banks from `wwise`
 - it registers the level with the Content's `mod_tools` DLC, as `LevelSettings.<level_name>` with the level's `level_settings.lua`, so it can be played from ToolCenter with `-auto-host-level <level_name>`, and gives editor test runs the level's missions and terror events
+- it adds `editor_requires.lua` to the Content if it doesn't have one. The level editor loads it on startup, and without it the editor's Path Generator fails with an error such as `loop or previous error loading module 'scripts/settings/dlcs/morris/morris_buff_settings'`. After it's added, compile in ToolCenter and restart the level editor
 - it gives the level the game's level statistics in the `mod_tools` DLC, which the game reads when a level is won. In the game, the Custom Missions mod makes them, but no mods load in a game run from ToolCenter
 
 `vmb remove level <mod_name> <level_name>` takes the level out of `config.json`, `levels.lua`, the mod's package and localization, and the Content. It keeps the level's folder, so delete that yourself if you don't need it.

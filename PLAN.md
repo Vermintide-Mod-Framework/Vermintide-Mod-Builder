@@ -137,6 +137,14 @@ again after the mod's folder moved. It makes, where they're missing:
   it changes, with its current text and the levels' lines, so the Content gets vmb's changes to the text.
   `vmb remove level` takes the level's line out.
 
+- `editor_requires.lua` in the Content's top folder (the user asked, 2026-12-05). The level editor loads it on startup
+  if it's there (`sdk/core/editor_slave/level_editor/boot.lua`), and the Content doesn't ship it. It loads `DLCUtils`
+  and the util scripts the game's boot loads first. Without it, the Path Generator fails: another mod dev got
+  `loop or previous error loading module 'scripts/settings/dlcs/morris/morris_buff_settings'`, and that file requires
+  `deus_power_up_settings`, which uses `DLCUtils`. vmb had this as `vmb setup-content` until 0f16124 removed it, on
+  the belief that an SDK update covered it; the SDK still doesn't load `dlc_utils`. An existing file is kept, and
+  `vmb remove level` leaves it, since every mod's levels need it.
+
 What is already in the Content is left as it is.
 
 Every level needs its own occlusion culling tome, `world.tome`, which the level editor computes (the user, 2026-12-04).
@@ -334,5 +342,7 @@ that way, and minimist's header now says what was changed in it: `--no-x` sets `
 - [x] Prettier: everything it formats was formatted with it, and `pnpm format:check`, `pnpm lint` and the tests pass.
 - [x] Minimist and Markdown formatted and minimist linted; minimist still reads `--no-build` as `no-build`. Comments
       rewritten; `pnpm format:check`, `pnpm lint` and the tests pass.
+- [x] `editor_requires.lua` made by `vmb add level` and `vmb sync`, covered by a unit test. Not yet tried by the mod
+      dev whose path generation failed.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
       run with its terror events.
