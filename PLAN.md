@@ -134,6 +134,23 @@ folder is linked into the Content, so ToolCenter compiles the pictures with the 
 To use pictures of their own, the modder overwrites the PNGs with pictures of the same size and shape. The README
 says how, and that a loading screen has the game's dark bands where the loading text goes.
 
+#### The resources folder
+
+`resources/` in vmb's repo has files that help the modder make the pictures (the user asked, 2026-12-05). The release
+zip has it next to `.template` and `.template-vmf`: `build.js` lists it in `ZIP_FOLDERS`, and `.gitignore` allows it.
+vmb itself never reads it.
+
+- `level_image_mask.png`: the map picture's octagon, 168 by 168, white where the picture shows and black where it's cut,
+  with the edges smoothed. It is the alpha of the game's `level_image_any`. The modder uses it as a layer mask on their
+  picture.
+- `loading_screen_fades.png`: the game's dark bands for a loading screen, 1920 by 1080. It is black, opaque at the top
+  and the bottom, fading to transparent over 36 rows, and transparent in between. The modder puts it over their
+  picture. The bands' ragged edges are the keep's loading screen's (`loading_screen_15` in the Content), found in each
+  column as Red Moon Inn's `tools/make_loading_screen.py` finds them. They end at rows 103 to 114 at the top and 963 to
+  986 at the bottom.
+
+Both are made once from the Content and committed, like the default pictures.
+
 `vmb remove level` takes the three materials out of the mod's package. The files stay: the level's folder is kept, and
 so is the loading screen's material.
 
@@ -676,5 +693,6 @@ removed.
 - [ ] A bank added this way, built, and heard in the game and in a ToolCenter test run.
 - [x] The plan for the level's default pictures: the big one, the small one and the loading screen (2026-12-05).
 - [ ] The default pictures made by `vmb add level`, with unit tests.
+- [ ] `resources/` with the level picture's mask and the loading screen's fades, in the release zip.
 - [ ] A level with the default pictures, then with its PNGs replaced, built and seen on the map, in the lobby browser
       and on the loading screen in the game.
