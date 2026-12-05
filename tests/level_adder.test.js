@@ -150,6 +150,32 @@ test('a name a level of the game already has is refused', () => {
     assert.ok(!exists(modDir, 'config.json'));
 });
 
+test("a DLC level's name is refused, wherever the DLC defines it", () => {
+    const dlcSettings = read(content, 'scripts/settings/dlc_settings.lua');
+    writeFiles(content, {
+        'scripts/settings/dlc_settings.lua': dlcSettings.replace(
+            /\}\n$/,
+            '\tcarousel = {\n\t\tlevel_settings = "levels/dlcs/carousel/level_settings_carousel",\n\t},\n' +
+                '\tbogenhafen = {\n\t\tadditional_settings = {\n' +
+                '\t\t\tlevel = "scripts/settings/dlcs/bogenhafen/bogenhafen_level_settings",\n\t\t},\n\t},\n}\n'
+        ),
+        'levels/dlcs/carousel/level_settings_carousel.lua': 'LevelSettings.carousel_hub = {\n}\n',
+        'scripts/settings/dlcs/bogenhafen/bogenhafen_level_settings.lua':
+            'local settings = DLCSettings.bogenhafen\n\n' +
+            'settings.level_settings = "levels/dlcs/bogenhafen/level_settings_bogenhafen"\n',
+        'levels/dlcs/bogenhafen/level_settings_bogenhafen.lua': 'LevelSettings.dlc_bogenhafen_slum = {\n}\n'
+    });
+
+    assert.throws(() => addLevel('carousel_hub'), /The game already has a level named "carousel_hub"/);
+    assert.throws(() => addLevel('dlc_bogenhafen_slum'), /The game already has a level named "dlc_bogenhafen_slum"/);
+});
+
+test('a level name only compared with == somewhere is free', () => {
+    writeFiles(content, { 'scripts/settings/level_settings.lua': 'if LevelSettings.my_level == nil then end\n' });
+
+    addLevel();
+});
+
 test('sync lists the tome once there is one, and warns until then', () => {
     addLevel();
 

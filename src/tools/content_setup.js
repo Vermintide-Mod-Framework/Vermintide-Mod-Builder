@@ -64,11 +64,33 @@ export function checkLevelKeyFree(modName, levelName) {
         throw new Error(`The mod ${owner} already has a level named "${levelName}". Choose another name.`);
     }
 
-    for (const file of _luaFilesIn(_content('scripts'))) {
-        if (_definesLevelKey(fs.readFileSync(file, 'utf8'), levelName)) {
+    for (const file of _levelSettingsFiles()) {
+        if (_definesLevelKey(_readIfExists(file), levelName)) {
             throw new Error(`The game already has a level named "${levelName}" (${file}). Choose another name.`);
         }
     }
+}
+
+// The files the game defines its levels in, found the way it loads them: level_settings.lua, then every DLC's
+// level_settings in dlc_settings.lua. Some DLCs name theirs in a settings file of their own, listed there as
+// additional_settings.level. Weave levels are left out: their names are put together while the game runs.
+function _levelSettingsFiles() {
+    const dlcSettings = _readIfExists(_content(DLC_SETTINGS));
+    const files = [_content('scripts/settings/level_settings.lua')];
+
+    for (const [, resource] of dlcSettings.matchAll(/\blevel_settings = "([^"]+)"/g)) {
+        files.push(_content(`${resource}.lua`));
+    }
+
+    for (const [, dlcFile] of dlcSettings.matchAll(/\blevel = "([^"]+)"/g)) {
+        for (const [, resource] of _readIfExists(_content(`${dlcFile}.lua`)).matchAll(
+            /\blevel_settings = "([^"]+)"/g
+        )) {
+            files.push(_content(`${resource}.lua`));
+        }
+    }
+
+    return [...new Set(files)];
 }
 
 // Adds whatever is missing for the level, and brings vmb's files and the dlc_settings.lua entry up to date
@@ -202,22 +224,13 @@ function _addDlcSettingsHook(done) {
     done.push(`Added DLCSettings.vmb to "${file}"`);
 }
 
+// LevelSettings.key = or LevelSettings["key"] =, but not ==
 function _definesLevelKey(text, levelKey) {
-    return new RegExp(`LevelSettings\\.${levelKey}\\s*=|LevelSettings\\[\\s*"${levelKey}"\\s*\\]\\s*=`).test(text);
+    return new RegExp(`LevelSettings\\.${levelKey}\\s*=(?!=)|LevelSettings\\[\\s*"${levelKey}"\\s*\\]\\s*=(?!=)`).test(
+        text
+    );
 }
 
 function _readIfExists(file) {
     return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-}
-
-function _luaFilesIn(dir) {
-    return fs.readdirSync(dir).flatMap(name => {
-        const file = path.combine(dir, name);
-
-        if (fs.statSync(file).isDirectory()) {
-            return _luaFilesIn(file);
-        }
-
-        return name.endsWith('.lua') ? [file] : [];
-    });
 }

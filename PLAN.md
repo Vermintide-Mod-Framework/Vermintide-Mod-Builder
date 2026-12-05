@@ -395,6 +395,21 @@ The user asked (2026-12-05) to improve resolve's scanner, after the design revie
 
 On a copy of Example Mission against the real Content, it lists the same 116 files as before, in about a second.
 
+## Level name check
+
+The check that a new level's name isn't one of the game's read every Lua file under the Content's `scripts` (3,463
+files, 56 MB) for each level, about half a second each, and still missed every DLC level: the DLCs define theirs in
+files under `levels/`. A cache for it was the wrong fix and was reverted (the user meant a cache for resolve).
+
+It now reads the files the game loads levels from: `scripts/settings/level_settings.lua`, each DLC's
+`level_settings` in `dlc_settings.lua`, and the ones DLCs name in their own settings files, listed there as
+`additional_settings.level`. On the real Content it refuses `dlc_bogenhafen_slum`, `carousel_hub` and `dlc_portals`,
+in under 10 ms. Weave levels are left out: their names are put together while the game runs. `==` comparisons don't
+count as definitions.
+
+Stale levels (those of deleted or moved mods) aren't cleaned up: the user doesn't want add or sync to do it, and
+remove goes by the mod's `config.json`.
+
 ## Not decided
 
 - Other kinds for `vmb add`: a unit under `levels/<mod_name>/units`, a level's map picture, its loading screen.
