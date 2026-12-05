@@ -1,21 +1,28 @@
+import childProcess from 'node:child_process';
+
 import * as print from '../print.js';
+
+import * as path from '../lib/path.js';
 
 import * as cl from '../modules/cl.js';
 
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
+import * as soundbank from '../tools/soundbank.js';
 import * as sources from '../tools/sources.js';
 
+// Each kind takes the plain arguments after the mod's name
 const KINDS = {
-    level: addLevel
+    level: addLevel,
+    soundbank: addSoundbank
 };
 
-// vmb add <kind> <mod_name> <name>
+// vmb add <kind> <mod_name> <arguments>
 export default async function taskAdd() {
-    const [kind, modName, name] = cl.getPlainArgs();
+    const [kind, modName, ...args] = cl.getPlainArgs();
 
     let error;
-    if (!kind || !modName || !name) {
+    if (!kind || !modName || args.length === 0) {
         error = 'Missing arguments. Run vmb help add.';
     } else if (!KINDS[kind]) {
         error = `vmb add can't add "${kind}". Run vmb help add.`;
@@ -29,7 +36,7 @@ export default async function taskAdd() {
     }
 
     try {
-        await KINDS[kind](modName, name);
+        await KINDS[kind](modName, args);
     } catch (addError) {
         print.error(addError);
         return { exitCode: 1, finished: true };
@@ -38,7 +45,14 @@ export default async function taskAdd() {
     return { exitCode: 0, finished: true };
 }
 
-async function addLevel(modName, levelName) {
+// vmb add level <mod_name> <level_name>
+async function addLevel(modName, args) {
+    if (args.length !== 1) {
+        throw new Error('vmb add level takes a mod name and a level name. Run vmb help add.');
+    }
+
+    const [levelName] = args;
+
     if (!/^[a-z][a-z0-9_]*$/.test(levelName)) {
         throw new Error(`Level name "${levelName}" must be lower case letters, digits and _, starting with a letter`);
     }
@@ -63,4 +77,48 @@ async function addLevel(modName, levelName) {
             `To play it in game, pick it through Custom Missions on the map. ` +
             `Make sure the Custom Missions Support mod appears before your mod in the list.`
     );
+}
+
+// vmb add soundbank <mod_name> [<bank_name>] <file_path>
+async function addSoundbank(modName, args) {
+    if (args.length > 2) {
+        throw new Error(
+            'vmb add soundbank takes a mod name, a bank name if you want one, and a file. Run vmb help add.'
+        );
+    }
+
+    const bankFile = path.absolutify(args.at(-1));
+    const bankName = args.length === 2 ? args[0] : soundbank.nameFromFile(bankFile);
+
+    try {
+        soundbank.checkBankName(bankName);
+    } catch (nameError) {
+        if (args.length === 2) {
+            throw nameError;
+        }
+
+        throw new Error(`${nameError.message}. Give the bank a name before the file.`, { cause: nameError });
+    }
+
+    const exporter = path.combine(await modTools.getModToolsDir(), soundbank.EXPORTER);
+
+    await modTools.getContentDir();
+
+    const runExporter = exporterArgs => {
+        // No input: the exporter waits for a key when it finds files it didn't make
+        const result = childProcess.spawnSync(exporter, exporterArgs, {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe']
+        });
+
+        if (result.error) {
+            throw result.error;
+        }
+
+        return result.stdout + result.stderr;
+    };
+
+    for (const line of soundbank.addSoundbank(modName, bankName, bankFile, runExporter)) {
+        console.log(line);
+    }
 }

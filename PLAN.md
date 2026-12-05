@@ -44,8 +44,8 @@ the ones made before this, are left alone.
 
 ## vmb add
 
-`vmb add <kind> <mod_name> <name>` adds something to a mod. `level` is the only kind so far; other kinds get their own
-place here without a new command each. An unknown kind is an error that lists the kinds there are.
+`vmb add <kind> <mod_name> ...` adds something to a mod. The kinds are `level` and `soundbank`; other kinds get their
+own place here without a new command each. An unknown kind is an error that lists the kinds there are.
 
 `vmb add level <mod_name> <level_name>` adds the level to `config.json`, makes the files below where they're missing,
 writes `levels.lua`, and sets the Content up for the level, as `vmb sync` does.
@@ -118,32 +118,41 @@ name are the bank's name and the file, one is the file.
 
 It does, in order:
 
-1. Exports the bank into the mod's `wwise/<mod_name>`, with the SDK's `sdk/tools/wwise/wwise_single_event_exporter.exe`.
-   It writes the `.wwise_bank`, `.wwise_dep` and metadata files. This exporter takes the metadata file's name, so each
-   bank gets its own. The SDK's `wwise_exporter.exe` always writes `project.wwise_metadata`, so two banks from
-   different Wwise projects would overwrite each other's.
-2. Fixes what the game can't load:
+1. Exports the bank with the SDK's `sdk/tools/wwise/wwise_exporter.exe`, into a temporary folder. It writes
+   `<name>.wwise_bank`, `<name>.wwise_bank_metadata`, `<name>.wwise_dep`, `project.wwise_metadata` and a
+   `<id>.wwise_stream` for each streamed file. It exits with 0 even when it fails, so vmb checks that the files are
+   there and prints what the exporter printed when they aren't. The mod is left as it was. The SDK's
+   `wwise_single_event_exporter.exe` takes the metadata file's name, but it failed on Red Moon Inn's bank: "Bank
+   red_moon_inn_music not found in sound banks info".
+2. Renames the files to `<bank_name>`. The metadata becomes `<bank_name>.wwise_metadata`, so two banks from different
+   Wwise projects don't overwrite each other's `project.wwise_metadata`. The `.wwise_dep` names the new bank and
+   metadata, and the metadata's entry under `banks` gets the bank's name. The game's own metadata names its banks by
+   their resource names.
+3. Fixes what the game can't load:
    - the version in the bank's header becomes the game's own banks' version, `28bc1192`, since the game checks it;
-   - `duration_type = null` in the metadata gets a value, since the game's compiler needs one. The exporter leaves it
-     empty for a sound that loops.
-3. Adds `wwise/<mod_name>/<bank_name>` under `wwise_dep` in the mod's package. The mod doesn't need `Wwise.load_bank`:
+   - `duration_type = null` in the metadata becomes `"Unknown"`. The game's compiler needs a value, and the exporter
+     leaves it empty: it gets durations from Wwise, not from the generated files. `"Unknown"` is what the game's own
+     example mod events (`mod_sound_event_01` and the like in the Content's `project.wwise_metadata`) have.
+4. Copies the files into the mod's `wwise/<mod_name>`, replacing the bank's old ones. Then it deletes the files the
+   bank's old `.wwise_dep` listed that no `.wwise_dep` in the folder lists now: streams it no longer uses, and a
+   `project.wwise_metadata` from a bank exported by hand before.
+5. Adds `wwise/<mod_name>/<bank_name>` under `wwise_dep` in the mod's package. The mod doesn't need `Wwise.load_bank`:
    Red Moon Inn and Unreal Tournament only list their banks there.
-4. Links `wwise/<mod_name>` into the Content, as `vmb sync` does, so ToolCenter test runs can play the bank.
+6. Links `wwise/<mod_name>` into the Content, as `vmb sync` does.
+7. Lists the bank under `wwise_dep` in each of the mod's level packages in the Content,
+   `resource_packages/levels/<mod_name>/<level_name>.package`, so ToolCenter test runs load it. The game's own level
+   packages list their banks the same way, like `wwise/level_bell` in `bell.package`. `vmb add level` and `vmb sync`
+   list every bank in the mod's `wwise/<mod_name>` there too, found by its `.wwise_dep`, like tomes.
 
-Red Moon Inn's `tools/make_music_bank.py` does steps 1 and 2 by hand for its music.
+Red Moon Inn's `tools/make_music_bank.py` does steps 1 and 3 by hand for its music. vmb's export of its bank is the
+same, byte for byte.
 
 Adding a bank that's already there replaces its files, so the same command updates a bank.
 
-`vmb remove soundbank <mod_name> <bank_name>` deletes the bank's files from `wwise/<mod_name>` and takes it out of the
-package's `wwise_dep`. A bank the package doesn't list is an error.
-
-Open:
-
-- which `duration_type` an empty one gets. Red Moon Inn's looping music got `"Infinite"`. Check which other events the
-  exporter leaves empty before choosing;
-- whether a ToolCenter test run also needs the bank in the level's package in the Content,
-  `resource_packages/levels/<mod_name>/<level_name>.package`. Check how Red Moon Inn's music plays there;
-- how the exporter is told the bank's name when it differs from the file's.
+`vmb remove soundbank <mod_name> <bank_name>` deletes the bank's `.wwise_dep` and the files it lists, apart from ones
+another bank's `.wwise_dep` lists. It takes the bank out of the mod's package and the level packages in the Content.
+A bank without a `.wwise_dep` is an error. The help shows both kinds as `vmb remove {level|soundbank} <mod_name>
+<asset_name>` (the user asked, 2026-12-05).
 
 ## vmb sync
 
@@ -578,5 +587,9 @@ removed.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
       run with its terror events.
 - [x] The plan for `vmb add soundbank` (2026-12-05).
-- [ ] `vmb add soundbank` and `vmb remove soundbank`, with the open questions settled.
+- [x] `vmb add soundbank` and `vmb remove soundbank`, with 9 unit tests. Tested with the SDK's exporter on a copy of
+      Example Mission and a small Content, with Red Moon Inn's generated music bank: it wrote the four files, the same
+      bank as Red Moon Inn's, listed it in both packages and linked `wwise/example_level`. Adding it again gave the same
+      files. Over an older bank with a `project` metadata and a stream, it replaced the bank and deleted both. Without
+      a bank name it took the file's name; remove took that bank's files and entries out and left the other bank's.
 - [ ] A bank added this way, built, and heard in the game and in a ToolCenter test run.

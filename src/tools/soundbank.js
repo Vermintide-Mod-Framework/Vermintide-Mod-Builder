@@ -1,0 +1,291 @@
+import fs from 'node:fs';
+import os from 'node:os';
+
+import * as path from '../lib/path.js';
+import * as packageFile from '../lib/package_file.js';
+
+import * as config from '../modules/config.js';
+
+import * as levelAdder from './level_adder.js';
+
+// vmb add soundbank and remove soundbank.
+//
+// The bank is made in Wwise 2018.1, the version the game uses. vmb runs the SDK's exporter on it, which turns it
+// into the game's files, and fixes what the game can't load. The files go in the mod's wwise/<mod>, and the bank is
+// listed in the mod's package and in its levels' packages in the Content.
+//
+// The Content folder comes from config: call modTools.getContentDir() first.
+
+// The SDK's exporter, in the SDK's folder
+export const EXPORTER = 'sdk/tools/wwise/wwise_exporter.exe';
+
+// Wwise writes this next to the banks. The exporter reads each bank's events from it.
+const BANKS_INFO = 'SoundbanksInfo.xml';
+
+// The exporter always writes the metadata under this name. Each bank gets its own instead, so banks from
+// different Wwise projects don't overwrite each other's.
+const EXPORTED_METADATA = 'project';
+
+// The version in the game's own banks' headers. The game checks it, and Wwise 2018.1 writes another one.
+const GAME_BANK_VERSION = Buffer.from('28bc1192', 'hex');
+
+// Where the version is in a .wwise_bank: after the file's own header (a version, the platform's name in 32 bytes and
+// the bank's length) and the bank's BKHD tag and length.
+const FILE_HEADER = 44;
+const VERSION_OFFSET = FILE_HEADER + 8;
+
+// The files of each kind of resource a .wwise_dep lists
+const BANK_EXTENSIONS = ['.wwise_bank', '.wwise_bank_metadata'];
+const METADATA_EXTENSION = '.wwise_metadata';
+const STREAM_EXTENSION = '.wwise_stream';
+const DEP_EXTENSION = '.wwise_dep';
+
+export function checkBankName(bankName) {
+    if (!/^[a-z][a-z0-9_]*$/.test(bankName)) {
+        throw new Error(`Bank name "${bankName}" must be lower case letters, digits and _, starting with a letter`);
+    }
+}
+
+// The bank's name when none is given: the file's name without .bnk
+export function nameFromFile(bankFile) {
+    return path.basename(bankFile, path.extname(bankFile));
+}
+
+// Exports bankFile into the mod as bankName. Replaces the bank's files if it's already there, and deletes the ones
+// the new bank no longer uses. runExporter(args) runs the SDK's exporter. Returns a list of messages.
+export function addSoundbank(modName, bankName, bankFile, runExporter) {
+    const done = [];
+
+    checkBankName(bankName);
+    _checkBankFile(bankFile);
+
+    const wwiseName = nameFromFile(bankFile);
+    const exportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vmb-soundbank-'));
+
+    try {
+        const exported = _export(modName, bankFile, wwiseName, exportDir, runExporter);
+        const files = _fix(modName, bankName, wwiseName, exported);
+        _replace(modName, bankName, files, done);
+    } finally {
+        fs.rmSync(exportDir, { recursive: true, force: true });
+    }
+
+    const resource = _resource(modName, bankName);
+    const modPackage = _modPackage(modName);
+
+    if (!fs.existsSync(modPackage)) {
+        done.push(`Left out the mod's package: there is no "${modPackage}"`);
+    } else if (packageFile.addToList(modPackage, 'wwise_dep', resource)) {
+        done.push(`Listed the bank in "${modPackage}"`);
+    }
+
+    levelAdder.linkSoundbanks(modName, done);
+    levelAdder.addSoundbanksToLevels(modName, done);
+
+    return done;
+}
+
+// Deletes the bank's files, apart from ones another bank uses, and takes it out of the packages. Returns a list of
+// messages.
+export function removeSoundbank(modName, bankName) {
+    const done = [];
+    const depFile = _mod(modName, `${_resource(modName, bankName)}${DEP_EXTENSION}`);
+
+    if (!fs.existsSync(depFile)) {
+        throw new Error(`${modName} has no bank "${bankName}": there is no "${depFile}"`);
+    }
+
+    const files = _depFiles(modName, depFile);
+    fs.rmSync(depFile);
+    _deleteUnused(modName, files, done);
+    done.push(`Deleted "${depFile}"`);
+
+    const resource = _resource(modName, bankName);
+    const modPackage = _modPackage(modName);
+
+    if (fs.existsSync(modPackage) && packageFile.removeFromList(modPackage, resource)) {
+        done.push(`Removed the bank from "${modPackage}"`);
+    }
+
+    levelAdder.removeSoundbankFromLevels(modName, resource, done);
+
+    return done;
+}
+
+function _checkBankFile(bankFile) {
+    if (path.extname(bankFile).toLowerCase() !== '.bnk') {
+        throw new Error(`"${bankFile}" isn't a .bnk file. Give the bank that Wwise generated.`);
+    }
+
+    if (!fs.existsSync(bankFile)) {
+        throw new Error(`There is no "${bankFile}"`);
+    }
+
+    const banksInfo = path.combine(path.dirname(bankFile), BANKS_INFO);
+
+    if (!fs.existsSync(banksInfo)) {
+        throw new Error(
+            `There is no "${banksInfo}". Give the bank in the folder Wwise generated it in, with the files Wwise wrote next to it.`
+        );
+    }
+}
+
+// Runs the exporter into exportDir/wwise/<mod>. Returns the folder and the names of the files it wrote.
+function _export(modName, bankFile, wwiseName, exportDir, runExporter) {
+    const wwiseDir = `wwise/${modName}`;
+    const outDir = path.combine(exportDir, wwiseDir);
+    const bankList = path.combine(exportDir, 'banks.txt');
+
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(bankList, wwiseName + '\n');
+
+    const output = runExporter(['Windows', path.dirname(path.resolve(bankFile)), exportDir, wwiseDir, bankList]);
+
+    // It exits with 0 even when it fails
+    const expected = [
+        `${wwiseName}.wwise_bank`,
+        `${wwiseName}${DEP_EXTENSION}`,
+        `${EXPORTED_METADATA}${METADATA_EXTENSION}`
+    ];
+    const missing = expected.filter(name => !fs.existsSync(path.combine(outDir, name)));
+
+    if (missing.length > 0) {
+        throw new Error(`The SDK's exporter didn't write ${missing.join(', ')}. It printed:\n${output}`);
+    }
+
+    return { outDir, names: fs.readdirSync(outDir) };
+}
+
+// Renames the bank's files to bankName and fixes what the game can't load. Returns { name: path } of the files to
+// put in the mod.
+function _fix(modName, bankName, wwiseName, { outDir, names }) {
+    const files = {};
+
+    for (const name of names) {
+        let newName = name;
+
+        if (name === `${EXPORTED_METADATA}${METADATA_EXTENSION}`) {
+            newName = `${bankName}${METADATA_EXTENSION}`;
+        } else if (name.startsWith(wwiseName + '.')) {
+            newName = bankName + name.slice(wwiseName.length);
+        }
+
+        files[newName] = path.combine(outDir, name);
+    }
+
+    const wwiseDir = `wwise/${modName}`;
+    const depFile = files[`${bankName}${DEP_EXTENSION}`];
+    let dep = fs.readFileSync(depFile, 'utf8');
+    dep = dep
+        .replaceAll(`"${wwiseDir}/${wwiseName}"`, `"${wwiseDir}/${bankName}"`)
+        .replaceAll(`"${wwiseDir}/${EXPORTED_METADATA}"`, `"${wwiseDir}/${bankName}"`);
+    fs.writeFileSync(depFile, dep);
+
+    // The game's compiler needs a duration type, and the exporter leaves it empty. "Unknown" is what the game's own
+    // example mod events have.
+    const metadataFile = files[`${bankName}${METADATA_EXTENSION}`];
+    let metadata = fs.readFileSync(metadataFile, 'utf8');
+    metadata = metadata.replaceAll('duration_type = null', 'duration_type = "Unknown"');
+
+    if (bankName !== wwiseName) {
+        metadata = metadata.replace(new RegExp(`^(\\s*)${wwiseName}(\\s*=\\s*\\{)`, 'm'), `$1${bankName}$2`);
+    }
+
+    fs.writeFileSync(metadataFile, metadata);
+
+    const bankFile = files[`${bankName}.wwise_bank`];
+    const bank = fs.readFileSync(bankFile);
+
+    if (bank.toString('latin1', FILE_HEADER, FILE_HEADER + 4) !== 'BKHD') {
+        throw new Error(`"${bankFile}" has no bank header where it should be`);
+    }
+
+    GAME_BANK_VERSION.copy(bank, VERSION_OFFSET);
+    fs.writeFileSync(bankFile, bank);
+
+    return files;
+}
+
+// Copies the files into the mod's wwise/<mod>, then deletes the files the bank used before that no bank uses now
+function _replace(modName, bankName, files, done) {
+    const wwiseDir = _mod(modName, `wwise/${modName}`);
+    const depFile = path.combine(wwiseDir, `${bankName}${DEP_EXTENSION}`);
+    const oldFiles = fs.existsSync(depFile) ? _depFiles(modName, depFile) : [];
+
+    fs.mkdirSync(wwiseDir, { recursive: true });
+
+    for (const [name, file] of Object.entries(files)) {
+        fs.copyFileSync(file, path.combine(wwiseDir, name));
+    }
+
+    done.push(
+        `${oldFiles.length > 0 ? 'Replaced' : 'Wrote'} the bank "${bankName}" in "${wwiseDir}": ${Object.keys(files).join(', ')}`
+    );
+
+    _deleteUnused(modName, oldFiles, done);
+}
+
+// Deletes the files that no .wwise_dep in the mod's wwise/<mod> lists
+function _deleteUnused(modName, files, done) {
+    const wwiseDir = _mod(modName, `wwise/${modName}`);
+    const used = new Set();
+
+    for (const name of fs.readdirSync(wwiseDir)) {
+        if (name.endsWith(DEP_EXTENSION)) {
+            _depFiles(modName, path.combine(wwiseDir, name)).forEach(file => used.add(file.toLowerCase()));
+        }
+    }
+
+    for (const file of files) {
+        if (!used.has(file.toLowerCase()) && fs.existsSync(file)) {
+            fs.rmSync(file);
+            done.push(`Deleted "${file}", which no bank uses now`);
+        }
+    }
+}
+
+// The files a .wwise_dep lists: its banks, its metadata and its streams
+function _depFiles(modName, depFile) {
+    const text = fs.readFileSync(depFile, 'utf8');
+    const files = [];
+
+    for (const resource of _listEntries(text, 'banks')) {
+        BANK_EXTENSIONS.forEach(extension => files.push(_mod(modName, resource + extension)));
+    }
+
+    for (const resource of _listEntries(text, 'streams')) {
+        files.push(_mod(modName, resource + STREAM_EXTENSION));
+    }
+
+    for (const match of text.matchAll(/^\s*metadata\s*=\s*"([^"]*)"/gm)) {
+        files.push(_mod(modName, match[1] + METADATA_EXTENSION));
+    }
+
+    return [...new Set(files)];
+}
+
+// The quoted entries of every list with that name
+function _listEntries(text, listName) {
+    const entries = [];
+
+    for (const list of text.matchAll(new RegExp(`(^|\\s)${listName}\\s*=\\s*\\[([^\\]]*)\\]`, 'g'))) {
+        for (const entry of list[2].matchAll(/"([^"]*)"/g)) {
+            entries.push(entry[1]);
+        }
+    }
+
+    return entries;
+}
+
+function _resource(modName, bankName) {
+    return `wwise/${modName}/${bankName}`;
+}
+
+function _modPackage(modName) {
+    return _mod(modName, `resource_packages/${modName}/${modName}.package`);
+}
+
+// Path in the mod's folder
+function _mod(modName, relative = '') {
+    return path.combine(config.modDir(modName), relative);
+}

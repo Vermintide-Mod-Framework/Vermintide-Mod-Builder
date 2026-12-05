@@ -34,8 +34,9 @@ export default function taskHelp(taskName) {
                 '                                           [--no-sync] [--no-resolve] [--no-build]\n\n' +
                 '  vmb resolve [<mod_name1> <mod_name2>...]\n\n' +
                 '  vmb info    [<mod_name1> <mod_name2>...] [--show-cfg]\n\n' +
-                '  vmb add     level <mod_name> <level_name>\n\n' +
-                '  vmb remove  level <mod_name> <level_name>\n\n' +
+                '  vmb add     level <mod_name> <level_name>\n' +
+                '  vmb add     soundbank <mod_name> [<bank_name>] <file_path>\n\n' +
+                '  vmb remove  {level|soundbank} <mod_name> <asset_name>\n\n' +
                 '  vmb sync    [<mod_name1> <mod_name2>...]\n\n' +
                 'For more information on specific commands:\n' +
                 '  vmb help <command>\n' +

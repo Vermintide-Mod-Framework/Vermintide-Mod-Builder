@@ -13,7 +13,8 @@ import * as templates from './templates.js';
 // vmb add level, remove level and sync: the level's files in the mod, and the links to them in the Content.
 //
 // Level files live in the mod under levels/<mod>/<level>. The Content gets a junction levels/<mod> to that folder,
-// so the editor works on the mod's files directly. wwise/<mod> is linked the same way if the mod has it.
+// so the editor works on the mod's files directly. wwise/<mod> is linked the same way if the mod has it, and its
+// banks are listed in the levels' packages in the Content.
 // content_setup.js registers the levels in the Content.
 //
 // The Content folder comes from config: call modTools.getContentDir() first.
@@ -63,8 +64,33 @@ export function addLevel(modName, levelName) {
     contentSetup.addEditorRequires(done);
     contentSetup.register(modName, levelName, done);
     _addTome(modName, levelName, done);
+    _addSoundbanks(modName, levelName, done);
 
     return done;
+}
+
+// Links the mod's wwise/<mod> into the Content, if the mod has it
+export function linkSoundbanks(modName, done) {
+    if (fs.existsSync(_mod(modName, `wwise/${modName}`))) {
+        _linkFolder(modName, `wwise/${modName}`, done);
+    }
+}
+
+// Lists the mod's sound banks in its levels' packages in the Content, so ToolCenter test runs load them
+export function addSoundbanksToLevels(modName, done) {
+    for (const levelName of Object.keys(modConfig.read(modName).levels)) {
+        _addSoundbanks(modName, levelName, done);
+    }
+}
+
+export function removeSoundbankFromLevels(modName, bankResource, done) {
+    for (const levelName of Object.keys(modConfig.read(modName).levels)) {
+        const levelPackage = _content(`resource_packages/levels/${modName}/${levelName}.package`);
+
+        if (fs.existsSync(levelPackage) && packageFile.removeFromList(levelPackage, bankResource)) {
+            done.push(`Removed the bank from "${levelPackage}"`);
+        }
+    }
 }
 
 // Rewrites levels.lua, makes the links again, and re-adds anything missing in the Content for every level in
@@ -86,6 +112,7 @@ export function syncLevels(modName) {
     for (const levelName of levelNames) {
         contentSetup.register(modName, levelName, done);
         _addTome(modName, levelName, done);
+        _addSoundbanks(modName, levelName, done);
     }
 
     return { levelNames, done };
@@ -148,6 +175,29 @@ function _addTome(modName, levelName, done) {
     for (const file of packageFiles) {
         if (fs.existsSync(file) && packageFile.addToList(file, 'tome', levelResource)) {
             done.push(`Listed the level's tome in "${file}"`);
+        }
+    }
+}
+
+// Lists each bank in the mod's wwise/<mod> in the level's package in the Content. The game's own level packages list
+// their banks the same way.
+function _addSoundbanks(modName, levelName, done) {
+    const wwiseDir = _mod(modName, `wwise/${modName}`);
+    const levelPackage = _content(`resource_packages/levels/${modName}/${levelName}.package`);
+
+    if (!fs.existsSync(wwiseDir) || !fs.existsSync(levelPackage)) {
+        return;
+    }
+
+    for (const name of fs.readdirSync(wwiseDir)) {
+        if (!name.endsWith('.wwise_dep')) {
+            continue;
+        }
+
+        const bankResource = `wwise/${modName}/${path.basename(name, '.wwise_dep')}`;
+
+        if (packageFile.addToList(levelPackage, 'wwise_dep', bankResource)) {
+            done.push(`Listed the bank ${bankResource} in "${levelPackage}"`);
         }
     }
 }
@@ -334,10 +384,7 @@ function _levelResource(modName, levelName) {
 // The game only loads sound banks from wwise, so the mod's banks need a link there too
 function _linkLevels(modName, done) {
     _linkFolder(modName, `levels/${modName}`, done);
-
-    if (fs.existsSync(_mod(modName, `wwise/${modName}`))) {
-        _linkFolder(modName, `wwise/${modName}`, done);
-    }
+    linkSoundbanks(modName, done);
 }
 
 // Creates the junction, or makes it again if it exists, so ToolCenter's compiler notices changes in the mod's folder.

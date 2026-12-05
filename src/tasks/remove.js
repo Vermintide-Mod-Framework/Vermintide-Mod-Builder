@@ -4,12 +4,14 @@ import * as cl from '../modules/cl.js';
 
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
+import * as soundbank from '../tools/soundbank.js';
 
 const KINDS = {
-    level: removeLevel
+    level: removeLevel,
+    soundbank: removeSoundbank
 };
 
-// vmb remove <kind> <mod_name> <name>: undoes vmb add
+// vmb remove {level|soundbank} <mod_name> <asset_name>: undoes vmb add
 export default async function taskRemove() {
     const [kind, modName, name] = cl.getPlainArgs();
 
@@ -41,6 +43,14 @@ async function removeLevel(modName, levelName) {
     await modTools.getContentDir();
 
     for (const line of levelAdder.removeLevel(modName, levelName)) {
+        console.log(line);
+    }
+}
+
+async function removeSoundbank(modName, bankName) {
+    await modTools.getContentDir();
+
+    for (const line of soundbank.removeSoundbank(modName, bankName)) {
         console.log(line);
     }
 }
