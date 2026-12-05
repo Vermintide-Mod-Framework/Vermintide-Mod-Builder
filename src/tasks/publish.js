@@ -69,7 +69,7 @@ export default async function taskPublish() {
             try {
                 await pfs.unlink(cfg.getPath(modName));
             } catch {
-                // The error that stopped publishing is the one to report
+                // Report the original error instead
             }
         }
 
@@ -80,9 +80,9 @@ export default async function taskPublish() {
     return { exitCode: 0, finished: true };
 }
 
-// Gets and validates publising params based on workshop uploading params
+// Gets and validates publishing params based on workshop uploading params
 async function _getPublishParams() {
-    // Get workshop uploading params, with the default item preview image file name, which uploading needs
+    // The uploader needs an item preview, so start with the default one
     const params = { ...modTools.getWorkshopParams(), itemPreview: config.get('itemPreview') };
 
     const modName = params.name;
@@ -117,7 +117,7 @@ async function _getPublishParams() {
         try {
             params.itemPreview = cfg.getMappedValue(cfgPath, cfgData, 'itemPreview');
         } catch {
-            // A .cfg without a preview keeps the default one
+            // Keep the default
         }
 
         // Check if mod has been published already

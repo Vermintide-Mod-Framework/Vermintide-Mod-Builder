@@ -17,9 +17,9 @@ files is fragile). It is JSON:
 
 ```json
 {
-	"levels": {
-		"my_level": {}
-	}
+  "levels": {
+    "my_level": {}
+  }
 }
 ```
 
@@ -134,8 +134,8 @@ again after the mod's folder moved. It makes, where they're missing:
   - the mission streak: other DLCs' files make its careers, possibly after this one.
 
   They have no `database_name`, so the game doesn't send them to the backend. vmb writes the whole file again whenever
-  it changes, with its current text and the levels' lines, so the Content gets vmb's changes to the text. `vmb remove
-  level` takes the level's line out.
+  it changes, with its current text and the levels' lines, so the Content gets vmb's changes to the text.
+  `vmb remove level` takes the level's line out.
 
 What is already in the Content is left as it is.
 
@@ -238,16 +238,22 @@ the same version.
 
 The user asked (2026-12-05) to properly introduce ESLint. The old `.eslintrc.json` was for ESLint 8 and nothing
 installed ESLint, so it's replaced by ESLint 10 with a flat `eslint.config.js`: `@eslint/js`'s recommended rules, Node's
-globals, and a few more rules that catch mistakes (`curly`, `eqeqeq`, `no-var`, `prefer-const`, `require-await`). The
-vendored minimist is left out. `pnpm lint` and `pnpm lint:fix` run it, and both workflows run `pnpm lint` before the
-tests.
+globals, and a few more rules that catch mistakes (`curly`, `eqeqeq`, `no-var`, `prefer-const`, `require-await`).
+Minimist is linted too (the user asked, 2026-12-05): its `var`s became `let` and `const`. `pnpm lint` and
+`pnpm lint:fix` run it, and both workflows run `pnpm lint` before the tests.
 
 Prettier formats the code instead of ESLint's style rules (the user asked, 2026-12-05, after a first try with
 `@stylistic/eslint-plugin`): `.prettierrc.json` has four spaces, single quotes, lines up to 120 characters, no trailing
-commas, `x => ...` without parentheses, and LF line ends, with two spaces for YAML. It formats the JavaScript and the
-workflows; `.prettierignore` leaves out Markdown (edited by hand), JSON and the lockfile (pnpm writes them), the mod and
-EJS templates, and the vendored minimist. `pnpm format` and `pnpm format:check` run it, and both workflows check the
-format first.
+commas, `x => ...` without parentheses, and LF line ends, with two spaces for YAML and Markdown. It formats the
+JavaScript, minimist included, the Markdown and the workflows (the user asked, 2026-12-05, to include minimist and
+Markdown); `.prettierignore` leaves out JSON and the lockfile (pnpm writes them) and the mod and EJS templates.
+`pnpm format` and `pnpm format:check` run it, and both workflows check the format first.
+
+## Comments
+
+The user asked (2026-12-05) for plain comments, written like a normal programmer writes them: short, no restating the
+code, no long chains of possessives. Every comment in vmb's code, configs, workflows and EJS templates was rewritten
+that way, and minimist's header now says what was changed in it: `--no-x` sets `no-x` instead of `x = false`.
 
 ## Not decided
 
@@ -259,61 +265,61 @@ format first.
 - [x] `vmb add level`, in place of `vmb add-level`, and `vmb sync`, finding levels by their `world.level`.
 - [x] README and help.
 - [x] `config.json`, `levels.lua` and the level's files; sync reads `config.json`. Run on a copy of Example Mission and of
-  the Content's `mod_tools` files: two levels got their files, `config.json`, `levels.lua`, the mod's files and the
-  Content's entries; adding the first again kept everything; `vmb sync` after it changed nothing; and after
-  `levels.lua` and a Content terror events file were deleted, it made exactly those two again.
+      the Content's `mod_tools` files: two levels got their files, `config.json`, `levels.lua`, the mod's files and the
+      Content's entries; adding the first again kept everything; `vmb sync` after it changed nothing; and after
+      `levels.lua` and a Content terror events file were deleted, it made exactly those two again.
 - [x] `vmb remove level`, tested on copies of Example Mission and of the Content's `mod_tools` files: removing
-  `example_level1` took out exactly what `vmb add level` had put in and kept its folder; removing it again was an
-  error; adding it back gave the same files as before.
+      `example_level1` took out exactly what `vmb add level` had put in and kept its folder; removing it again was an
+      error; adding it back gave the same files as before.
 - [x] Tomes listed by `vmb sync` once they exist, with a warning for a level without one. Tested on copies of Example
-  Mission and the Content: a warning without `world.tome`; with one, `tome` in both packages; nothing on a second
-  sync; `vmb remove level` took it out of the mod's package with the level.
+      Mission and the Content: a warning without `world.tome`; with one, `tome` in both packages; nothing on a second
+      sync; `vmb remove level` took it out of the mod's package with the level.
 - [x] The `wwise/<mod_name>` junction. Tested on copies of Example Mission and the Content: no junction without the
-  mod's folder; with it, linked, and the Content's folder shows the mod's files; nothing on a second sync; a real folder
-  in its place is an error.
+      mod's folder; with it, linked, and the Content's folder shows the mod's files; nothing on a second sync; a real folder
+      in its place is an error.
 - [x] `vmb refresh`, tested with ToolCenter's running compile server on Example Mission: after refresh, the next compile
-  compiled a new Lua file in the level's folder (with the 9 packages that list the folder), and after another refresh, the
-  same file edited.
+      compiled a new Lua file in the level's folder (with the 9 packages that list the folder), and after another refresh, the
+      same file edited.
 - [x] `vmb watch` with `watch_actions`. Tested on Example Mission with `--actions resolve,sync,build,refresh`: a new file
-  in the level's folder, then its removal, each ran the actions once (a write during a run queued one more), with no run
-  set off by the actions themselves; an unknown action is an error.
+      in the level's folder, then its removal, each ran the actions once (a write during a run queued one more), with no run
+      set off by the actions themselves; an unknown action is an error.
 - [x] Stopping after a failed action, waiting for writes, and ignoring the editor's files, tested on Example Mission: a
-  broken `config.json` made sync fail and stopped build and refresh; a `.umbrascene` written and removed started
-  nothing; a file written in three parts a second apart ran the actions once, 2.5 seconds after the last part. Neither
-  a build (compiling or not) nor a sync writes into the watched folder. Open: in the run with build, two more no-op runs
-  (about 1.3 seconds each) came than the changes account for, and their cause wasn't found.
+      broken `config.json` made sync fail and stopped build and refresh; a `.umbrascene` written and removed started
+      nothing; a file written in three parts a second apart ran the actions once, 2.5 seconds after the last part. Neither
+      a build (compiling or not) nor a sync writes into the watched folder. Open: in the run with build, two more no-op runs
+      (about 1.3 seconds each) came than the changes account for, and their cause wasn't found.
 - [x] `vmb add level` resolves the mod's sources. Tested on Example Mission with its `sources.txt` moved away: adding a
-  level made the list again, the same 108 files, and `vmb remove level` took the level out again.
+      level made the list again, the same 108 files, and `vmb remove level` took the level out again.
 - [x] The level statistics for ToolCenter runs. Tested on copies of Example Mission and the Content: sync made the file,
-  the DLC settings entry and the package entry, a second sync changed nothing, and `vmb remove level` took the level's
-  line out. The user won Example Mission from ToolCenter and the level finished (2026-12-05).
+      the DLC settings entry and the package entry, a second sync changed nothing, and `vmb remove level` took the level's
+      line out. The user won Example Mission from ToolCenter and the level finished (2026-12-05).
 - [x] `resolve` settings, tested on Example Mission: ignoring `environment/**` left out its 21 environment files;
-  including a horse cadaver and `units/props/armory/*.unit` took them and what they refer to; a setting that isn't a
-  list is an error.
+      including a horse cadaver and `units/props/armory/*.unit` took them and what they refer to; a setting that isn't a
+      list is an error.
 - [x] `vmb create` making `config.json`: `vmb create vmb_create_test` made it with empty `levels` and `resolve`.
 - [x] EJS templates. Adding a level to a copy of Example Mission and the Content, and adding the line to a copy of its
-  script, gave byte for byte what the code before them gave; the packaged vmb.exe's sync of Example Mission rendered
-  `levels.lua` and the statistics file and changed nothing.
+      script, gave byte for byte what the code before them gave; the packaged vmb.exe's sync of Example Mission rendered
+      `levels.lua` and the statistics file and changed nothing.
 - [x] Node 26 and pnpm: vmb runs on Node 26, installed with pnpm 12. pnpm 12 reads its settings from
-  `pnpm-workspace.yaml`, not `.npmrc`: `nodeLinker: hoisted`, and `allowBuilds` lets esbuild's install script run
-  (pkg uses esbuild) but not es5-ext's, which only prints a message. On Node 26 the compiler and the uploader failed to
-  start (`spawn stingray_win64_dev_x64.exe ENOENT`): Node no longer looks for a program in the folder `cwd` sets, so
-  both are started by their full paths. `resolve`, `sync`, `watch`, `info` and a build of Example Mission work.
-  A build prints Node's `DEP0180` warning, from gulp-rename 1's copies of vinyl files; it doesn't stop anything.
+      `pnpm-workspace.yaml`, not `.npmrc`: `nodeLinker: hoisted`, and `allowBuilds` lets esbuild's install script run
+      (pkg uses esbuild) but not es5-ext's, which only prints a message. On Node 26 the compiler and the uploader failed to
+      start (`spawn stingray_win64_dev_x64.exe ENOENT`): Node no longer looks for a program in the folder `cwd` sets, so
+      both are started by their full paths. `resolve`, `sync`, `watch`, `info` and a build of Example Mission work.
+      A build prints Node's `DEP0180` warning, from gulp-rename 1's copies of vinyl files; it doesn't stop anything.
 - [x] vmb.exe built with `@yao-pkg/pkg` for Node 26 (`pnpm exe`): its `resolve`, `sync` and a build of Example Mission
-  work.
+      work.
 - [x] Unit tests: 34, passing with `pnpm test` in under a second.
 - [x] MIT license (the user asked, 2026-12-05), in place of CC0, which let anyone relicense the code.
 - [x] Dependencies updated (the user asked, 2026-12-05). Replaced by what Node 26 has: `@octetstream/promisify` by
-  `util.promisify`, `del` by reading the folder and unlinking, and `opn` (deprecated; its successor `open` is ESM-only)
-  by url.dll's handler through rundll32, in `src/lib/open_url.js`. The release build is `build.js` instead of gulp,
-  as `gulp-vinyl-zip` is deprecated: it writes the version, runs pkg and zips with `archiver` 8. Updated to their
-  latest: ejs 7, glob-watcher 6, gulp-rename 2 (no more `DEP0180` warning), gulp-replace 1, merge-stream 2, vinyl-fs 4.
-  Tests, `resolve`, `sync`, `watch`, a build of Example Mission, `pnpm build` and the exe work. Not run: opening a URL,
-  which `create`, `publish`, `upload`, `open` and `help <command>` do.
+      `util.promisify`, `del` by reading the folder and unlinking, and `opn` (deprecated; its successor `open` is ESM-only)
+      by url.dll's handler through rundll32, in `src/lib/open_url.js`. The release build is `build.js` instead of gulp,
+      as `gulp-vinyl-zip` is deprecated: it writes the version, runs pkg and zips with `archiver` 8. Updated to their
+      latest: ejs 7, glob-watcher 6, gulp-rename 2 (no more `DEP0180` warning), gulp-replace 1, merge-stream 2, vinyl-fs 4.
+      Tests, `resolve`, `sync`, `watch`, a build of Example Mission, `pnpm build` and the exe work. Not run: opening a URL,
+      which `create`, `publish`, `upload`, `open` and `help <command>` do.
 - [x] ES modules and modern code style, in `src`. The tests, `resolve`, `sync`, `refresh`, `info`, `watch`, `config`,
-  a build of Example Mission and `create` work from source, and the exe builds Example Mission. Three bugs from the two
-  changes before it were found and fixed with it:
+      a build of Example Mission and `create` work from source, and the exe builds Example Mission. Three bugs from the two
+      changes before it were found and fixed with it:
   - Builds since the dependency update copied the `.mod` and `.stream` files but no bundle, to the mod's bundle folder
     and the Workshop folder: `merge-stream` dropped `vinyl-fs` 4's files, which are `streamx` streams. The files are
     copied with `fs` now, and `merge-stream` is gone.
@@ -322,9 +328,11 @@ format first.
     the compiler get their arguments one by one now, which Node quotes.
   - `vmb upload --open` called the flag instead of the URL opener after the rename of `opn`.
 - [x] The pre-release workflow: pushing the 2.0.0-alpha3 tag published "VMB v2.0.0-alpha3" as a pre-release, with
-  `vmb-2.0.0-alpha3.zip`, whose vmb.exe runs (2026-12-05).
+      `vmb-2.0.0-alpha3.zip`, whose vmb.exe runs (2026-12-05).
 - [x] ESLint: `pnpm lint` passes. What it found was fixed: empty catch blocks say why they're empty, rethrown errors
-  keep their cause, needless escapes in two regular expressions, and two variables that were never reassigned.
+      keep their cause, needless escapes in two regular expressions, and two variables that were never reassigned.
 - [x] Prettier: everything it formats was formatted with it, and `pnpm format:check`, `pnpm lint` and the tests pass.
+- [x] Minimist and Markdown formatted and minimist linted; minimist still reads `--no-build` as `no-build`. Comments
+      rewritten; `pnpm format:check`, `pnpm lint` and the tests pass.
 - [ ] Built and played: a level added this way, built with `vmb build`, on the map in the game, and in an editor test
-  run with its terror events.
+      run with its terror events.

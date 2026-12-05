@@ -2,14 +2,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import nodePath from 'node:path';
 
-// Folders and files for the tests, in a temporary folder that is deleted after each test
-
-// Makes a temporary folder and returns its path, with forward slashes as vmb uses
+// Forward slashes, like vmb
 export function makeTempDir() {
     return fs.mkdtempSync(nodePath.join(os.tmpdir(), 'vmb-test-')).split(nodePath.sep).join('/');
 }
 
-// Writes files under root: { "relative/path": "text" }
+// files: { "relative/path": "text" }
 export function writeFiles(root, files) {
     for (const [relative, text] of Object.entries(files)) {
         const file = nodePath.join(root, relative);
@@ -26,7 +24,7 @@ export function exists(root, relative) {
     return fs.existsSync(nodePath.join(root, relative));
 }
 
-// Deletes a temporary folder. Junctions in it are removed first, so nothing they point to is deleted.
+// Removes junctions first so rmSync doesn't delete what they point to
 export function removeTempDir(dir) {
     _removeLinks(dir);
     fs.rmSync(dir, { recursive: true, force: true });
@@ -44,7 +42,7 @@ function _removeLinks(dir) {
     }
 }
 
-// A stand-in for the Modding Tools Content: the mod_tools DLC's files that vmb changes, as the Content has them
+// Fake Modding Tools Content with only the mod_tools files vmb edits
 export function makeContent(root) {
     writeFiles(root, {
         'scripts/settings/dlcs/mod_tools/level_settings_mod_tools.lua': 'LevelSettings.whitebox_empty = {\n}\n',
@@ -61,7 +59,7 @@ export function makeContent(root) {
     fs.mkdirSync(nodePath.join(root, 'levels'), { recursive: true });
 }
 
-// A stand-in for a mod made by vmb create, named modName
+// Fake mod, like one from vmb create
 export function makeMod(modDir, modName) {
     writeFiles(modDir, {
         [`scripts/mods/${modName}/${modName}.lua`]: `local mod = get_mod("${modName}")\n`,

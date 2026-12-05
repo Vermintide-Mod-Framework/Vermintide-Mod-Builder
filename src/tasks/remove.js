@@ -5,14 +5,13 @@ import * as cl from '../modules/cl.js';
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
 
-// What vmb remove can remove from a mod, by kind
 const KINDS = {
     level: removeLevel
 };
 
 const USAGE = `Usage: vmb remove <kind> <mod_name> <name>, with <kind> one of: ${Object.keys(KINDS).join(', ')}`;
 
-// Removes something vmb add added to a mod: vmb remove <kind> <mod_name> <name>
+// vmb remove <kind> <mod_name> <name>: undoes vmb add
 export default async function taskRemove() {
     const [kind, modName, name] = cl.getPlainArgs();
 
@@ -40,7 +39,6 @@ export default async function taskRemove() {
     return { exitCode: 0, finished: true };
 }
 
-// Removes a level from the mod and the Modding Tools Content. Its folder stays.
 async function removeLevel(modDir, modName, levelName) {
     const contentDir = await modTools.getContentDir();
 

@@ -7,11 +7,10 @@ import * as str from '../lib/str.js';
 import * as config from '../modules/config.js';
 import * as cfg from '../modules/cfg.js';
 
-// The visibility values for a mod's .cfg. The uploader sets the first three. It ignores any other value and leaves the
-// item's visibility as it is on the Workshop, so keep_as_is is how to keep one it can't set, like Unlisted.
+// The uploader ignores values other than the first three and leaves the Workshop visibility as is. keep_as_is is
+// how you keep a mod Unlisted, which the uploader can't set.
 const VISIBILITIES = ['public', 'friends', 'private', 'keep_as_is'];
 
-// Throws if visibility isn't one of VISIBILITIES
 export function checkVisibility(visibility, source) {
     if (!VISIBILITIES.includes(visibility)) {
         throw new Error(`Visibility "${visibility}" in ${source} must be one of: ${VISIBILITIES.join(', ')}`);
@@ -22,7 +21,7 @@ export function checkVisibility(visibility, source) {
 export async function uploadMod(toolsDir, modName, changenote, skip) {
     const cfgPath = cfg.getPath(modName);
 
-    // Checked only if the .cfg has one
+    // visibility is optional
     const visibility = cfg.getValue(await cfg.readFile(cfgPath), 'visibility', 'string');
     if (visibility !== null) {
         checkVisibility(visibility, `"${cfgPath}"`);
@@ -52,8 +51,7 @@ async function _runUploader(toolsDir, uploaderParams) {
     // Set uploader game id
     await pfs.writeFile(path.combine(uploaderDir, config.get('uploaderGameConfig')), config.get('gameId'));
 
-    // Spawn process, by its full path: Node doesn't look for a program in the folder cwd sets. Node quotes the path and
-    // the arguments that have spaces.
+    // Needs the full path: spawn doesn't look for the exe in cwd
     const ugcTool = childProcess.spawn(path.combine(uploaderDir, config.get('uploaderExe')), uploaderParams, {
         // Working from uploader's folder
         cwd: uploaderDir

@@ -21,7 +21,7 @@ const defaultData = {
 
     fallback_tools_dir: 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 Modding Tools/',
 
-    // The Modding Tools Content, the game's source content that the level editor works in
+    // Vermintide 2 Modding Tools Content, the level editor's project
     content_id: '2448250',
 
     fallback_content_dir: 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 Modding Tools Content/',
@@ -44,11 +44,10 @@ const defaultData = {
 
     ignored_dirs_per_mod: [],
 
-    // Folders mods can take resources from besides the Modding Tools Content, for vmb resolve:
-    // the folders that resource paths start from, like the Content's "content" folder
+    // Extra folders for vmb resolve to look in, besides the Content. Resource paths are relative to them.
     source_dirs: [],
 
-    // What vmb watch does when a mod changes: sync, resolve, build, refresh. They always run in that order.
+    // Always run in this order, whatever order they're listed in
     watch_actions: ['sync', 'resolve', 'build', 'refresh'],
 
     ignore_build_errors: false
@@ -221,7 +220,7 @@ export function setData() {
     }
 }
 
-// Wrties data to file if it wasn't taken from an object
+// Writes data to file if it wasn't taken from an object
 export async function writeData() {
     if (values.filename === data.toString()) {
         return;
@@ -367,7 +366,7 @@ async function _getModsDir(modsDir, tempDir) {
     return { modsDir, tempDir };
 }
 
-// Checks the extra source folders and makes their paths absolute
+// Validates source_dirs and makes the paths absolute
 function _getSourceDirs(sourceDirs) {
     return sourceDirs.map(dir => {
         if (typeof dir !== 'string' || !dir) {
@@ -382,7 +381,7 @@ function _getSourceDirs(sourceDirs) {
 
 // Gets absolute template path from cl/config data
 async function _getTemplateDir(templateDir) {
-    // Owerwrite template dir with value from cl params
+    // Overwrite template dir with value from cl params
     const templateClDir = cl.get('template') || '';
     if (templateClDir) {
         templateDir = path.fix(String(templateClDir));

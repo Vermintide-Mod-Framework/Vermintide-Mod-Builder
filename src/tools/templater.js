@@ -9,7 +9,7 @@ import * as config from '../modules/config.js';
 
 import * as modTools from './mod_tools.js';
 
-// The files vmb.exe includes, next to the scripts
+// Packed into vmb.exe
 const EMBEDDED_DIR = path.join(import.meta.dirname, '../../embedded');
 
 // Throws if template folder doesn't exist or doesn't have itemPreview file in it

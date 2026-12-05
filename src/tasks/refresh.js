@@ -5,7 +5,7 @@ import * as cl from '../modules/cl.js';
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
 
-// Makes the Modding Tools Content's compiler pick up changes in a mod's linked folders: vmb refresh <mod_name>
+// vmb refresh <mod_name>: makes ToolCenter's compiler notice changes in the mod's linked folders
 export default async function taskRefresh() {
     const [modName] = cl.getPlainArgs();
 

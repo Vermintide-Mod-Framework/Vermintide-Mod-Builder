@@ -44,7 +44,7 @@ export default async function taskCreate() {
         // Copy placeholder .mod file
         await templater.createPlaceholderModFile(modName, params.content);
 
-        // The mod's config.json, with its sections empty, unless the template has one
+        // Create config.json unless the template has one
         if (modConfig.create(modDir)) {
             console.log(`Made "${modConfig.filePath(modDir)}"`);
         }

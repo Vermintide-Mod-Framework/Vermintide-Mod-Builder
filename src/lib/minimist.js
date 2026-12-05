@@ -1,10 +1,10 @@
-// minimist, kept in vmb: it reads every flag, including ones vmb doesn't declare, like --no-build
+// minimist, changed so --no-x sets "no-x" instead of x = false
 export default function minimist(args, opts) {
     if (!opts) {
         opts = {};
     }
 
-    var flags = { bools: {}, strings: {}, unknownFn: null };
+    const flags = { bools: {}, strings: {}, unknownFn: null };
 
     if (typeof opts['unknown'] === 'function') {
         flags.unknownFn = opts['unknown'];
@@ -13,36 +13,44 @@ export default function minimist(args, opts) {
     if (typeof opts['boolean'] === 'boolean' && opts['boolean']) {
         flags.allBools = true;
     } else {
-        [].concat(opts['boolean']).filter(Boolean).forEach(function (key) {
-            flags.bools[key] = true;
-        });
+        []
+            .concat(opts['boolean'])
+            .filter(Boolean)
+            .forEach(function (key) {
+                flags.bools[key] = true;
+            });
     }
 
-    var aliases = {};
+    const aliases = {};
     Object.keys(opts.alias || {}).forEach(function (key) {
         aliases[key] = [].concat(opts.alias[key]);
         aliases[key].forEach(function (x) {
-            aliases[x] = [key].concat(aliases[key].filter(function (y) {
-                return x !== y;
-            }));
+            aliases[x] = [key].concat(
+                aliases[key].filter(function (y) {
+                    return x !== y;
+                })
+            );
         });
     });
 
-    [].concat(opts.string).filter(Boolean).forEach(function (key) {
-        flags.strings[key] = true;
-        if (aliases[key]) {
-            flags.strings[aliases[key]] = true;
-        }
-    });
+    []
+        .concat(opts.string)
+        .filter(Boolean)
+        .forEach(function (key) {
+            flags.strings[key] = true;
+            if (aliases[key]) {
+                flags.strings[aliases[key]] = true;
+            }
+        });
 
-    var defaults = opts['default'] || {};
+    const defaults = opts['default'] || {};
 
-    var argv = { _: [] };
+    const argv = { _: [] };
     Object.keys(flags.bools).forEach(function (key) {
         setArg(key, defaults[key] === undefined ? false : defaults[key]);
     });
 
-    var notFlags = [];
+    let notFlags = [];
 
     if (args.indexOf('--') !== -1) {
         notFlags = args.slice(args.indexOf('--') + 1);
@@ -50,8 +58,7 @@ export default function minimist(args, opts) {
     }
 
     function argDefined(key, arg) {
-        return (flags.allBools && /^--[^=]+$/.test(arg)) ||
-            flags.strings[key] || flags.bools[key] || aliases[key];
+        return (flags.allBools && /^--[^=]+$/.test(arg)) || flags.strings[key] || flags.bools[key] || aliases[key];
     }
 
     function setArg(key, val, arg) {
@@ -61,9 +68,7 @@ export default function minimist(args, opts) {
             }
         }
 
-        var value = !flags.strings[key] && isNumber(val)
-            ? Number(val) : val
-            ;
+        const value = !flags.strings[key] && isNumber(val) ? Number(val) : val;
         setKey(argv, key.split('.'), value);
 
         (aliases[key] || []).forEach(function (x) {
@@ -72,7 +77,7 @@ export default function minimist(args, opts) {
     }
 
     function setKey(obj, keys, value) {
-        var o = obj;
+        let o = obj;
         keys.slice(0, -1).forEach(function (key) {
             if (o[key] === undefined) {
                 o[key] = {};
@@ -80,14 +85,12 @@ export default function minimist(args, opts) {
             o = o[key];
         });
 
-        var key = keys[keys.length - 1];
+        const key = keys[keys.length - 1];
         if (o[key] === undefined || flags.bools[key] || typeof o[key] === 'boolean') {
             o[key] = value;
-        }
-        else if (Array.isArray(o[key])) {
+        } else if (Array.isArray(o[key])) {
             o[key].push(value);
-        }
-        else {
+        } else {
             o[key] = [o[key], value];
         }
     }
@@ -98,45 +101,44 @@ export default function minimist(args, opts) {
         });
     }
 
-    for (var i = 0; i < args.length; i++) {
-        var arg = args[i];
+    for (let i = 0; i < args.length; i++) {
+        const arg = args[i];
 
         if (/^--.+=/.test(arg)) {
             // Using [\s\S] instead of . because js doesn't support the
             // 'dotall' regex modifier. See:
             // http://stackoverflow.com/a/1068308/13216
-            var m = arg.match(/^--([^=]+)=([\s\S]*)$/);
-            var key = m[1];
-            var value = m[2];
+            const m = arg.match(/^--([^=]+)=([\s\S]*)$/);
+            const key = m[1];
+            let value = m[2];
             if (flags.bools[key]) {
                 value = value !== 'false';
             }
             setArg(key, value, arg);
-        }
-        else if (/^--.+/.test(arg)) {
-            var key = arg.match(/^--(.+)/)[1];
-            var next = args[i + 1];
-            if (next !== undefined && !/^-/.test(next)
-                && !flags.bools[key]
-                && !flags.allBools
-                && (aliases[key] ? !aliasIsBoolean(key) : true)) {
+        } else if (/^--.+/.test(arg)) {
+            const key = arg.match(/^--(.+)/)[1];
+            const next = args[i + 1];
+            if (
+                next !== undefined &&
+                !/^-/.test(next) &&
+                !flags.bools[key] &&
+                !flags.allBools &&
+                (aliases[key] ? !aliasIsBoolean(key) : true)
+            ) {
                 setArg(key, next, arg);
                 i++;
-            }
-            else if (/^(true|false)$/.test(next)) {
+            } else if (/^(true|false)$/.test(next)) {
                 setArg(key, next === 'true', arg);
                 i++;
-            }
-            else {
+            } else {
                 setArg(key, flags.strings[key] ? '' : true, arg);
             }
-        }
-        else if (/^-[^-]+/.test(arg)) {
-            var letters = arg.slice(1, -1).split('');
+        } else if (/^-[^-]+/.test(arg)) {
+            const letters = arg.slice(1, -1).split('');
 
-            var broken = false;
-            for (var j = 0; j < letters.length; j++) {
-                var next = arg.slice(j + 2);
+            let broken = false;
+            for (let j = 0; j < letters.length; j++) {
+                const next = arg.slice(j + 2);
 
                 if (next === '-') {
                     setArg(letters[j], next, arg);
@@ -149,8 +151,7 @@ export default function minimist(args, opts) {
                     break;
                 }
 
-                if (/[A-Za-z]/.test(letters[j])
-                    && /-?\d+(\.\d*)?(e-?\d+)?$/.test(next)) {
+                if (/[A-Za-z]/.test(letters[j]) && /-?\d+(\.\d*)?(e-?\d+)?$/.test(next)) {
                     setArg(letters[j], next, arg);
                     broken = true;
                     break;
@@ -160,34 +161,31 @@ export default function minimist(args, opts) {
                     setArg(letters[j], arg.slice(j + 2), arg);
                     broken = true;
                     break;
-                }
-                else {
+                } else {
                     setArg(letters[j], flags.strings[letters[j]] ? '' : true, arg);
                 }
             }
 
-            var key = arg.slice(-1)[0];
+            const key = arg.slice(-1)[0];
             if (!broken && key !== '-') {
-                if (args[i + 1] && !/^(-|--)[^-]/.test(args[i + 1])
-                    && !flags.bools[key]
-                    && (aliases[key] ? !aliasIsBoolean(key) : true)) {
+                if (
+                    args[i + 1] &&
+                    !/^(-|--)[^-]/.test(args[i + 1]) &&
+                    !flags.bools[key] &&
+                    (aliases[key] ? !aliasIsBoolean(key) : true)
+                ) {
                     setArg(key, args[i + 1], arg);
                     i++;
-                }
-                else if (args[i + 1] && /true|false/.test(args[i + 1])) {
+                } else if (args[i + 1] && /true|false/.test(args[i + 1])) {
                     setArg(key, args[i + 1] === 'true', arg);
                     i++;
-                }
-                else {
+                } else {
                     setArg(key, flags.strings[key] ? '' : true, arg);
                 }
             }
-        }
-        else {
+        } else {
             if (!flags.unknownFn || flags.unknownFn(arg) !== false) {
-                argv._.push(
-                    flags.strings['_'] || !isNumber(arg) ? arg : Number(arg)
-                );
+                argv._.push(flags.strings['_'] || !isNumber(arg) ? arg : Number(arg));
             }
             if (opts.stopEarly) {
                 argv._.push.apply(argv._, args.slice(i + 1));
@@ -211,23 +209,22 @@ export default function minimist(args, opts) {
         notFlags.forEach(function (key) {
             argv['--'].push(key);
         });
-    }
-    else {
+    } else {
         notFlags.forEach(function (key) {
             argv._.push(key);
         });
     }
 
     return argv;
-};
+}
 
 function hasKey(obj, keys) {
-    var o = obj;
+    let o = obj;
     keys.slice(0, -1).forEach(function (key) {
-        o = (o[key] || {});
+        o = o[key] || {};
     });
 
-    var key = keys[keys.length - 1];
+    const key = keys[keys.length - 1];
     return key in o;
 }
 

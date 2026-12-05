@@ -4,8 +4,7 @@ import * as modTools from '../tools/mod_tools.js';
 import * as builder from '../tools/builder.js';
 import * as sources from '../tools/sources.js';
 
-// Finds the files each mod uses from the Modding Tools Content and source_dirs, and writes them to its sources.txt,
-// which vmb build then copies
+// vmb resolve [mod_names]: writes each mod's sources.txt
 export default async function taskResolve() {
     let exitCode = 0;
 

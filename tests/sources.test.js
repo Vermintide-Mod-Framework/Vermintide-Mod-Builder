@@ -6,8 +6,8 @@ import { makeTempDir, writeFiles, read, removeTempDir } from './helpers.js';
 
 let dir, content, modDir;
 
-// A stand-in Content, where a unit names its material, the material its texture, and so on, and a mod whose level
-// places the barrel and whose Lua names a rat, a game package and a game script
+// Fake Content where a unit references its material, the material its texture, etc. The mod's level places the
+// barrel, and its Lua references a rat, a game package and a game script.
 beforeEach(() => {
     dir = makeTempDir();
     content = dir + '/content';

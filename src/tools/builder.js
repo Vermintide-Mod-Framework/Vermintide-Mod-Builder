@@ -70,7 +70,7 @@ export async function buildMod(toolsDir, modName, params) {
     const modDir = modTools.getModDir(modName);
     const sdkDir = await modTools.getModToolsDir();
 
-    // A mod with a list of the game's files it uses is compiled from a copy of it and those files
+    // Mods with sources.txt compile from a staging folder that also has the game files they use
     let sourceDir = modDir;
     if (sources.hasList(modDir)) {
         sourceDir = path.combine(modTempDir, 'source');
@@ -133,13 +133,12 @@ async function _runStingray(toolsDir, modDir, dataDir, buildDir, sdkDir, verbose
         buildDir
     ];
 
-    // The SDK's core folder, unless the mod's own "core" folder is to be used
+    // Use the SDK's core folder unless told to use the mod's
     if (!useModCore) {
         stingrayParams.push('--map-source-dir', 'core', path.combine(sdkDir, 'sdk'));
     }
 
-    // Spawn stingray.exe, by its full path: Node doesn't look for a program in the folder cwd sets. Node quotes the
-    // path and the arguments that have spaces.
+    // Needs the full path: spawn doesn't look for the exe in cwd
     const stingrayDir = path.combine(toolsDir, config.get('stingrayDir'));
     const stingray = childProcess.spawn(path.combine(stingrayDir, config.get('stingrayExe')), stingrayParams, {
         // Working from stingray's location
@@ -242,9 +241,8 @@ async function _getModWorkshopDir(modName, modId) {
     return path.combine(workshopDir, String(modId));
 }
 
-// Copies the .mod file and the bundles from buildDir to bundleDir, and to modWorkshopDir if given. The compiler names a
-// bundle by its hash, without an extension, and the copy gets the bundle extension; a bundle's .stream file keeps its
-// name.
+// Copies the .mod file and bundles to bundleDir and modWorkshopDir. Bundles are named by hash with no extension, so
+// they get the bundle extension. .stream files keep their names.
 async function _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir) {
     const modFilePath = modTools.getModFilePath(modName);
     const files = [{ source: modFilePath, name: path.basename(modFilePath) }];
@@ -282,8 +280,7 @@ async function _cleanBundleDir(bundleDir) {
     }
 }
 
-// The mod's bundle folders, which aren't its sources: the one its .cfg names, or the default one, and those of its
-// other .cfg files
+// Bundle folders from all of the mod's .cfg files, or the default one. These aren't compiled.
 export async function getBundleDirs(modName) {
     let bundleDir;
 

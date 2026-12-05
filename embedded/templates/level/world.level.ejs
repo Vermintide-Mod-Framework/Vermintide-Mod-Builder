@@ -1,10 +1,9 @@
 <%#
-A new level: the editor's empty level, with the game's skydome and an environment of the game.
-The environment has to be one of the game's: an end zone blends the level's environment to its waystone_environment_01
-setting when it opens, and the SDK's default environments don't have it.
-The editor reads a level from editor_metadata, and writes the rest of the file from it when it saves. It refuses a
-level without editor_metadata's Flow, takes the skydome and environment from its Settings, and the camera it starts
-with from its Transients. GwNavGenSettings and the missing replays lists are as the editor saves a new level.
+The editor's empty level with the game's skydome and environment.
+It has to be a game environment: end zones blend to its waystone_environment_01 setting, which the SDK's don't have.
+The editor only reads editor_metadata and regenerates the rest on save. It won't open a level without
+editor_metadata's Flow. The skydome and environment come from Settings, the starting camera from Transients.
+GwNavGenSettings and the lack of replays lists match what the editor saves for a new level.
 -%>
 editor_metadata = {
 	Flow = {

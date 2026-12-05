@@ -5,8 +5,7 @@ import * as cl from '../modules/cl.js';
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
 
-// Writes a mod's levels.lua again, and sets the Modding Tools Content up again for the levels in its config.json:
-// vmb sync <mod_name>
+// vmb sync <mod_name>: rewrites levels.lua and re-adds anything missing in the Content
 export default async function taskSync() {
     const [modName] = cl.getPlainArgs();
 

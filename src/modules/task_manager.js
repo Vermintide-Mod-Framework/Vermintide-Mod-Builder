@@ -1,6 +1,5 @@
 let tasks = {};
 
-// Sets the tasks there are, by name
 export function init(taskList) {
     tasks = { ...taskList };
 }
@@ -10,7 +9,7 @@ export function addTask(name, action) {
     tasks[name] = action;
 }
 
-// Returns first task name specified in commandline arguments, and the arguments after it
+// Finds the first task name in args and returns it with the args after it
 export function getCurrentTask(args) {
     const index = args.findIndex(arg => tasks[arg]);
 

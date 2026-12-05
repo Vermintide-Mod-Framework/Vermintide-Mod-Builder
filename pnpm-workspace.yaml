@@ -1,7 +1,7 @@
-# pkg packs the files it finds through node_modules, so pnpm installs a flat node_modules instead of links to its store
+# pkg needs a flat node_modules, not links into pnpm's store
 nodeLinker: hoisted
 
-# Install scripts pnpm may run: esbuild's checks its binary, which pkg uses; es5-ext's only prints a message
+# esbuild's install script checks its binary, which pkg uses. es5-ext's only prints a message.
 allowBuilds:
   esbuild: true
   es5-ext: false

@@ -1,12 +1,11 @@
-// Builds a release: writes vmb's version into src/version.js, builds vmb.exe with pkg, and zips it with the
-// templates, the mods folder and the license into vmb-<version>.zip. pnpm build runs it.
+// pnpm build: writes src/version.js, builds vmb.exe and packs the release into vmb-<version>.zip
 
 import fs from 'node:fs';
 
 import { ZipArchive } from 'archiver';
 import pkg from '@yao-pkg/pkg';
 
-// What the release zip has, by path in it, and an empty mods folder for the user's mods
+// Plus an empty mods folder
 const ZIP_FOLDERS = ['.template', '.template-vmf'];
 const ZIP_FILES = ['vmb.exe', 'LICENSE'];
 
@@ -19,7 +18,7 @@ try {
     process.exitCode = 1;
 }
 
-// Writes the version in package.json into src/version.js, which vmb prints
+// Copies package.json's version to src/version.js for vmb --version
 function applyVersion() {
     const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 

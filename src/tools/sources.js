@@ -7,29 +7,26 @@ import * as config from '../modules/config.js';
 import * as modTools from './mod_tools.js';
 import * as modConfig from './mod_config.js';
 
-// Lets a mod use the game's resources from the Modding Tools Content, and from any other folders in source_dirs.
+// Lets mods use game resources from the Modding Tools Content and the folders in source_dirs.
 //
-// vmb resolve finds the files the mod uses there: the ones its files refer to, the ones those refer to, and so on,
-// read from the files' text as the compiler reads them. A reference such as "units/props/barrel_01" is looked for under
-// each of those folders. It writes them to LIST_FILE in the mod's folder, one per line.
-// The compiler's dependency database (dependency_database.db) can't be used instead: it lists what the game loads,
-// not what the compiler reads, such as texture categories, shader nodes, or a unit built from another unit's mesh.
+// vmb resolve scans the mod's files for resource paths like "units/props/barrel_01", finds them in the source
+// folders, scans those in turn, and writes the result to sources.txt. We can't use the compiler's
+// dependency_database.db for this: it lists what the game loads, not what the compiler reads (texture categories,
+// shader nodes, units that use another unit's mesh, etc).
 //
-// vmb build, for a mod with that list, copies the mod and the listed files to a staging folder in the mod's temp folder
-// and compiles from there. The compiler compiles everything in its source folder, and the Content is the whole game,
-// so it can't be given to the compiler as it is. A mod without the list builds from its own folder as before.
+// vmb build copies the mod and everything in sources.txt to a staging folder and compiles that. The compiler builds
+// everything in its source folder, so we can't point it at the whole Content. Mods without sources.txt build from
+// their own folder.
 
 const LIST_FILE = 'sources.txt';
 
-// Files in the top folder that are always listed when a source folder has them: the compiler only reads top-level files
-// from its source folder, and the game's units' flow needs the game's flow nodes to compile
+// The compiler only reads top-level files from its source folder, and game units' flow won't compile without these
 const TOP_LEVEL_FILES = ['global.script_flow_nodes'];
 
-// Files that are never taken from the source folders: scripts and packages are the game's code and bundles, not resources.
-// A mod's Lua names game scripts in its requires, and they would be compiled into its bundle.
+// Game code and packages, not resources. Without this, a mod's requires of game scripts would pull them into its bundle.
 const SKIPPED_EXTENSIONS = ['.lua', '.package'];
 
-// Files that are never read for references: binary data, and big plain-text meshes
+// Not scanned for references
 const BINARY_EXTENSIONS = [
     '.dds',
     '.png',
@@ -51,28 +48,24 @@ const BINARY_EXTENSIONS = [
 ];
 const MAX_TEXT_FILE_SIZE = 8 * 1024 * 1024;
 
-// A resource path in quotes, as text resources write them: "units/props/barrel_01"
+// A quoted resource path, e.g. "units/props/barrel_01"
 const REFERENCE_PATTERN = /"([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.-]+)+)"/g;
 
-// The source folders, once found
 let roots = null;
 
-// The folders mods take sources from: the Modding Tools Content, then the folders in source_dirs
+// The Content first, then source_dirs
 async function _getRoots() {
     roots ??= [await modTools.getContentDir(), ...config.get('sourceDirs')];
     return roots;
 }
 
-// Whether the mod has a list of the files it uses from the source folders
 export function hasList(modDir) {
     return fs.existsSync(path.combine(modDir, LIST_FILE));
 }
 
-// Finds the files the mod in modDir uses from the source folders and writes them to its list, if the list changed:
-// vmb watch would see an unchanged list written as a change of the mod.
-// Returns the list's path, how many files it has, and whether it changed.
-// skippedDirs are the absolute paths of the mod's folders that are not compiled, such as its bundle folders.
-// sourceRoots are the source folders, the Content and source_dirs by default.
+// Writes sources.txt, but only if it changed, so vmb watch doesn't see a change that isn't there.
+// skippedDirs: absolute paths of mod folders that aren't compiled, like the bundle folder.
+// sourceRoots defaults to the Content and source_dirs.
 export async function resolve(modDir, skippedDirs, sourceRoots) {
     sourceRoots ??= await _getRoots();
     const settings = _resolveSettings(modDir);
@@ -94,14 +87,11 @@ export async function resolve(modDir, skippedDirs, sourceRoots) {
     return { listFile, count: lines.length, changed };
 }
 
-// The mod's resolve settings in its config.json, as patterns:
-//   "resolve": { "ignore": [...], "include": [...] }
-// ignore: game files that aren't taken, and whose references aren't followed, such as resources the mod uses from the
-// game's own packages at runtime.
-// include: game files that are taken, and followed, even though none of the mod's files names them, such as a
-// resource whose path the mod's Lua puts together.
-// A pattern is a resource path, with or without its file's extension. * stands for any part of a folder or file name,
-// and ** for any number of folders. ignore wins over include.
+// "resolve": { "ignore": [...], "include": [...] } in config.json.
+// ignore: files to skip, along with everything they reference. For resources the mod loads from game packages.
+// include: files to add even though nothing references them, like a path the mod's Lua builds at runtime.
+// Patterns are resource paths with an optional extension. * matches within a name, ** matches any number of
+// folders. ignore beats include.
 function _resolveSettings(modDir) {
     const resolveSettings = modConfig.read(modDir).resolve;
     const settings = {};
@@ -122,7 +112,6 @@ function _resolveSettings(modDir) {
     return settings;
 }
 
-// A pattern as a regular expression for a whole path: * is any part of one name, ** any number of folders
 function _patternRegExp(pattern) {
     const parts = pattern.split('**').map(part => part.split('*').map(_escapeRegExp).join('[^/]*'));
     return new RegExp(`^${parts.join('.*')}$`);
@@ -132,24 +121,22 @@ function _escapeRegExp(text) {
     return text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Whether a file's path matches a pattern, with or without its extension
+// Matches with or without the extension
 function _matches(regExp, relative) {
     const withoutExtension = relative.slice(0, relative.length - path.extname(relative).length);
     return regExp.test(relative) || regExp.test(withoutExtension);
 }
 
-// The files in the source folders that the include patterns name, as _filesFor returns them
 function _includedFiles(patterns, sourceRoots, listings) {
     const files = [];
 
     for (const pattern of patterns) {
-        // A pattern without wildcards is a resource path, as a reference is
         if (!pattern.includes('*')) {
             files.push(..._filesFor(pattern, sourceRoots, listings));
             continue;
         }
 
-        // The folders before the first wildcard are searched
+        // Only search below the part before the first wildcard
         const fixedDirs = pattern.slice(0, pattern.indexOf('*')).split('/').slice(0, -1).join('/');
         const regExp = _patternRegExp(pattern);
         const found = new Set();
@@ -175,11 +162,11 @@ function _includedFiles(patterns, sourceRoots, listings) {
     return files;
 }
 
-// Copies the mod in modDir and the files in its list into stagingDir, and removes staged files it no longer uses
+// Syncs stagingDir with the mod's files plus everything in sources.txt
 export async function stage(modDir, stagingDir, skippedDirs) {
     const sourceRoots = await _getRoots();
 
-    // Staged relative path -> source file
+    // relative path -> source file
     const needed = new Map([
         ..._modFiles(modDir, skippedDirs).map(file => [_relative(modDir, file), file]),
         ..._filesListed(path.combine(modDir, LIST_FILE), sourceRoots)
@@ -189,7 +176,6 @@ export async function stage(modDir, stagingDir, skippedDirs) {
     _removeUnneeded(needed, stagingDir);
 }
 
-// The mod's files, without its list and the skipped folders
 function _modFiles(modDir, skippedDirs) {
     const listFile = path.combine(modDir, LIST_FILE);
     return _allFilesIn(
@@ -198,9 +184,8 @@ function _modFiles(modDir, skippedDirs) {
     ).filter(file => file !== listFile);
 }
 
-// The files the mod's files refer to in the source folders, the files those refer to, and so on: relative path -> source file.
-// Files that are the mod's own are left out: the build takes them from the mod's folder. A source folder can reach them
-// through a link, as the Content does through the junction vmb add level makes to the mod's levels.
+// Follows references recursively. Returns a map of relative path -> source file.
+// Skips the mod's own files, which the Content can reach through the levels junction.
 function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
     const used = new Map();
     const queue = modFiles.filter(_isText);
@@ -234,7 +219,7 @@ function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
     return used;
 }
 
-// The files in the mod's list, from the first source folder that has each: relative path -> source file
+// Reads sources.txt into a map of relative path -> source file. The first source folder that has the file wins.
 function _filesListed(listFile, sourceRoots) {
     const listed = new Map();
 
@@ -255,12 +240,12 @@ function _filesListed(listFile, sourceRoots) {
     return listed;
 }
 
-// A path with its links followed, in lower case, to compare paths on Windows
+// Lower case for comparing Windows paths
 function _realPath(pth) {
     return path.fix(fs.realpathSync(pth)).toLowerCase();
 }
 
-// The real path of a file's folder, found once for each folder
+// Cached per folder
 function _realDir(file, realDirs) {
     const dir = path.dirname(file);
 
@@ -271,22 +256,19 @@ function _realDir(file, realDirs) {
     return realDirs.get(dir);
 }
 
-// Whether a real path is dir or inside it
 function _isInside(realPath, realDir) {
     return realPath === realDir || realPath.startsWith(realDir + '/');
 }
 
-// A file's path relative to dir, with forward slashes
+// With forward slashes
 function _relative(dir, file) {
     return path.relative(dir, file).split(path.sep).join('/');
 }
 
-// Whether a file is one of the kinds never taken from the source folders
 function _isSkipped(file) {
     return SKIPPED_EXTENSIONS.includes(path.extname(file).toLowerCase());
 }
 
-// The resource paths a text file refers to
 function _referencesIn(file) {
     let text;
 
@@ -299,9 +281,8 @@ function _referencesIn(file) {
     return new Set(Array.from(text.matchAll(REFERENCE_PATTERN), match => match[1]));
 }
 
-// The files a resource path names in the source folders: every file in its folder with that name,
-// whatever the extension, as a unit's .unit, .bsi and .physics or a texture's .texture and .dds.
-// A file in more than one source folder is taken from the first.
+// Returns every file with the resource's name, whatever the extension: a unit's .unit, .bsi and .physics, a texture's
+// .texture and .dds, etc. The first source folder that has a file wins.
 function _filesFor(reference, sourceRoots, listings) {
     const relativeDir = path.dirname(reference);
     const wantedName = path.basename(reference);
@@ -315,7 +296,7 @@ function _filesFor(reference, sourceRoots, listings) {
         for (const fileName of _listing(sourceDir, listings)) {
             const stem = path.basename(fileName, path.extname(fileName));
 
-            // A reference names a resource without its extension, or one file with it
+            // The reference may or may not have an extension
             const named = stem === wantedName || fileName === wantedName;
 
             if (named && !found.has(fileName) && !_isSkipped(fileName)) {
@@ -328,7 +309,7 @@ function _filesFor(reference, sourceRoots, listings) {
     return files;
 }
 
-// The file names in a folder, read once
+// Cached file names in a folder
 function _listing(dir, listings) {
     if (!listings.has(dir)) {
         let fileNames = [];
@@ -338,7 +319,7 @@ function _listing(dir, listings) {
                 .filter(entry => entry.isFile)
                 .map(entry => entry.name);
         } catch {
-            // A reference to a folder that doesn't exist names no files
+            // Folder doesn't exist
         }
 
         listings.set(dir, fileNames);
@@ -354,7 +335,7 @@ function _isText(file) {
         return false;
     }
 
-    // A level names every unit, material and effect it places, however big it is
+    // Always scan levels, however big, since they reference everything placed in them
     if (extension === '.level') {
         return true;
     }
@@ -366,8 +347,7 @@ function _isText(file) {
     }
 }
 
-// Copies each needed file that is missing or changed, with its modification time,
-// so that the compiler only recompiles what changed
+// Copies new and changed files and keeps their mtime, so the compiler only recompiles what changed
 function _copyNeeded(needed, stagingDir) {
     for (const [relative, source] of needed) {
         const staged = path.combine(stagingDir, relative);
@@ -376,7 +356,7 @@ function _copyNeeded(needed, stagingDir) {
         if (fs.existsSync(staged)) {
             const stagedStats = fs.statSync(staged);
 
-            // Times are compared in whole seconds, since setting a file's time can round it
+            // Compare whole seconds, since utimes can round
             const sameTime = Math.floor(stagedStats.mtimeMs / 1000) === Math.floor(sourceStats.mtimeMs / 1000);
 
             if (stagedStats.size === sourceStats.size && sameTime) {
@@ -390,7 +370,6 @@ function _copyNeeded(needed, stagingDir) {
     }
 }
 
-// Deletes staged files the mod no longer uses
 function _removeUnneeded(needed, stagingDir) {
     if (!fs.existsSync(stagingDir)) {
         return;
@@ -405,8 +384,7 @@ function _removeUnneeded(needed, stagingDir) {
     _removeEmptyDirs(stagingDir);
 }
 
-// Deletes the empty folders inside dir. A folder left from a removed file still counts as a source folder to the
-// compiler: an empty core folder takes the place of the SDK's.
+// The compiler still sees empty folders. An empty core folder would shadow the SDK's.
 function _removeEmptyDirs(dir) {
     for (const entry of _entries(dir)) {
         if (!entry.isDirectory) {
@@ -422,8 +400,7 @@ function _removeEmptyDirs(dir) {
     }
 }
 
-// A folder's entries: their names, and whether each is a folder or a file. Each is looked up with stat, which follows
-// links, so a junction in the Content counts as the folder it points to.
+// Uses stat rather than lstat so junctions count as folders
 function _entries(dir) {
     return fs.readdirSync(dir).map(name => {
         const stats = fs.statSync(path.combine(dir, name));
@@ -431,7 +408,6 @@ function _entries(dir) {
     });
 }
 
-// All files in a folder and its subfolders, except in skippedDirs
 function _allFilesIn(dir, skippedDirs) {
     return _entries(dir).flatMap(entry => {
         const file = path.combine(dir, entry.name);

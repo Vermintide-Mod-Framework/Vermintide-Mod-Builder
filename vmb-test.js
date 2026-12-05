@@ -1,4 +1,4 @@
-// The end-to-end test: creates, builds, publishes and uploads a mod named test through Steam. pnpm test:steam runs it.
+// pnpm test:steam: creates, builds, publishes and uploads a mod named test. Needs Steam.
 
 import * as pfs from './src/lib/pfs.js';
 import { vmb } from './src/vmb.js';

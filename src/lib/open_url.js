@@ -1,7 +1,6 @@
 import childProcess from 'node:child_process';
 
-// Opens a URL, a web page or a steam:// link, with the program Windows has for it. url.dll's handler takes the URL as
-// it is, so it needs no quoting for a shell. Resolves once the handler has started.
+// Opens a web or steam:// URL with its default handler. No shell, so no quoting needed.
 export default function openUrl(url) {
     return new Promise((resolve, reject) => {
         const handler = childProcess.spawn('rundll32', ['url.dll,FileProtocolHandler', url], {

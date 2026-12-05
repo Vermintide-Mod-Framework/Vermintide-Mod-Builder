@@ -1,5 +1,5 @@
-# Builds and tests vmb on pushes and pull requests to master, and publishes a release on a push to master whose
-# version in package.json has no pre-release part. Pre-releases are prerelease.yml's.
+# Tests and builds master and PRs to it. Pushes to master with a non-prerelease version get released.
+# Pre-releases are in prerelease.yml.
 
 name: VMB build
 
@@ -11,7 +11,7 @@ on:
 
 jobs:
   build_n_release:
-    # vmb is a Windows tool, and its tests make junctions
+    # Tests use junctions
     runs-on: windows-latest
     permissions:
       contents: write
@@ -19,7 +19,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up pnpm, the version in package.json
+      - name: Set up pnpm
         uses: pnpm/action-setup@v4
 
       - name: Set up Node.js 26

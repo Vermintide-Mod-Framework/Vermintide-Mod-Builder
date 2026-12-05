@@ -4,7 +4,7 @@ import * as cl from '../modules/cl.js';
 
 import version from '../version.js';
 
-// The commands with a page in the wiki
+// Commands that have a wiki page
 const help = ['build', 'config', 'create', 'info', 'open', 'publish', 'upload', 'watch'];
 
 const wikiLink = 'https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki';

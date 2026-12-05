@@ -1,36 +1,36 @@
 <img align="right" alt="Vermintide Mod Builder" src="./logo/256.png">
 
-## Vermintide Mod Builder  
+## Vermintide Mod Builder
 
-A Windows CLI program created to ease the ever-growing pain of creating, building and uploading mods for Vermintide 2. Vermintide 1 mods are made with [vmb 1.8](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/tag/1.8.4).    
+A Windows CLI program created to ease the ever-growing pain of creating, building and uploading mods for Vermintide 2. Vermintide 1 mods are made with [vmb 1.8](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/tag/1.8.4).
 
 Made in [Node.js](https://nodejs.org/en/) 26. Compiled with [pkg](https://github.com/yao-pkg/pkg). MIT licensed.
 
 ### Prerequisites
 
-1. Vermintide Mod SDK must be installed. Look for *"Warhammer: Vermintide 2 SDK (Alpha)"* in the Tools section in your Steam library.  
-2. Steam must be running for creating, publishing and uploading mods. 
+1. Vermintide Mod SDK must be installed. Look for _"Warhammer: Vermintide 2 SDK (Alpha)"_ in the Tools section in your Steam library.
+2. Steam must be running for creating, publishing and uploading mods.
 3. Subscribe to [Vermintide Mod Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=1369573612) on Steam workshop and make sure that it is the first mod in the list in the launcher if you want VMF-dependent mods to work.
 
 ### Quickstart Guide
 
-1. Download and export **[the latest release](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/latest)**.  
-2. Run `vmb config` to create default .vmbrc config file in the folder with the executable.  
-3. Run `vmb create <mod_name>` to create a new mod. This will create a new VMF-dependent mod in the `mods` folder from a template and then open a steam workshop page where you will have to subscribe to the mod in order for the game to recognize it.     
-4. The main functionality of your mod should be added to `<mod_name>/scripts/mods/<mod_name>/<mod_name>.lua`.  
-5. To build the mod, run `vmb build <mod_name>`.  
-6. To upload an updated version of your mod, run `vmb upload <mod_name>`.  
+1. Download and export **[the latest release](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/latest)**.
+2. Run `vmb config` to create default .vmbrc config file in the folder with the executable.
+3. Run `vmb create <mod_name>` to create a new mod. This will create a new VMF-dependent mod in the `mods` folder from a template and then open a steam workshop page where you will have to subscribe to the mod in order for the game to recognize it.
+4. The main functionality of your mod should be added to `<mod_name>/scripts/mods/<mod_name>/<mod_name>.lua`.
+5. To build the mod, run `vmb build <mod_name>`.
+6. To upload an updated version of your mod, run `vmb upload <mod_name>`.
 7. To re-publish a mod if you deleted it from the workshop, run `vmb publish <mod_name>`.
-You'll need to delete the `published_id` line from the mod's .cfg file when re-publishing.  
+   You'll need to delete the `published_id` line from the mod's .cfg file when re-publishing.
 8. To submit a mod for sanctioning, follow these steps:
-    1. Set `apply_for_sanctioned_status` to true in the mod's .cfg file.
-    2. `vmb build mod --source`
-    3. `vmb upload mod`
+   1. Set `apply_for_sanctioned_status` to true in the mod's .cfg file.
+   2. `vmb build mod --source`
+   3. `vmb upload mod`
 
 ### Usage
 
-	vmb <command> [command-specific params]
-	
+    vmb <command> [command-specific params]
+
 See **[wiki](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki)**.
 
 ### Workshop visibility
@@ -104,8 +104,8 @@ Every level needs an occlusion culling tome. The level editor can't compute one 
 
 It needs Node.js 26 and [pnpm](https://pnpm.io/).
 
-	pnpm install
-	pnpm build
+    pnpm install
+    pnpm build
 
 Alongside the executable, a zip archive will be created with template and mods folders included. `pnpm exe` builds only the executable.
 
@@ -116,8 +116,10 @@ A pre-release is published from any branch by pushing a tag with its version, wh
 1. Set `version` in `package.json`, such as `2.0.0-alpha3`, and commit it.
 2. Tag that commit with the same version and push the tag:
 
-	git tag 2.0.0-alpha3
-	git push origin 2.0.0-alpha3
+   ```
+   git tag 2.0.0-alpha3
+   git push origin 2.0.0-alpha3
+   ```
 
 The `VMB pre-release` workflow then runs the tests, builds the executable and the zip, and publishes the zip as a GitHub pre-release named "VMB v2.0.0-alpha3", with notes of the changes since the last release. It fails if the tag isn't the version in `package.json`.
 
@@ -125,13 +127,13 @@ A version without a pre-release part, such as `2.0.0`, is released when it is pu
 
 ### Formatting and linting
 
-	pnpm format
-	pnpm lint
+    pnpm format
+    pnpm lint
 
 `pnpm format` formats the code with Prettier, set up in `.prettierrc.json`: four spaces, single quotes, lines up to 120 characters. `.prettierignore` leaves out Markdown, JSON, the templates and the vendored minimist. `pnpm lint` checks the code with ESLint, set up in `eslint.config.js`: ESLint's recommended rules and a few more that catch mistakes. `pnpm lint:fix` fixes what it can on its own. The workflows run `pnpm format:check` and `pnpm lint` before the tests.
 
 ### Tests
 
-	pnpm test
+    pnpm test
 
 runs the unit tests in `tests`, with Node's own test runner. They work on temporary folders, with a stand-in for the Modding Tools Content, and need neither the game, the SDK nor Steam. `pnpm test:steam` runs the old end-to-end test in `vmb-test.js`, which creates, builds, publishes and uploads a mod.

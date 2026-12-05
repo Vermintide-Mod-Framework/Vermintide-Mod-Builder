@@ -5,13 +5,12 @@ import minimist from '../lib/minimist.js';
 let argv = {};
 let plainArgs = [];
 
-// Reads the arguments, in place of the ones read before
 export function init(args) {
     argv = minimist(args);
     plainArgs = [];
 }
 
-// The value of the first of keys that was given
+// Returns the value of the first key that's set, e.g. get('f', 'folder')
 export function get(...keys) {
     for (const key of keys) {
         if (argv[key] !== undefined) {

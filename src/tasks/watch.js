@@ -12,13 +12,10 @@ import * as builder from '../tools/builder.js';
 import * as levelAdder from '../tools/level_adder.js';
 import * as sources from '../tools/sources.js';
 
-// What vmb watch can do when a mod changes, in the order they run. watch_actions in the config says which, and
-// --no-<action> turns one off for a run. sync comes first, as it writes the mod's levels.lua and package, which resolve
-// and build read.
+// In run order. sync goes first since it writes levels.lua and the package, which resolve and build read.
 const ACTIONS = ['sync', 'resolve', 'build', 'refresh'];
 
-// The level editor's working files in a level's folder: its backups, the culling scene and the navigation generator's
-// files. The game's own levels don't have them, and changes to them don't start the actions.
+// Files the level editor writes that shouldn't trigger a rebuild: backups, the culling scene, navmesh generator files
 const EDITOR_FILES = [
     '*.level.backup',
     '*.umbrascene',
@@ -28,7 +25,7 @@ const EDITOR_FILES = [
     '*.processed'
 ];
 
-// How long, in milliseconds, a file has to stay unchanged before its change counts
+// ms a file has to stay unchanged before we react, so we don't read a big level while the editor is still writing it
 const WRITE_FINISH_TIME = 2000;
 
 export default async function taskWatch() {
@@ -59,7 +56,7 @@ export default async function taskWatch() {
         return { exitCode: 1, finished: true };
     }
 
-    // The Modding Tools Content, which sync and refresh change
+    // Only sync and refresh need the Content
     let contentDir = null;
     if (actions.includes('sync') || actions.includes('refresh')) {
         try {
@@ -81,7 +78,6 @@ export default async function taskWatch() {
         const { modDir, bundleDirs } = mods[modName];
 
         switch (action) {
-            // Only mods that take files from the game's sources have a list; the others build from their own folder
             case 'resolve': {
                 if (!sources.hasList(modDir)) {
                     break;
@@ -95,7 +91,6 @@ export default async function taskWatch() {
                 break;
             }
 
-            // Mods without levels in config.json have nothing to sync
             case 'sync': {
                 const { done, warnings } = levelAdder.syncLevels(contentDir, modDir, modName);
                 done.forEach(line => console.log(line));
@@ -115,7 +110,7 @@ export default async function taskWatch() {
                 });
                 break;
 
-            // Only the links the Content already has to the mod
+            // Don't create links that don't exist yet
             case 'refresh':
                 levelAdder.refreshLinks(contentDir, modDir, modName, true).forEach(line => console.log(line));
                 break;
@@ -128,7 +123,7 @@ export default async function taskWatch() {
         while (queue.length > 0) {
             const modName = queue.shift();
 
-            // Each action relies on the ones before it, so a failed one stops the rest
+            // Each action depends on the previous ones, so stop on the first failure
             for (const action of actions) {
                 try {
                     await runAction(action, modName);
@@ -153,7 +148,6 @@ export default async function taskWatch() {
 
         console.log(`Watching ${modName}...`);
 
-        // The folders with built files aren't the mod's sources, nor watched
         const bundleDirs = await builder.getBundleDirs(modName);
         mods[modName] = { modDir, bundleDirs };
 
@@ -172,7 +166,6 @@ export default async function taskWatch() {
         // These files will be watched
         const src = [modDir, ...ignoredSrc.map(pattern => '!' + pattern)];
 
-        // A change counts once the file has stopped changing, so a big level isn't read while the editor writes it
         const options = {
             awaitWriteFinish: { stabilityThreshold: WRITE_FINISH_TIME, pollInterval: 100 }
         };
@@ -182,10 +175,8 @@ export default async function taskWatch() {
             options.ignored = /(^|[/\\])\../;
         }
 
-        // glob-watcher waits for changes to stop for a moment before it calls this, and while it runs, queues one more
-        // call for the changes made meanwhile
+        // glob-watcher debounces changes and queues at most one more call while this one runs
         const watcher = watch(src, options, async () => {
-            // Several files changed at once run the actions once
             if (!queue.includes(modName)) {
                 queue.push(modName);
             }
@@ -204,12 +195,12 @@ export default async function taskWatch() {
     return { exitCode, finished: false };
 }
 
-// The actions in watch_actions in the config, without the ones turned off with --no-<action>, in the order they run
+// watch_actions minus the ones turned off with --no-<action>
 function _getActions() {
     return pickActions(config.get('watchActions'), action => cl.get('no-' + action));
 }
 
-// The actions in the list given, without the ones isTurnedOff says are, in the order they run
+// Returns the enabled actions in run order
 export function pickActions(actions, isTurnedOff) {
     if (!Array.isArray(actions)) {
         throw new Error(`watch_actions must be a list of: ${ACTIONS.join(', ')}`);

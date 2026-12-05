@@ -1,4 +1,4 @@
-// Node's fs/promises, with vmb's helpers
+// node:fs/promises plus helpers
 
 import fs from 'node:fs';
 import { access, lstat, readdir, rmdir, stat, unlink } from 'node:fs/promises';
@@ -77,7 +77,7 @@ export async function deleteFile(dir, file) {
     try {
         await unlink(filePath);
     } catch {
-        // A file that can't be deleted is left
+        // Ignore files we can't delete
     }
 }
 

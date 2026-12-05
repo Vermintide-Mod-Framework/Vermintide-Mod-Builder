@@ -40,7 +40,7 @@ export async function validateModNames(modNames, cfgMustExist) {
     return modInfo;
 }
 
-// Why modName isn't a mod's folder, or '' if it is
+// Returns an error message, or '' if the mod folder is fine
 export async function modFolderError(modName) {
     const modDir = getModDir(modName);
 
@@ -85,7 +85,7 @@ export async function getModId(modName) {
     return modId;
 }
 
-// The steamapps folder with the app's manifest, among library folders listed as "1", "2" and so on
+// Library folders are keyed "1", "2", etc
 async function _findSteamAppsDir(libraryDirs, appManifestName) {
     for (let i = 1; libraryDirs[String(i)]; i++) {
         const steamAppsDir = path.combine(libraryDirs[String(i)], 'SteamApps');
@@ -134,8 +134,8 @@ export async function getSteamAppsDir(appId) {
         throw new Error(`${error}\nCouldn't parse ${vdfName}`, { cause: error });
     }
 
-    // Check all other steam library folders for app's manifest file. The old format lists the folders' paths, the
-    // new one objects with a path.
+    // Check all other steam library folders for app's manifest file.
+    // Old format: { "1": path }, new format: { "1": { path } }
     let libraryDirs;
     if (data.LibraryFolders) {
         libraryDirs = data.LibraryFolders;
@@ -172,7 +172,7 @@ export async function getAppDir(appId) {
         throw new Error(`${error}\nCoudln't parse ${appManifestName}`, { cause: error });
     }
 
-    // Get intall dir name from app manifest data
+    // Get install dir name from app manifest data
     const installDir = data.AppState?.installdir;
     if (installDir === undefined) {
         throw new Error(`Coudln't parse ${appManifestName}`);
@@ -182,7 +182,7 @@ export async function getAppDir(appId) {
     return path.combine(steamAppsDir, 'common', installDir);
 }
 
-// Gets mod tools placement from steam's intall location
+// Gets mod tools placement from steam's install location
 export async function getModToolsDir() {
     let toolsDir;
 
@@ -216,8 +216,7 @@ export async function getModToolsDir() {
     return toolsDir;
 }
 
-// Gets the Modding Tools Content's project folder (its "content" folder), the game's source content that
-// the level editor works in, from steam's install location or the fallback
+// Returns the Content's "content" folder, from Steam or the fallback path
 export async function getContentDir() {
     const contentId = config.get('contentId');
     let appDir;
@@ -236,7 +235,6 @@ export async function getContentDir() {
 
     appDir ||= config.get('fallbackContentDir');
 
-    // The project folder has the game's scripts
     const contentDir = path.combine(appDir, 'content');
     if (!(await pfs.accessibleFile(path.combine(contentDir, 'scripts/boot.lua')))) {
         throw new Error(

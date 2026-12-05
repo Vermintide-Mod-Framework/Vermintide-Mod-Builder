@@ -7,14 +7,13 @@ import * as builder from '../tools/builder.js';
 import * as levelAdder from '../tools/level_adder.js';
 import * as sources from '../tools/sources.js';
 
-// What vmb add can add to a mod, by kind
 const KINDS = {
     level: addLevel
 };
 
 const USAGE = `Usage: vmb add <kind> <mod_name> <name>, with <kind> one of: ${Object.keys(KINDS).join(', ')}`;
 
-// Adds something to a mod: vmb add <kind> <mod_name> <name>
+// vmb add <kind> <mod_name> <name>
 export default async function taskAdd() {
     const [kind, modName, name] = cl.getPlainArgs();
 
@@ -42,7 +41,6 @@ export default async function taskAdd() {
     return { exitCode: 0, finished: true };
 }
 
-// Adds a level to the mod and sets the Modding Tools Content's level editor up to work on it
 async function addLevel(modDir, modName, levelName) {
     if (!/^[a-z][a-z0-9_]*$/.test(levelName)) {
         throw new Error(`Level name "${levelName}" must be lower case letters, digits and _, starting with a letter`);
@@ -54,7 +52,7 @@ async function addLevel(modDir, modName, levelName) {
         console.log(line);
     }
 
-    // The level uses the game's skydome and environment, so the mod needs its list of the game's files to build
+    // The new level uses the game's skydome and environment, so it won't build without sources.txt
     const { listFile, count, changed } = await sources.resolve(modDir, await builder.getBundleDirs(modName));
 
     if (changed) {

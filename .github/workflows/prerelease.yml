@@ -1,6 +1,5 @@
-# Publishes a pre-release when a version tag with a pre-release part, such as 2.0.0-alpha3, is pushed, from any branch.
-# The tag has to be the version in package.json. It runs the tests, builds vmb.exe and the release zip, and publishes
-# the zip as a GitHub pre-release named "VMB v<version>".
+# Publishes a GitHub pre-release when a tag like 2.0.0-alpha3 is pushed from any branch.
+# The tag must match the version in package.json.
 
 name: VMB pre-release
 
@@ -10,7 +9,7 @@ on:
 
 jobs:
   prerelease:
-    # vmb is a Windows tool, and its tests make junctions
+    # Tests use junctions
     runs-on: windows-latest
     permissions:
       contents: write
@@ -18,7 +17,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up pnpm, the version in package.json
+      - name: Set up pnpm
         uses: pnpm/action-setup@v4
 
       - name: Set up Node.js 26
@@ -35,7 +34,7 @@ jobs:
 
       - run: pnpm test
 
-      - name: Check that the tag is the version in package.json
+      - name: Check the tag matches package.json
         shell: bash
         run: |
           version=$(node -p "require('./package.json').version")

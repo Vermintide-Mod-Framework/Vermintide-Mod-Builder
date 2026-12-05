@@ -40,21 +40,21 @@ export const tasks = {
     // Watches for changes in specified mods and runs its actions whenever they occur
     watch,
 
-    // Finds the files mods use from the Modding Tools Content and lists them in each mod's sources.txt, which build then copies
+    // Lists the game files each mod uses in its sources.txt
     resolve,
 
     // Lists information about mods (folder, last built, published status, cfg file)
     info,
 
-    // Adds something to a mod, such as a level, and sets the Modding Tools Content's level editor up to work on it
+    // Adds a level to a mod and sets it up in the Content
     add,
 
-    // Removes something vmb add added to a mod, such as a level, from the mod and the Modding Tools Content
+    // Undoes vmb add
     remove,
 
-    // Sets the Modding Tools Content up again for the levels a mod has
+    // Rewrites levels.lua and re-adds the mod's levels to the Content
     sync,
 
-    // Makes the Modding Tools Content's compiler pick up changes in a mod's linked folders
+    // Recreates the Content's junctions to a mod so ToolCenter picks up changes
     refresh
 };

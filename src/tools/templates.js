@@ -3,14 +3,12 @@ import nodePath from 'node:path';
 
 import ejs from 'ejs';
 
-// The EJS templates of the files and text vmb generates, in embedded/templates, which the packaged vmb.exe includes.
-// They write Lua and SJSON, not HTML, so they put values in with <%- %>, which doesn't escape them.
+// EJS templates for generated files. They output Lua and SJSON, not HTML, so they use <%- %> (unescaped).
 const TEMPLATES_DIR = nodePath.join(import.meta.dirname, '../../embedded/templates');
 
-// Renders the template name, such as "level/level.lua", with data. Its lines end with newline, "\n" by default, so
-// text added to a file can match the file's.
+// name: e.g. "level/level.lua". Pass newline to match the line endings of the file the text goes into.
 export function render(name, data = {}, newline = '\n') {
-    // The template's own line ends don't matter: a checkout can make them \r\n
+    // git may check templates out with \r\n
     const template = fs.readFileSync(nodePath.join(TEMPLATES_DIR, `${name}.ejs`), 'utf8').replace(/\r\n/g, '\n');
     const text = ejs.render(template, data);
 
