@@ -3,7 +3,7 @@ import * as print from '../print.js';
 import * as modTools from '../tools/mod_tools.js';
 import * as sources from '../tools/sources.js';
 
-// vmb resolve [mod_names]: writes each mod's sources.txt
+// Writes each mod's sources.txt
 export default async function taskResolve() {
     let exitCode = 0;
 

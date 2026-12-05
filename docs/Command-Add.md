@@ -21,7 +21,7 @@ Add a sound bank made in Wwise to the mod. `<file_path>` is the `.bnk` file Wwis
 
 Without `<bank_name>`, the bank is named after the file. Bank names can only have lower case letters, digits and `_`, and must start with a letter.
 
-This runs the SDK's Wwise exporter on the bank and fixes what the game can't load. It writes the bank's files to `wwise/<mod_name>` and lists the bank in the mod's package. In the Content, it links `wwise/<mod_name>` to the mod's folder and lists the bank in the packages of the mod's levels, so ToolCenter test runs can play it.
+This runs the SDK's Wwise exporter on the bank and fixes what the game can't load. It writes the bank's files to `wwise/<mod_name>` and lists the bank in `config.json` and the mod's package. In the Content, it links `wwise/<mod_name>` to the mod's folder and lists the bank in the packages of the mod's levels, so ToolCenter test runs can play it.
 
 Adding a bank that's already there replaces it.
 

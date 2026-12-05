@@ -16,18 +16,26 @@ beforeEach(() => {
 afterEach(() => removeTempDir(dir));
 
 test('a mod without config.json has empty sections', () => {
-    assert.deepEqual(modConfig.read('my_mod'), { levels: {}, resolve: {}, ignored_dirs: [] });
+    assert.deepEqual(modConfig.read('my_mod'), { levels: {}, soundbanks: {}, resolve: {}, ignored_dirs: [] });
 });
 
 test('missing sections are read as empty, and the others as they are', () => {
     writeFiles(modDir, { 'config.json': '{ "levels": { "my_level": {} } }' });
 
-    assert.deepEqual(modConfig.read('my_mod'), { levels: { my_level: {} }, resolve: {}, ignored_dirs: [] });
+    assert.deepEqual(modConfig.read('my_mod'), {
+        levels: { my_level: {} },
+        soundbanks: {},
+        resolve: {},
+        ignored_dirs: []
+    });
 });
 
 test('create writes the empty sections once', () => {
     assert.equal(modConfig.create('my_mod'), true);
-    assert.equal(read(modDir, 'config.json'), '{\n\t"levels": {},\n\t"resolve": {},\n\t"ignored_dirs": []\n}\n');
+    assert.equal(
+        read(modDir, 'config.json'),
+        '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"resolve": {},\n\t"ignored_dirs": []\n}\n'
+    );
 
     writeFiles(modDir, { 'config.json': '{ "levels": { "kept": {} } }' });
     assert.equal(modConfig.create('my_mod'), false);
@@ -35,7 +43,12 @@ test('create writes the empty sections once', () => {
 });
 
 test('write and read give back the same config', () => {
-    const settings = { levels: { a: {}, b: {} }, resolve: { ignore: ['units/**'] }, ignored_dirs: ['art'] };
+    const settings = {
+        levels: { a: {}, b: {} },
+        soundbanks: { beeps: {} },
+        resolve: { ignore: ['units/**'] },
+        ignored_dirs: ['art']
+    };
 
     modConfig.write('my_mod', settings);
     assert.deepEqual(modConfig.read('my_mod'), settings);

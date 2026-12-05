@@ -18,5 +18,6 @@ The program reads configuration file .vmbrc every time it starts. Some of these 
 Each mod has its own settings in `config.json` in its folder.
 
 - `"levels": {}` - the mod's levels. See [add](Command-Add).
+- `"soundbanks": {}` - the mod's sound banks. See [add](Command-Add).
 - `"resolve": {}` - see [resolve](Command-Resolve).
 - `"ignored_dirs": []` - folders in the mod that [watch](Command-Watch), [resolve](Command-Resolve) and `build --source` skip.

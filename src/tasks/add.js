@@ -17,7 +17,6 @@ const KINDS = {
     soundbank: addSoundbank
 };
 
-// vmb add <kind> <mod_name> <arguments>
 export default async function taskAdd() {
     const [kind, modName, ...args] = cl.getPlainArgs();
 
@@ -45,7 +44,6 @@ export default async function taskAdd() {
     return { exitCode: 0, finished: true };
 }
 
-// vmb add level <mod_name> <level_name>
 async function addLevel(modName, args) {
     if (args.length !== 1) {
         throw new Error('vmb add level takes a mod name and a level name. Run vmb help add.');
@@ -79,7 +77,6 @@ async function addLevel(modName, args) {
     );
 }
 
-// vmb add soundbank <mod_name> [<bank_name>] <file_path>
 async function addSoundbank(modName, args) {
     if (args.length > 2) {
         throw new Error(

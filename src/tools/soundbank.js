@@ -7,12 +7,13 @@ import * as packageFile from '../lib/package_file.js';
 import * as config from '../modules/config.js';
 
 import * as levelAdder from './level_adder.js';
+import * as modConfig from './mod_config.js';
 
 // vmb add soundbank and remove soundbank.
 //
 // The bank is made in Wwise 2018.1, the version the game uses. vmb runs the SDK's exporter on it, which turns it
 // into the game's files, and fixes what the game can't load. The files go in the mod's wwise/<mod>, and the bank is
-// listed in the mod's package and in its levels' packages in the Content.
+// listed in config.json, the mod's package and its levels' packages in the Content.
 //
 // The Content folder comes from config: call modTools.getContentDir() first.
 
@@ -70,6 +71,13 @@ export function addSoundbank(modName, bankName, bankFile, runExporter) {
         fs.rmSync(exportDir, { recursive: true, force: true });
     }
 
+    const settings = modConfig.read(modName);
+    if (!settings.soundbanks[bankName]) {
+        settings.soundbanks[bankName] = {};
+        modConfig.write(modName, settings);
+        done.push(`Listed the bank in "${modConfig.filePath(modName)}"`);
+    }
+
     const resource = _resource(modName, bankName);
     const modPackage = _modPackage(modName);
 
@@ -89,16 +97,21 @@ export function addSoundbank(modName, bankName, bankFile, runExporter) {
 // messages.
 export function removeSoundbank(modName, bankName) {
     const done = [];
-    const depFile = _mod(modName, `${_resource(modName, bankName)}${DEP_EXTENSION}`);
+    const settings = modConfig.read(modName);
 
-    if (!fs.existsSync(depFile)) {
-        throw new Error(`${modName} has no bank "${bankName}": there is no "${depFile}"`);
+    if (!settings.soundbanks[bankName]) {
+        throw new Error(`${modName} has no bank "${bankName}" in its ${modConfig.CONFIG_FILE}`);
     }
 
-    const files = _depFiles(modName, depFile);
-    fs.rmSync(depFile);
-    _deleteUnused(modName, files, done);
-    done.push(`Deleted "${depFile}"`);
+    const depFile = _mod(modName, `${_resource(modName, bankName)}${DEP_EXTENSION}`);
+
+    if (fs.existsSync(depFile)) {
+        const files = _depFiles(modName, depFile);
+        const otherBanks = Object.keys(settings.soundbanks).filter(name => name !== bankName);
+        fs.rmSync(depFile);
+        done.push(`Deleted "${depFile}"`);
+        _deleteUnused(modName, files, otherBanks, done);
+    }
 
     const resource = _resource(modName, bankName);
     const modPackage = _modPackage(modName);
@@ -108,6 +121,11 @@ export function removeSoundbank(modName, bankName) {
     }
 
     levelAdder.removeSoundbankFromLevels(modName, resource, done);
+
+    // Last, so a failure above can be retried with vmb remove soundbank
+    delete settings.soundbanks[bankName];
+    modConfig.write(modName, settings);
+    done.push(`Removed the bank from "${modConfig.filePath(modName)}"`);
 
     return done;
 }
@@ -222,17 +240,19 @@ function _replace(modName, bankName, files, done) {
         `${oldFiles.length > 0 ? 'Replaced' : 'Wrote'} the bank "${bankName}" in "${wwiseDir}": ${Object.keys(files).join(', ')}`
     );
 
-    _deleteUnused(modName, oldFiles, done);
+    const banks = Object.keys(modConfig.read(modName).soundbanks);
+    _deleteUnused(modName, oldFiles, [...banks, bankName], done);
 }
 
-// Deletes the files that no .wwise_dep in the mod's wwise/<mod> lists
-function _deleteUnused(modName, files, done) {
-    const wwiseDir = _mod(modName, `wwise/${modName}`);
+// Deletes the files that none of these banks' .wwise_dep files list
+function _deleteUnused(modName, files, banks, done) {
     const used = new Set();
 
-    for (const name of fs.readdirSync(wwiseDir)) {
-        if (name.endsWith(DEP_EXTENSION)) {
-            _depFiles(modName, path.combine(wwiseDir, name)).forEach(file => used.add(file.toLowerCase()));
+    for (const bankName of banks) {
+        const depFile = _mod(modName, `${_resource(modName, bankName)}${DEP_EXTENSION}`);
+
+        if (fs.existsSync(depFile)) {
+            _depFiles(modName, depFile).forEach(file => used.add(file.toLowerCase()));
         }
     }
 

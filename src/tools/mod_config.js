@@ -6,6 +6,7 @@ import * as config from '../modules/config.js';
 
 // A mod's config.json:
 //   levels: the mod's levels, by name
+//   soundbanks: the mod's sound banks, by name
 //   resolve: settings for vmb resolve
 //   ignored_dirs: folders in the mod that vmb watch, resolve and build --source skip
 // Missing sections (or a missing file) read as empty.
@@ -21,6 +22,7 @@ export function read(modName) {
     const settings = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 
     settings.levels ??= {};
+    settings.soundbanks ??= {};
     settings.resolve ??= {};
     settings.ignored_dirs ??= [];
     return settings;

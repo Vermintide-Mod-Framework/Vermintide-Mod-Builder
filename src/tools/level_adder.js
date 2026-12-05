@@ -179,22 +179,17 @@ function _addTome(modName, levelName, done) {
     }
 }
 
-// Lists each bank in the mod's wwise/<mod> in the level's package in the Content. The game's own level packages list
+// Lists the mod's banks from config.json in the level's package in the Content. The game's own level packages list
 // their banks the same way.
 function _addSoundbanks(modName, levelName, done) {
-    const wwiseDir = _mod(modName, `wwise/${modName}`);
     const levelPackage = _content(`resource_packages/levels/${modName}/${levelName}.package`);
 
-    if (!fs.existsSync(wwiseDir) || !fs.existsSync(levelPackage)) {
+    if (!fs.existsSync(levelPackage)) {
         return;
     }
 
-    for (const name of fs.readdirSync(wwiseDir)) {
-        if (!name.endsWith('.wwise_dep')) {
-            continue;
-        }
-
-        const bankResource = `wwise/${modName}/${path.basename(name, '.wwise_dep')}`;
+    for (const bankName of Object.keys(modConfig.read(modName).soundbanks)) {
+        const bankResource = `wwise/${modName}/${bankName}`;
 
         if (packageFile.addToList(levelPackage, 'wwise_dep', bankResource)) {
             done.push(`Listed the bank ${bankResource} in "${levelPackage}"`);

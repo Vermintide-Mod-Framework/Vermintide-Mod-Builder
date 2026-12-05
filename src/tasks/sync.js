@@ -5,7 +5,7 @@ import * as cl from '../modules/cl.js';
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
 
-// vmb sync [mod_names]: rewrites levels.lua, makes the links again and re-adds anything missing in the Content.
+// Rewrites levels.lua, makes the links again and re-adds anything missing in the Content.
 // Without mod names, syncs every mod that has levels.
 export default async function taskSync() {
     let exitCode = 0;

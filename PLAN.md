@@ -134,15 +134,17 @@ It does, in order:
      leaves it empty: it gets durations from Wwise, not from the generated files. `"Unknown"` is what the game's own
      example mod events (`mod_sound_event_01` and the like in the Content's `project.wwise_metadata`) have.
 4. Copies the files into the mod's `wwise/<mod_name>`, replacing the bank's old ones. Then it deletes the files the
-   bank's old `.wwise_dep` listed that no `.wwise_dep` in the folder lists now: streams it no longer uses, and a
+   bank's old `.wwise_dep` listed that no bank in `config.json` uses now: streams it no longer uses, and a
    `project.wwise_metadata` from a bank exported by hand before.
-5. Adds `wwise/<mod_name>/<bank_name>` under `wwise_dep` in the mod's package. The mod doesn't need `Wwise.load_bank`:
+5. Adds the bank to `soundbanks` in `config.json`, as `"<bank_name>": {}`, the way levels are listed (the user asked,
+   2026-12-05). vmb goes by `config.json` to know which banks the mod has, never by its files.
+6. Adds `wwise/<mod_name>/<bank_name>` under `wwise_dep` in the mod's package. The mod doesn't need `Wwise.load_bank`:
    Red Moon Inn and Unreal Tournament only list their banks there.
-6. Links `wwise/<mod_name>` into the Content, as `vmb sync` does.
-7. Lists the bank under `wwise_dep` in each of the mod's level packages in the Content,
+7. Links `wwise/<mod_name>` into the Content, as `vmb sync` does.
+8. Lists the bank under `wwise_dep` in each of the mod's level packages in the Content,
    `resource_packages/levels/<mod_name>/<level_name>.package`, so ToolCenter test runs load it. The game's own level
    packages list their banks the same way, like `wwise/level_bell` in `bell.package`. `vmb add level` and `vmb sync`
-   list every bank in the mod's `wwise/<mod_name>` there too, found by its `.wwise_dep`, like tomes.
+   list the banks in `config.json` there too.
 
 Red Moon Inn's `tools/make_music_bank.py` does steps 1 and 3 by hand for its music. vmb's export of its bank is the
 same, byte for byte.
@@ -150,8 +152,9 @@ same, byte for byte.
 Adding a bank that's already there replaces its files, so the same command updates a bank.
 
 `vmb remove soundbank <mod_name> <bank_name>` deletes the bank's `.wwise_dep` and the files it lists, apart from ones
-another bank's `.wwise_dep` lists. It takes the bank out of the mod's package and the level packages in the Content.
-A bank without a `.wwise_dep` is an error. The help shows both kinds as `vmb remove {level|soundbank} <mod_name>
+another bank in `config.json` uses. It takes the bank out of the mod's package and the level packages in the Content,
+and last out of `config.json`, so a failed remove can be run again. A bank that isn't in `config.json` is an error,
+even if its files are there. The help shows both kinds as `vmb remove {level|soundbank} <mod_name>
 <asset_name>` (the user asked, 2026-12-05).
 
 ## vmb sync
@@ -592,4 +595,6 @@ removed.
       bank as Red Moon Inn's, listed it in both packages and linked `wwise/example_level`. Adding it again gave the same
       files. Over an older bank with a `project` metadata and a stream, it replaced the bank and deleted both. Without
       a bank name it took the file's name; remove took that bank's files and entries out and left the other bank's.
+- [x] Banks listed in `config.json`'s `soundbanks`: add, remove and sync go by it, not by the mod's `.wwise_dep` files.
+      10 unit tests.
 - [ ] A bank added this way, built, and heard in the game and in a ToolCenter test run.

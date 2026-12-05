@@ -11,7 +11,7 @@ const KINDS = {
     soundbank: removeSoundbank
 };
 
-// vmb remove {level|soundbank} <mod_name> <asset_name>: undoes vmb add
+// Undoes vmb add
 export default async function taskRemove() {
     const [kind, modName, name] = cl.getPlainArgs();
 

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 import * as config from '../src/modules/config.js';
 import * as levelAdder from '../src/tools/level_adder.js';
+import * as modConfig from '../src/tools/mod_config.js';
 import * as soundbank from '../src/tools/soundbank.js';
 import { makeTempDir, writeFiles, read, exists, removeTempDir, makeContent, makeMod } from './helpers.js';
 
@@ -92,10 +93,11 @@ test('add soundbank writes the bank to the mod, fixed for the game', () => {
     assert.match(read(modDir, `${WWISE}/beeps.wwise_metadata`), /duration_type = "Unknown"/);
 });
 
-test('add soundbank lists the bank in the packages and links it into the Content', () => {
+test('add soundbank lists the bank in config.json and the packages, and links it into the Content', () => {
     levelAdder.addLevel(MOD, LEVEL);
     add('beeps');
 
+    assert.deepEqual(modConfig.read(MOD).soundbanks, { beeps: {} });
     assert.match(read(modDir, MOD_PACKAGE), /wwise_dep = \[\n\t"wwise\/test_mod\/beeps"\n\]/);
     assert.match(read(content, LEVEL_PACKAGE), /wwise_dep = \[\n\t"wwise\/test_mod\/beeps"\n\]/);
     assert.ok(exists(content, `${WWISE}/beeps.wwise_bank`));
@@ -173,19 +175,23 @@ test('add soundbank needs the files Wwise writes next to the bank, and a valid n
     );
     assert.throws(() => add('Beeps'), /lower case/);
     assert.ok(!exists(modDir, WWISE));
+    assert.deepEqual(modConfig.read(MOD).soundbanks, {});
 });
 
-test('sync and add level list the banks in the level packages', () => {
+test('sync and add level list the banks from config.json in the level packages', () => {
     add('beeps');
+    // A bank that isn't in config.json
+    writeFiles(modDir, { [`${WWISE}/other.wwise_dep`]: '' });
     levelAdder.addLevel(MOD, LEVEL);
     assert.match(read(content, LEVEL_PACKAGE), /"wwise\/test_mod\/beeps"/);
 
     fs.writeFileSync(content + '/' + LEVEL_PACKAGE, read(content, LEVEL_PACKAGE).replace(/wwise_dep = \[[^\]]*\]/, ''));
     levelAdder.syncLevels(MOD);
     assert.match(read(content, LEVEL_PACKAGE), /"wwise\/test_mod\/beeps"/);
+    assert.doesNotMatch(read(content, LEVEL_PACKAGE), /other/);
 });
 
-test('remove soundbank deletes its files and takes it out of the packages', () => {
+test('remove soundbank deletes its files and takes it out of config.json and the packages', () => {
     levelAdder.addLevel(MOD, LEVEL);
     add('beeps', 'beeps', ['111', '222']);
     add('boops', 'boops', ['222']);
@@ -201,6 +207,14 @@ test('remove soundbank deletes its files and takes it out of the packages', () =
     assert.doesNotMatch(read(modDir, MOD_PACKAGE), /beeps/);
     assert.doesNotMatch(read(content, LEVEL_PACKAGE), /beeps/);
     assert.match(read(content, LEVEL_PACKAGE), /boops/);
+    assert.deepEqual(modConfig.read(MOD).soundbanks, { boops: {} });
 
-    assert.throws(() => soundbank.removeSoundbank(MOD, 'beeps'), /has no bank "beeps"/);
+    assert.throws(() => soundbank.removeSoundbank(MOD, 'beeps'), /has no bank "beeps" in its config\.json/);
+});
+
+test("remove soundbank goes by config.json, not by the mod's files", () => {
+    writeFiles(modDir, { [`${WWISE}/other.wwise_dep`]: '', [`${WWISE}/other.wwise_bank`]: 'bank' });
+
+    assert.throws(() => soundbank.removeSoundbank(MOD, 'other'), /has no bank "other" in its config\.json/);
+    assert.ok(exists(modDir, `${WWISE}/other.wwise_bank`));
 });
