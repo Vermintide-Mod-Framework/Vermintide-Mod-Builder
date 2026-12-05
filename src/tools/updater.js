@@ -17,6 +17,9 @@ export const REPLACED = ['vmb.exe', '.template', '.template-vmf', 'resources', '
 // The day of the last check for the notice, in the user's folder
 const CHECK_FILE = '.vmb-update-check';
 
+// ms the check waits for GitHub at most, when a command waits for it
+const CHECK_TIME_LIMIT = 10000;
+
 // "2.0.0-alpha6" or "2.0.0-alpha.6" -> { numbers: [2, 0, 0], pre: ['alpha', 6] }. Null if it isn't a version.
 export function parseVersion(version) {
     const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.]+))?$/.exec(version);
@@ -307,7 +310,9 @@ export function startCheck(currentVersion, { homeDir = os.homedir(), today = _to
     const check = { controller, release: null };
     const includePre = (parseVersion(currentVersion)?.pre.length ?? 0) > 0;
 
-    check.done = fetchReleases(fetchFn, controller.signal)
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(CHECK_TIME_LIMIT)]);
+
+    check.done = fetchReleases(fetchFn, signal)
         .then(releases => {
             // Only once a check worked, so a day offline doesn't silence the notice
             fs.writeFileSync(checkFile, today + '\n');
@@ -330,7 +335,7 @@ export function finishCheck(check, log) {
     _notify(check, log);
 }
 
-// For vmb watch, which keeps running anyway: prints the notice whenever the answer comes
+// For help and vmb watch: prints the notice whenever the answer comes, within the time limit
 export function finishCheckLater(check, log) {
     check?.done.then(() => _notify(check, log));
 }

@@ -545,6 +545,11 @@ how to get it (`vmb update`, or `vmb update --pre`) (the user asked, 2026-12-06)
 - `vmb watch` keeps running anyway, so its check isn't aborted: it prints the notice whenever the answer comes, once.
   The plan first had it aborted after the first actions, which run in under a second, so it would have missed the
   answer too.
+- `vmb`, `vmb help`, `vmb help <command>` and `<command> --help` wait for the answer too (the user asked,
+  2026-12-06). They used to return before the check even started. Tried from an exe built as alpha5: each printed the
+  notice and ended in 0.6 to 1.9 seconds.
+- A check that waits gives up after 10 seconds (`AbortSignal.timeout`), so a stalled connection can't keep vmb
+  running.
 - `vmb update` itself doesn't print the notice.
 
 GitHub allows 60 unauthenticated API requests an hour, so once a day is far below it.

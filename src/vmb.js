@@ -47,8 +47,27 @@ export async function vmb(argv, configData) {
         return 1;
     }
 
-    // Early execution and exit for help task
-    if (cl.get('help') || !taskName || taskName === 'help') {
+    const isHelp = cl.get('help') || !taskName || taskName === 'help';
+
+    // vmb.exe checks once a day for a new version while the command runs
+    const updateCheck = process.pkg && taskName !== 'update' ? updater.startCheck(packageJson.version) : null;
+
+    const exitCode = await _runCommand(taskName, isHelp, configData);
+
+    // Other commands stop the check when they end, so it can't delay them. Help and vmb watch wait for the answer
+    // instead, up to the check's time limit.
+    if (isHelp || taskName === 'watch') {
+        updater.finishCheckLater(updateCheck, line => console.log(line));
+    } else {
+        updater.finishCheck(updateCheck, line => console.log(line));
+    }
+
+    return exitCode;
+}
+
+// Runs the command. Returns its exit code.
+async function _runCommand(taskName, isHelp, configData) {
+    if (isHelp) {
         return await taskManager.runTask('help', taskName);
     }
 
@@ -81,24 +100,11 @@ export async function vmb(argv, configData) {
     // Init item cfg reader
     cfg.init();
 
-    // vmb.exe checks once a day for a new version while the command runs
-    const updateCheck = process.pkg ? updater.startCheck(packageJson.version) : null;
-    let exitCode;
-
     // Errors a command doesn't catch itself are printed like the others, with the stack only with --debug
     try {
-        exitCode = await taskManager.runTask(taskName);
+        return await taskManager.runTask(taskName);
     } catch (error) {
         print.error(error);
-        exitCode = 1;
+        return 1;
     }
-
-    // A quick command ends before GitHub answers and misses the notice. vmb watch keeps running, so it waits for it.
-    if (taskName === 'watch') {
-        updater.finishCheckLater(updateCheck, line => console.log(line));
-    } else {
-        updater.finishCheck(updateCheck, line => console.log(line));
-    }
-
-    return exitCode;
 }
