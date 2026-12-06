@@ -136,8 +136,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - `vmb self-update` only runs from the exe. It checks the zip's digest, then replaces `vmb.exe`, the templates,
   `resources` and `LICENSE` in vmb's folder, renaming each aside first so a failure restores them. Template edits are
   lost.
-- The daily update notice keeps its date in `.vmb-update-check` in the user's folder, so `.vmbrc` isn't rewritten. It
-  never delays a command.
+- The update check keeps its day and the newest release and pre-release in `.vmb-update-check` in the user's folder,
+  so `.vmbrc` isn't rewritten. It asks GitHub at most once a day, even when the check doesn't finish. Every command
+  prints the notice from that file, so quick commands show it too. It never delays a command.
 - A vmb 1 `.vmbrc` is converted when it's read. That migration is from 1.x, not between alphas.
 
 ## Writing

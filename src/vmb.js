@@ -64,16 +64,17 @@ export async function vmb(argv, configData) {
     const isHelp = cl.get('help') || !taskName || taskName === 'help';
 
     // vmb.exe checks once a day for a new version while the command runs
-    const updateCheck = process.pkg && taskName !== 'self-update' ? updater.startCheck(packageJson.version) : null;
+    const notifiesUpdates = Boolean(process.pkg) && taskName !== 'self-update';
+    const updateCheck = notifiesUpdates ? updater.startCheck() : null;
 
     const exitCode = await _runCommand(taskName, isHelp, configData);
 
-    // Other commands stop the check when they end, so it can't delay them. Help and vmb watch wait for the answer
-    // instead, up to the check's time limit.
-    if (isHelp || taskName === 'watch') {
-        updater.finishCheckLater(updateCheck);
-    } else {
-        updater.finishCheck(updateCheck);
+    // Commands stop the check when they end, so it can't delay them. vmb watch keeps running, so it lets the check
+    // finish.
+    if (notifiesUpdates && !isHelp && taskName === 'watch') {
+        updater.finishCheckLater(updateCheck, packageJson.version);
+    } else if (notifiesUpdates) {
+        updater.finishCheck(updateCheck, packageJson.version);
     }
 
     return exitCode;

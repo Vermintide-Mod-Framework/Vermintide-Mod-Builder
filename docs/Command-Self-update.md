@@ -10,4 +10,4 @@ It replaces `vmb.exe`, `.template`, `.template-vmf`, `resources` and `LICENSE`. 
 
 It only works in vmb.exe. To update vmb run from source, use git.
 
-Once a day, other commands also check for a new version, and say at the end when one is out.
+Once a day, other commands also check for a new version. While a newer one is out, they say so at the end.

@@ -16,7 +16,7 @@ const RELEASES_URL = `https://api.github.com/repos/${REPOSITORY}/releases`;
 // Files and folders that an update replaces in the vmb folder. The mods folder is not listed, so the user's mods stay.
 const REPLACED = ['vmb.exe', '.template', '.template-vmf', 'resources', 'LICENSE'];
 
-// File in the user's home folder that stores the date of the last update check
+// File in the user's home folder with the day of the last update check and the newest release and pre-release it found
 const CHECK_FILE = '.vmb-update-check';
 
 // How long the update check waits for GitHub, in milliseconds
@@ -296,65 +296,81 @@ export async function update(exeDir, currentVersion, includePre) {
     return release.tag_name;
 }
 
-// Starts the daily update check while a command runs, or returns null if today's check is done.
-// A pre-release version also looks for newer pre-releases.
-export function startCheck(currentVersion) {
+// Starts the daily update check while a command runs, or returns null if today's check has started already
+export function startCheck() {
     const today = _today();
-    const checkFile = path.combine(os.homedir(), CHECK_FILE);
-    let lastDay = null;
+    const saved = _readCheckFile();
 
-    try {
-        lastDay = fs.readFileSync(checkFile, 'utf8').trim();
-    } catch {
-        // The check file doesn't exist yet
-    }
-
-    if (lastDay === today) {
+    if (saved.checked === today) {
         return null;
     }
 
-    const controller = new AbortController();
-    const check = { controller, release: null };
-    const includePre = (parseVersion(currentVersion)?.pre.length ?? 0) > 0;
+    // Saves the day first, so vmb asks GitHub only once a day even when the check doesn't finish
+    _writeCheckFile({ ...saved, checked: today });
 
+    const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(CHECK_TIME_LIMIT)]);
 
-    check.done = _fetchReleases(signal)
+    const done = _fetchReleases(signal)
         .then(releases => {
-            // Saves the date only after a successful check, so a day offline doesn't skip the notice
-            fs.writeFileSync(checkFile, today + '\n');
-            check.release = newestRelease(releases, currentVersion, includePre);
+            _writeCheckFile({
+                checked: today,
+                release: newestRelease(releases, '0.0.0', false)?.tag_name ?? null,
+                preRelease: newestRelease(releases, '0.0.0', true)?.tag_name ?? null
+            });
         })
         .catch(() => {
-            // Shows no notice if the check fails or times out
+            // The notice goes by what an earlier check found
         });
 
-    return check;
+    return { controller, done };
 }
 
-// Cancels the check so it doesn't keep vmb running, then prints the notice if the check already finished
-export function finishCheck(check) {
-    if (!check) {
+// Cancels the check so it doesn't keep vmb running, then prints the notice if a check found a newer version
+export function finishCheck(check, currentVersion) {
+    check?.controller.abort();
+    _notify(currentVersion);
+}
+
+// Prints the notice once the check finishes, without cancelling it. Used by vmb watch.
+export function finishCheckLater(check, currentVersion) {
+    if (check) {
+        check.done.then(() => _notify(currentVersion));
+    } else {
+        _notify(currentVersion);
+    }
+}
+
+// Prints the new release notice in bold yellow. A pre-release version also hears about newer pre-releases.
+// The text is plain when the output isn't a terminal or NO_COLOR is set.
+function _notify(currentVersion) {
+    const saved = _readCheckFile();
+    const current = parseVersion(currentVersion);
+    const tag = current?.pre.length > 0 ? saved.preRelease : saved.release;
+    const newest = typeof tag === 'string' ? parseVersion(tag) : null;
+
+    if (!current || !newest || compareVersions(newest, current) <= 0) {
         return;
     }
 
-    check.controller.abort();
-    _notify(check);
+    const command = newest.pre.length > 0 ? 'vmb self-update --pre' : 'vmb self-update';
+    print.log('\n' + util.styleText(['bold', 'yellow'], `vmb ${tag} is out. To get it, run ${command}.`));
 }
 
-// Prints the notice when the check finishes, without cancelling it. Used by help and vmb watch.
-export function finishCheckLater(check) {
-    check?.done.then(() => _notify(check));
+// Reads the check file. Returns an empty object if there is none or it can't be read.
+function _readCheckFile() {
+    try {
+        return JSON.parse(fs.readFileSync(path.combine(os.homedir(), CHECK_FILE), 'utf8')) ?? {};
+    } catch {
+        return {};
+    }
 }
 
-// Prints the new release notice in bold yellow. The text is plain when the output isn't a terminal or NO_COLOR is set.
-function _notify(check) {
-    if (check.release) {
-        const command = check.release.prerelease ? 'vmb self-update --pre' : 'vmb self-update';
-        print.log(
-            '\n' +
-                util.styleText(['bold', 'yellow'], `vmb ${check.release.tag_name} is out. To get it, run ${command}.`)
-        );
+function _writeCheckFile(data) {
+    try {
+        fs.writeFileSync(path.combine(os.homedir(), CHECK_FILE), JSON.stringify(data) + '\n');
+    } catch {
+        // vmb works without the check file, it just checks again next time
     }
 }
 
