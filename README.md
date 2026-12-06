@@ -43,8 +43,6 @@ This section is about the development of VMB itself. For mod development documen
     pnpm format
     pnpm lint
 
-Prettier formats the code (`.prettierrc.json`) and ESLint checks it (`eslint.config.js`). `pnpm lint:fix` fixes what it can. The workflows check both before running the tests.
-
 ### Tests
 
     pnpm test
