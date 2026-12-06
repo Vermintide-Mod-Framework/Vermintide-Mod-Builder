@@ -2,7 +2,7 @@
 
 ## Vermintide Mod Builder
 
-A Windows CLI program created to ease the ever-growing pain of creating, building and uploading mods for Vermintide 2. 
+A Windows CLI program created to ease the ever-growing pain of creating, building and uploading mods for Vermintide 2.
 
 Made in [Node.js](https://nodejs.org/en/) 26. Compiled with [pkg](https://github.com/yao-pkg/pkg).
 
@@ -21,7 +21,7 @@ Made in [Node.js](https://nodejs.org/en/) 26. Compiled with [pkg](https://github
 
 1. Download and export **[the latest release](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/latest)**.
 2. Run `vmb config` to create default .vmbrc config file in the folder with the executable.
-3. Run `vmb create <mod_name>` to create a new mod in the `mods` folder and then open a steam workshop page. 
+3. Run `vmb create <mod_name>` to create a new mod in the `mods` folder and then open a steam workshop page.
 4. Subscribe to the mod in order for the game to recognize it.
 5. The main functionality of your mod should be added to `<mod_name>/scripts/mods/<mod_name>/<mod_name>.lua`.
 6. To add a new mission, run `vmb add level <mod_name> <level_name>`. This requires Modding Tools Content.
@@ -34,74 +34,6 @@ Made in [Node.js](https://nodejs.org/en/) 26. Compiled with [pkg](https://github
     vmb <command> [command-specific params]
 
 See **[wiki](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki)** or `vmb help <command>`.
-
-### Workshop visibility
-
-`visibility` in `itemV2.cfg` can be `public`, `friends`, `private` or `keep_as_is`. The uploader can't make a mod Unlisted, so set it to `keep_as_is` to keep whatever visibility the mod has on the Workshop.
-
-### Using the game's resources
-
-The compiler only sees the mod's folder and the `core` folder of the Modding Tools. To use the game's units, textures and so on, the mod has to take them from the Modding Tools Content.
-
-`vmb resolve <mod_name>` finds the game files the mod references, and the files those reference, and lists them in `sources.txt` in the mod's folder. Run `vmb resolve` again when the mod starts using something new.
-
-To change what gets included, add a `resolve` section to the mod's `config.json`:
-
-```json
-"resolve": {
-	"ignore": ["units/beings/enemies/**"],
-	"include": ["units/props/barrel_01"]
-}
-```
-
-- `ignore` - files to leave out, along with everything they reference. Use it for resources the mod loads from the game's packages.
-- `include` - files to add even though nothing references them, e.g. a path the mod's Lua builds at runtime.
-
-Paths can be given with or without extension. `*` matches any part of a name, `**` any number of folders.
-
-To look in other folders besides the Content, add them to `source_dirs` in .vmbrc.
-
-### Making levels
-
-The level editor only works inside the Modding Tools Content. `vmb add level <mod_name> <level_name>` creates the level in the mod and links it into the Content, so the editor saves straight to the mod. The level is added to the game by the Custom Missions mod.
-
-In the mod, it adds the level to `config.json`, creates the level's files in `levels/<mod_name>/<level_name>`, and adds the level to the mod's script, package and localization. It also writes `scripts/mods/<mod_name>/levels.lua`, which vmb regenerates, so don't edit it. Then it runs `vmb resolve`.
-
-In the Content, it links `levels/<mod_name>` to the mod (and `wwise/<mod_name>`, if the mod has sound banks), and registers the level so you can play it from ToolCenter with `-auto-host-level <level_name>`. ToolCenter runs the game without mods, so vmb's files in the Content set the level up there. To add code for ToolCenter test runs, put a `toolcenter.lua` in the level's folder that returns a table of functions. After each step, vmb's files call the function of the same name, if there is one: `level_settings(settings)`, `conflict_directors()`, `statistics()` and `terror_events(events)`. It can't use the mod. It also adds `editor_requires.lua` if it's missing. Without it, the editor's Path Generator fails with `loop or previous error loading module 'scripts/settings/dlcs/morris/morris_buff_settings'`. Restart the editor after it's added.
-
-A new level gets three question mark pictures in its folder: `level_image.png` for the map (168 by 168), `small_level_image.png` for the lobby browser (97 by 58) and `loading_screen.png` (1920 by 1080). To use your own, overwrite them with pictures of the same size. The `resources` folder next to vmb.exe helps with that. Use `level_image_mask.png` as a layer mask to cut the map picture to the game's octagon. Put `small_level_image_overlay.png` over the small picture to add the game's black edge, and `loading_screen_overlay.png` over the loading screen to add the game's dark bands where the loading text goes.
-
-A new level has no occlusion culling tome, since the editor can't compute one for an empty level. Once the level has geometry, compute occlusion culling in the editor and run `vmb sync <mod_name>` to add the tome to the packages.
-
-`vmb remove level <mod_name> <level_name>` undoes `vmb add level`, but keeps the level's folder.
-
-`vmb sync <mod_name>` sets the mod's levels up in the Content again. Use it after reinstalling or updating the Content, or after moving the mod. Run `vmb sync` with no mod name to sync every mod.
-
-ToolCenter doesn't notice changes made to the mod's files outside the editor. Run `vmb sync <mod_name>` and then compile in ToolCenter. Sync makes the Content's links to the mod again, which makes ToolCenter see the changes.
-
-### Adding sound banks
-
-Make the bank in Wwise 2018.1, the version the game uses. Then run `vmb add soundbank <mod_name> <file_path>` with the `.bnk` file Wwise generated, in the folder Wwise generated it in. The bank is named after the file. vmb runs the SDK's Wwise exporter on it, fixes what the game can't load, and writes the bank's files to `wwise/<mod_name>`. It lists the bank in `config.json` and the mod's package, and in the Content it lists it in the packages of the mod's levels so ToolCenter test runs can play it.
-
-vmb keeps the bank's file in `config.json`. After changing banks in Wwise, run `vmb update soundbank <mod_name> <bank_name>` to export one again, or `vmb update soundbank <mod_name>` for all of them. `vmb remove soundbank <mod_name> <bank_name>` deletes the bank's files and takes it out of the packages.
-
-### Adding other assets
-
-Other types of assets (models, textures, materials, units, etc.) can be added through the Modding Tools directly.
-
-### Watching mods
-
-`vmb watch` runs these actions on a mod whenever its files change, in this order:
-
-- `sync` - if the mod has levels. This also makes ToolCenter compile levels saved in the editor. This is run immediately as well.
-- `resolve` - if the mod has `sources.txt`
-- `build`
-
-Set `watch_actions` in .vmbrc to choose which ones run. For a single run, pick them with `--actions sync,build`, or skip one with `--no-sync`, `--no-resolve` or `--no-build`.
-
-### Updating VMB
-
-`vmb self-update` installs the newest release from GitHub, and `vmb self-update --pre` takes pre-releases too.
 
 ### Building VMB executable
 
