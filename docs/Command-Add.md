@@ -24,7 +24,6 @@ The level is created in `levels/<mod_name>/<level_name>` with these files:
 - `level_settings.lua` - the level's settings in the game.
 - `missions.lua` - the level's missions.
 - `terror_events.lua` - the level's terror events.
-- `level_image.png`, `small_level_image.png`, `loading_screen.png` - the level's pictures.
 
 To run the level from Toolcenter, add `-auto-host-level <level_name> -disable-tutorial-at-start` to run parameters, then Compile and Run.
 
@@ -34,13 +33,11 @@ While working on a level, keep [watch](Command-Watch) running. It builds the mod
 
 #### Pictures
 
-A new level has three question mark pictures: `level_image.png` for the map (168 by 168), `small_level_image.png` for the lobby browser (97 by 58) and `loading_screen.png` (1920 by 1080). To use your own, overwrite them with pictures of the same size.
+A new level has three question mark pictures. To use your own, overwrite them with pictures of the same size. The `resources` folder next to vmb.exe has a file to help with each one.
 
-The `resources` folder next to vmb.exe has files to help with that:
-
-- `level_image_mask.png` - crop your map picture with it.
-- `small_level_image_overlay.png` - put it on top of your small picture.
-- `loading_screen_overlay.png` - put it on top of your loading screen.
+- `level_image.png` - the picture on the map, 168 by 168. Crop it with `resources/level_image_mask.png`.
+- `small_level_image.png` - the picture in the lobby browser, 97 by 58. Put `resources/small_level_image_overlay.png` on top of it.
+- `loading_screen.png` - the loading screen, 1920 by 1080. Put `resources/loading_screen_overlay.png` on top of it.
 
 #### Code for Toolcenter
 
