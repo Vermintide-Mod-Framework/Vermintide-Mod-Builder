@@ -330,9 +330,20 @@ function _addToMod(modName, levelName, done) {
         if (!text.includes(`mod:dofile("${_levelsScript(modName)}")`)) {
             const newline = newlineOf(text);
             const lines = templates.render('mod/script_levels.lua', { levelsScript: _levelsScript(modName) }, newline);
+            const getMod = new RegExp(
+                `^local mod = get_mod\\(["']${RegExp.escape(modName)}["']\\)[^\\r\\n]*\\r?\\n`,
+                'm'
+            ).exec(text);
 
-            fs.writeFileSync(scriptFile, text.trimEnd() + newline + newline + lines);
-            done.push(`Added "${dofileLine}" to "${scriptFile}"`);
+            if (getMod) {
+                const end = getMod.index + getMod[0].length;
+                fs.writeFileSync(scriptFile, text.slice(0, end) + lines + text.slice(end));
+                done.push(`Added "${dofileLine}" to "${scriptFile}"`);
+            } else {
+                done.push(
+                    `Left out "${dofileLine}": "${scriptFile}" has no local mod = get_mod("${modName}") line to put it under`
+                );
+            }
         }
     }
 

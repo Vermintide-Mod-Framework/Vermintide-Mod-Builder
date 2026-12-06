@@ -1,3 +1,9 @@
-<%# Appended to the mod's script once -%>
+<%# Added to the mod's script once, under its get_mod line, so the rest of the script can use levels -%>
+
 -- Adds the mod's levels
 local levels = mod:dofile("<%- levelsScript %>")
+
+-- levels.lua has already reported that the Custom Missions Support mod is missing
+if not mod.levels then
+	return
+end

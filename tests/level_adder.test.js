@@ -64,9 +64,13 @@ test("add level writes levels.lua and adds the level to the mod's script, packag
         /\["my_level"\] = mod\.levels:add\("my_level", mod:dofile\("levels\/test_mod\/my_level\/level"\)\)/
     );
 
-    assert.match(
+    assert.equal(
         read(modDir, `scripts/mods/${MOD}/${MOD}.lua`),
-        /\n\n-- Adds the mod's levels\nlocal levels = mod:dofile\("scripts\/mods\/test_mod\/levels"\)\n$/
+        'local mod = get_mod("test_mod")\n\n' +
+            "-- Adds the mod's levels\n" +
+            'local levels = mod:dofile("scripts/mods/test_mod/levels")\n\n' +
+            '-- levels.lua has already reported that the Custom Missions Support mod is missing\n' +
+            'if not mod.levels then\n\treturn\nend\n'
     );
 
     const modPackage = read(modDir, `resource_packages/${MOD}/${MOD}.package`);
@@ -437,4 +441,25 @@ test('remove level can be retried after it fails in the Content', () => {
 
     assert.ok(!modConfig.read(MOD).levels[LEVEL]);
     assert.doesNotMatch(read(content, VMB_LEVELS), /my_level/);
+});
+
+test("the mod's levels are loaded under its get_mod line, so the code below can use them, and only once", () => {
+    writeFiles(modDir, {
+        [`scripts/mods/${MOD}/${MOD}.lua`]:
+            'local mod = get_mod("test_mod")\r\n\r\nmod:command("go", "", function() end)\r\n'
+    });
+    addLevel();
+    addLevel('second_level');
+
+    const script = read(modDir, `scripts/mods/${MOD}/${MOD}.lua`);
+    assert.ok(script.indexOf('local levels = mod:dofile') < script.indexOf('mod:command'));
+    assert.equal(script.split('local levels = mod:dofile').length, 2);
+    assert.ok(!/[^\r]\n/.test(script), 'the script keeps its line endings');
+});
+
+test('a script without a get_mod line for the mod is left as it is', () => {
+    writeFiles(modDir, { [`scripts/mods/${MOD}/${MOD}.lua`]: 'local mod = get_mod("other_mod")\n' });
+
+    assert.ok(addLevel().some(line => line.startsWith('Left out "local levels = mod:dofile')));
+    assert.equal(read(modDir, `scripts/mods/${MOD}/${MOD}.lua`), 'local mod = get_mod("other_mod")\n');
 });
