@@ -9,25 +9,10 @@ import * as str from '../lib/str.js';
 import * as config from '../modules/config.js';
 import * as cfg from '../modules/cfg.js';
 
-// The uploader ignores values other than the first three and leaves the Workshop visibility as is. keep_as_is is
-// how you keep a mod Unlisted, which the uploader can't set.
-const VISIBILITIES = ['public', 'friends', 'private', 'keep_as_is'];
-
-export function checkVisibility(visibility, source) {
-    if (!VISIBILITIES.includes(visibility)) {
-        throw new Error(`Visibility "${visibility}" in ${source} must be one of: ${VISIBILITIES.join(', ')}`);
-    }
-}
-
-// Uploads mod to the workshop
+// Uploads mod to the workshop. The .cfg's visibility isn't checked: the uploader leaves the Workshop visibility as it
+// is for any value but public, friends and private, and modders rely on that to keep a mod Unlisted.
 export async function uploadMod(toolsDir, modName, changenote, skip) {
     const cfgPath = cfg.getPath(modName);
-
-    // visibility is optional
-    const visibility = cfg.getValue(await cfg.readFile(cfgPath), 'visibility', 'string');
-    if (visibility !== null) {
-        checkVisibility(visibility, `"${cfgPath}"`);
-    }
 
     // Path to .cfg
     const uploaderParams = ['-c', cfgPath, '-x'];

@@ -744,6 +744,10 @@ Moon Inn's `tools` folder with `'levels/inn/world'` listed the keep's whole leve
 the engine's source types and their editor files. The mod's `.lua` is in it too. The 8 MB limit on scanned files is
 gone, since it only kept big junk files out and could skip a big unit or animation.
 
+vmb no longer checks the visibility in `-v` and the `.cfg` (2026-12-06). It only allowed `public`, `friends`, `private`
+and `keep_as_is`, but modders put other values there to keep a mod Unlisted, which the uploader also does for any
+value but the first three. 1.9.1 didn't check it either.
+
 Building a mod without a `sources.txt` from the staging folder was tried with the SDK on a copy of an old mod. It
 crashed in the compiler because of the mod's old `core/physx_metadata` folder, the same as before this change. With
 that folder removed, it built.

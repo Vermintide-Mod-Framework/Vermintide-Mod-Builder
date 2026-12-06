@@ -96,8 +96,6 @@ async function _getPublishParams() {
         throw new Error(folderError);
     }
 
-    uploader.checkVisibility(params.visibility, '-v');
-
     // Read .cfg file if it exists, or create it based on params
     const cfgPath = cfg.getPath(modName);
     let cfgData = null;

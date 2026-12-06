@@ -35,7 +35,7 @@ See **[wiki](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/
 
 ### Workshop visibility
 
-`visibility` in `itemV2.cfg` can be `public`, `friends`, `private` or `keep_as_is`. The uploader can't make a mod Unlisted, so set it to `keep_as_is` to keep whatever visibility the mod has on the Workshop.
+`visibility` in `itemV2.cfg` can be `public`, `friends`, `private` or `keep_as_is`. The uploader can't make a mod Unlisted, so set it to `keep_as_is` to keep whatever visibility the mod has on the Workshop. Any other value works like `keep_as_is`.
 
 ### Using the game's resources
 
