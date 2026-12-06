@@ -54,7 +54,7 @@ export async function vmb(argv, configData) {
     const game = cl.get('game');
     if (game !== undefined) {
         if (String(game).trim() === '1') {
-            print.error(`vmb only supports Vermintide 2 since v2.0.0. For Vermintide 1, use vmb 1.9.1: ${VMB1_URL}`);
+            print.error(`vmb only supports Vermintide 2 since v2.0.0. For Vermintide 1, use v1.9.1: ${VMB1_URL}`);
             return 1;
         }
 

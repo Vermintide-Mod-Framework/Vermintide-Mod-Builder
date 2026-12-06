@@ -26,7 +26,7 @@ test('-g 1 and --game 1 are errors that point to vmb 1', async t => {
         assert.equal(exitCode, 1);
         assert.match(
             printed.error.join('\n'),
-            /For Vermintide 1, use vmb 1\.9\.1: https:\/\/github\.com\/.*\/releases\/tag\/1\.9\.1/
+            /For Vermintide 1, use v1\.9\.1: https:\/\/github\.com\/.*\/releases\/tag\/1\.9\.1/
         );
     }
 });
