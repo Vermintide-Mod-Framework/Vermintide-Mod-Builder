@@ -7,21 +7,22 @@ import { unzipSync } from 'fflate';
 
 import * as path from '../lib/path.js';
 
-// vmb self-update and the once-a-day notice that a new version is out. They only run from vmb.exe.
+// Implements vmb self-update and the daily check for a new release. Both only run from vmb.exe.
 
 export const REPOSITORY = 'Vermintide-Mod-Framework/Vermintide-Mod-Builder';
 const RELEASES_URL = `https://api.github.com/repos/${REPOSITORY}/releases`;
 
-// What an update replaces in vmb's folder. The release zip's mods folder is empty, so the modder's mods stay.
+// Files and folders that an update replaces in the vmb folder. The mods folder is not listed, so the user's mods stay.
 export const REPLACED = ['vmb.exe', '.template', '.template-vmf', 'resources', 'LICENSE'];
 
-// The day of the last check for the notice, in the user's folder
+// File in the user's home folder that stores the date of the last update check
 const CHECK_FILE = '.vmb-update-check';
 
-// ms the check waits for GitHub at most, when a command waits for it
+// How long the update check waits for GitHub, in milliseconds
 const CHECK_TIME_LIMIT = 10000;
 
-// "2.0.0-alpha6" or "2.0.0-alpha.6" -> { numbers: [2, 0, 0], pre: ['alpha', 6] }. Null if it isn't a version.
+// Parses "2.0.0-alpha6" or "2.0.0-alpha.6" into { numbers: [2, 0, 0], pre: ['alpha', 6] }. Returns null if the text
+// isn't a version.
 export function parseVersion(version) {
     const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.]+))?$/.exec(version);
 
@@ -29,7 +30,7 @@ export function parseVersion(version) {
         return null;
     }
 
-    // Each word and number is its own part, so alpha10 comes after alpha6
+    // Splits the pre-release tag into words and numbers, so alpha10 sorts after alpha6
     const pre = (match[4] ?? '')
         .split('.')
         .filter(part => part)
@@ -38,7 +39,7 @@ export function parseVersion(version) {
     return { numbers: match.slice(1, 4).map(Number), pre };
 }
 
-// Below 0 if a is lower than b, 0 if they're the same, above 0 if a is higher
+// Returns a negative number if a is lower than b, 0 if they are equal, and a positive number if a is higher
 export function compareVersions(a, b) {
     for (let i = 0; i < 3; i++) {
         if (a.numbers[i] !== b.numbers[i]) {
@@ -46,7 +47,7 @@ export function compareVersions(a, b) {
         }
     }
 
-    // 2.0.0 is higher than 2.0.0-alpha6
+    // A version without a pre-release tag is higher, so 2.0.0 is higher than 2.0.0-alpha6
     if (a.pre.length === 0 || b.pre.length === 0) {
         return b.pre.length - a.pre.length;
     }
@@ -63,7 +64,7 @@ export function compareVersions(a, b) {
             return partA - partB;
         }
 
-        // Numbers come before words, as in semver
+        // Numbers sort before words, as in semver
         if (typeof partA === 'number' || typeof partB === 'number') {
             return typeof partA === 'number' ? -1 : 1;
         }
@@ -74,7 +75,8 @@ export function compareVersions(a, b) {
     return a.pre.length - b.pre.length;
 }
 
-// The newest release higher than currentVersion, or null. Pre-releases only count with includePre.
+// Returns the newest release that is higher than currentVersion, or null. Pre-releases count only when includePre is
+// set.
 export function newestRelease(releases, currentVersion, includePre) {
     const current = parseVersion(currentVersion);
     let newest = null;
@@ -111,7 +113,7 @@ export async function fetchReleases(fetchFn = fetch, signal = undefined) {
     return response.json();
 }
 
-// The release's zip and its SHA-256. A release without either can't be installed.
+// Returns the name, URL and SHA-256 of the release zip. Throws if the zip or its SHA-256 is missing.
 export function releaseZip(release) {
     const name = `vmb-${release.tag_name}.zip`;
     const asset = release.assets?.find(file => file.name === name);
@@ -146,7 +148,7 @@ export async function download(zip, fetchFn = fetch) {
     return data;
 }
 
-// Writes the zip's files into stagingDir, and checks it has vmb.exe
+// Unpacks the zip into stagingDir and checks that it contains vmb.exe
 export function extract(zipData, stagingDir) {
     let files;
 
@@ -191,8 +193,8 @@ export function checkWritable(exeDir) {
     }
 }
 
-// Moves each of REPLACED from stagingDir into exeDir. What it replaces is renamed aside first, and renamed back if a
-// step fails, so a failed update leaves vmb as it was.
+// Moves each name in REPLACED from stagingDir into exeDir. Existing files are renamed aside first and restored if any
+// step fails, so a failed update leaves vmb unchanged.
 export function replace(exeDir, stagingDir) {
     const steps = [];
 
@@ -230,7 +232,7 @@ export function replace(exeDir, stagingDir) {
         throw error;
     }
 
-    // The running vmb.exe can't be deleted. The next start does it.
+    // The running vmb.exe can't be deleted now. The next start deletes it.
     for (const { aside } of steps) {
         if (aside) {
             _removeQuietly(aside);
@@ -238,7 +240,8 @@ export function replace(exeDir, stagingDir) {
     }
 }
 
-// Deletes what earlier updates set aside. One still in use, like the exe of a running vmb watch, is left for later.
+// Deletes files that earlier updates renamed aside. Files still in use, like the exe of a running vmb watch, are left
+// for a later run.
 export function removeAsideFiles(exeDir) {
     let names;
 
@@ -255,7 +258,7 @@ export function removeAsideFiles(exeDir) {
     }
 }
 
-// Updates vmb in exeDir to the newest release. log gets what it does.
+// Updates vmb in exeDir to the newest release and reports progress through log
 export async function update(exeDir, currentVersion, includePre, log, fetchFn = fetch) {
     checkWritable(exeDir);
 
@@ -292,8 +295,8 @@ export async function update(exeDir, currentVersion, includePre, log, fetchFn = 
     return release.tag_name;
 }
 
-// Starts the once-a-day check for the notice, alongside a command. Null when today's check is done.
-// A pre-release hears about pre-releases too, a full release only about full releases.
+// Starts the daily update check while a command runs, or returns null if today's check is done.
+// A pre-release version also looks for newer pre-releases.
 export function startCheck(currentVersion, { homeDir = os.homedir(), today = _today(), fetchFn = fetch } = {}) {
     const checkFile = path.combine(homeDir, CHECK_FILE);
     let lastDay = null;
@@ -301,7 +304,7 @@ export function startCheck(currentVersion, { homeDir = os.homedir(), today = _to
     try {
         lastDay = fs.readFileSync(checkFile, 'utf8').trim();
     } catch {
-        // Never checked
+        // The check file doesn't exist yet
     }
 
     if (lastDay === today) {
@@ -316,18 +319,18 @@ export function startCheck(currentVersion, { homeDir = os.homedir(), today = _to
 
     check.done = fetchReleases(fetchFn, signal)
         .then(releases => {
-            // Only once a check worked, so a day offline doesn't silence the notice
+            // Saves the date only after a successful check, so a day offline doesn't skip the notice
             fs.writeFileSync(checkFile, today + '\n');
             check.release = newestRelease(releases, currentVersion, includePre);
         })
         .catch(() => {
-            // No notice
+            // Shows no notice if the check fails or times out
         });
 
     return check;
 }
 
-// Stops the check so it can't keep vmb running, and prints the notice if its answer came in time
+// Cancels the check so it doesn't keep vmb running, then prints the notice if the check already finished
 export function finishCheck(check, log) {
     if (!check) {
         return;
@@ -337,12 +340,12 @@ export function finishCheck(check, log) {
     _notify(check, log);
 }
 
-// For help and vmb watch: prints the notice whenever the answer comes, within the time limit
+// Prints the notice when the check finishes, without cancelling it. Used by help and vmb watch.
 export function finishCheckLater(check, log) {
     check?.done.then(() => _notify(check, log));
 }
 
-// Bold yellow, so it stands out from the command's output. Plain when the output isn't a terminal or NO_COLOR is set.
+// Prints the new release notice in bold yellow. The text is plain when the output isn't a terminal or NO_COLOR is set.
 function _notify(check, log) {
     if (check.release) {
         const command = check.release.prerelease ? 'vmb self-update --pre' : 'vmb self-update';
@@ -353,7 +356,7 @@ function _notify(check, log) {
     }
 }
 
-// Where target is renamed aside: target.old, or target.old2 and up while older ones can't be deleted
+// Returns the first unused name out of target.old, target.old2, target.old3 and so on
 function _freeAsideName(target) {
     _removeQuietly(`${target}.old`);
 
@@ -370,7 +373,7 @@ function _removeQuietly(file) {
     try {
         fs.rmSync(file, { recursive: true, force: true });
     } catch {
-        // Still in use. A later start deletes it.
+        // Ignores errors, such as a file that is still in use
     }
 }
 
@@ -378,7 +381,7 @@ function _escape(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// The local date, like 2026-12-06
+// Returns today's local date, like 2026-12-06
 function _today() {
     const now = new Date();
     return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-');
