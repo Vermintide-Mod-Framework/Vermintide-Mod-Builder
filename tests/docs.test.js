@@ -62,12 +62,43 @@ test('in a terminal, headings and bold text are bold, code is cyan and links are
     assert.equal(
         docs.toText(
             '### Notes\n\n' +
-                '**Run** `vmb sync` after [build](Command-Build). See [Mod Templates](Mod-Templates) and [the wiki](https://example.com).\n\n' +
+                '**Run** `vmb sync` after [build](Command-Build).\n' +
+                'See [Mod Templates](Mod-Templates) and [the wiki](https://example.com).\n\n' +
                 '    vmb build\n'
         ),
         `${bold('NOTES')}\n\n` +
-            `${bold('Run')} ${cyan('vmb sync')} after ${underline('build')}. ` +
+            `${bold('Run')} ${cyan('vmb sync')} after ${underline('build')}.\n` +
             `See Mod Templates (${cyan('vmb help mod-templates')}) and the wiki (${underline('https://example.com')}).\n\n` +
             cyan('    vmb build')
     );
+});
+
+test('text is wrapped between words, list items are indented, and code is kept whole', t => {
+    const columns = process.stdout.columns;
+    process.stdout.columns = 30;
+    t.after(() => (process.stdout.columns = columns));
+
+    assert.equal(
+        docs.toText(
+            'Run `vmb sync my_mod` after changing files.\n\n' +
+                '- Put `a_very_long_file_name_overlay.png` on top of it.\n\n' +
+                '    vmb build <mod_name1> <mod_name2> [--verbose]\n'
+        ),
+        'Run vmb sync my_mod after\n' +
+            'changing files.\n\n' +
+            '- Put\n' +
+            '  a_very_long_file_name_overlay.png\n' +
+            '  on top of it.\n\n' +
+            '    vmb build <mod_name1> <mod_name2> [--verbose]'
+    );
+
+    // Wider terminals are capped
+    process.stdout.columns = 500;
+    const longest = Math.max(
+        ...docs
+            .toText(`${'word '.repeat(60)}`)
+            .split('\n')
+            .map(line => line.length)
+    );
+    assert.ok(longest <= 100);
 });
