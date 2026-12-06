@@ -13,6 +13,13 @@ export default async function taskResolve() {
         return exitCode;
     }
 
+    if (!(await modTools.findContentDir())) {
+        print.log(
+            'Modding Tools Content not found, so only source_dirs are searched. ' +
+                "Files in sources.txt that aren't in source_dirs stay listed."
+        );
+    }
+
     for (const { modName, error } of await modTools.validateModNames(modNames, false)) {
         if (error) {
             print.error(`\n${error}`);

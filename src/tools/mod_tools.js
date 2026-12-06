@@ -221,36 +221,64 @@ export async function getModToolsDir() {
     return toolsDir;
 }
 
-// Returns the Content's "content" folder, from Steam or the fallback path. Looked up once, then kept in config, where
-// the level and resolve code reads it.
+// Returns the Content's "content" folder, from Steam or the fallback path. Throws if it isn't installed. Once found,
+// it's kept in config, where the level and resolve code reads it.
 export async function getContentDir() {
     if (config.has('contentDir')) {
         return config.get('contentDir');
     }
 
-    const contentId = config.get('contentId');
-    let appDir;
+    const appDir = await _getContentAppDir(false);
+    const contentDir = await _keepContentDir(appDir);
 
-    if (!config.get('useFallback')) {
-        try {
-            appDir = await getAppDir(contentId);
-        } catch (error) {
-            print.error(error);
-        }
-
-        if (!appDir) {
-            print.error('Modding Tools Content folder not found, using fallback.');
-        }
-    }
-
-    appDir ||= config.get('fallbackContentDir');
-
-    const contentDir = path.combine(appDir, 'content');
-    if (!(await pfs.accessibleFile(path.combine(contentDir, 'scripts/boot.lua')))) {
+    if (!contentDir) {
         throw new Error(
             `Modding Tools Content not found in "${appDir}".\n` +
                 `You need to install it from Steam client or specify a valid fallback path.`
         );
+    }
+
+    return contentDir;
+}
+
+// Like getContentDir, for commands that work without the Content: returns null if it isn't installed, and prints
+// nothing
+export async function findContentDir() {
+    if (config.has('contentDir')) {
+        return config.get('contentDir');
+    }
+
+    return _keepContentDir(await _getContentAppDir(true));
+}
+
+// The Content's folder from Steam, or the fallback path if Steam doesn't have it
+async function _getContentAppDir(quiet) {
+    if (config.get('useFallback')) {
+        return config.get('fallbackContentDir');
+    }
+
+    let appDir;
+    try {
+        appDir = await getAppDir(config.get('contentId'));
+    } catch (error) {
+        if (!quiet) {
+            print.error(error);
+        }
+    }
+
+    if (!appDir && !quiet) {
+        print.error('Modding Tools Content folder not found, using fallback.');
+    }
+
+    return appDir || config.get('fallbackContentDir');
+}
+
+// Keeps the Content's "content" folder in config and returns it, or returns null if the Content isn't there
+async function _keepContentDir(appDir) {
+    const contentDir = path.combine(appDir, 'content');
+
+    if (!(await pfs.accessibleFile(path.combine(contentDir, 'scripts/boot.lua')))) {
+        return null;
     }
 
     config.set('contentDir', contentDir);

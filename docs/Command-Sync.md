@@ -9,3 +9,5 @@ Rewrite `levels.lua` and add anything that's missing in the Content for the leve
 It also makes the Content's links to the mod again. ToolCenter doesn't notice changes made to the mod's files outside the editor until the links are made again. Compile in ToolCenter afterwards.
 
 Also adds each level's occlusion culling tome to the packages once it's been computed.
+
+Without the Content, it does nothing.

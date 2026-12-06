@@ -2,10 +2,12 @@
 
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 import * as cl from '../src/modules/cl.js';
 import * as config from '../src/modules/config.js';
 import taskSync from '../src/tasks/sync.js';
+import * as levelAdder from '../src/tools/level_adder.js';
 import { makeTempDir, removeTempDir, makeMod, writeFiles } from './helpers.js';
 
 const MOD = 'test_mod';
@@ -32,13 +34,12 @@ async function runSync(args = []) {
     return taskSync();
 }
 
-test('vmb sync works without the Content for a mod with no levels', async () => {
+test('vmb sync does nothing without the Content, and succeeds', async () => {
     assert.equal(await runSync([MOD]), 0);
     assert.equal(await runSync(), 0);
-});
 
-test('vmb sync fails without the Content for a mod with levels', async () => {
     writeFiles(`${dir}/mods/${MOD}`, { 'config.json': JSON.stringify({ levels: { my_level: {} } }) });
 
-    assert.equal(await runSync([MOD]), 1);
+    assert.equal(await runSync([MOD]), 0);
+    assert.ok(!fs.existsSync(levelAdder.levelsScriptFile(MOD)));
 });

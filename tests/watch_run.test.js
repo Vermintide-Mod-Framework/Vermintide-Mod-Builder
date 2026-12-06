@@ -103,9 +103,10 @@ test('watch sees changes when the mods folder is inside a folder starting with a
     assert.equal(await buildsAfter(base, useCrate(modDir)), 1);
 });
 
-test('watch runs sync on a mod with no levels when the Content is not installed', async () => {
+test('watch runs without the Content, and sync does nothing', async () => {
     const modDir = `${dir}/mods/${MOD}`;
     makeMod(modDir, MOD);
+    writeFiles(modDir, { 'config.json': JSON.stringify({ levels: { my_level: {} } }) });
     writeFiles(dir, {
         '.vmbrc': JSON.stringify({
             mods_dir: `${dir}/mods`,
@@ -119,7 +120,7 @@ test('watch runs sync on a mod with no levels when the Content is not installed'
         'watch',
         MOD,
         '--actions',
-        'sync',
+        'sync,resolve',
         '--no-workshop',
         '--rc',
         dir
@@ -134,7 +135,8 @@ test('watch runs sync on a mod with no levels when the Content is not installed'
         }
 
         assert.ok(output.includes(`Watching ${MOD}`), output);
-        assert.doesNotMatch(output, /Content not found/);
+        assert.match(output, /Modding Tools Content not found, so sync does nothing/);
+        assert.doesNotMatch(output, /Stopped/);
     } finally {
         watch.kill();
     }

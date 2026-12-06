@@ -25,3 +25,5 @@ The `resolve` section of the mod's `config.json`:
 Paths can be given with or without extension. `*` matches any part of a name, `**` any number of folders.
 
 To look in other folders besides the Content, add them to `source_dirs` in .vmbrc.
+
+Without the Content, it only looks in `source_dirs`. Files already in `sources.txt` that it can't find there stay listed.

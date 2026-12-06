@@ -85,11 +85,6 @@ export function removeSoundbankFromLevels(modName, bankResource, done) {
     }
 }
 
-// Whether config.json lists levels. Only mods with levels need the Content.
-export function hasLevels(modName) {
-    return Object.keys(modConfig.read(modName).levels).length > 0;
-}
-
 // Rewrites levels.lua, makes the links again, and re-adds anything missing in the Content for every level in
 // config.json. Returns the level names and messages.
 export function syncLevels(modName) {

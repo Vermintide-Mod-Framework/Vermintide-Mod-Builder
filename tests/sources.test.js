@@ -199,3 +199,39 @@ test('staging keeps a listed file whose folder is already staged with different 
         'material = "units/props/barrel/barrel_mat"\n'
     );
 });
+
+// As if the Content isn't installed, with a source_dirs folder that has a crate
+function removeContent() {
+    writeFiles(`${dir}/extra`, { 'units/extra/crate.unit': 'crate\n' });
+    config.set('contentDir', undefined, 'useFallback', true, 'fallbackContentDir', `${dir}/no_content`, 'sourceDirs', [
+        `${dir}/extra`
+    ]);
+}
+
+test("without the Content, resolve searches source_dirs and keeps the listed files it can't check", async () => {
+    await sources.resolve('my_mod');
+    const before = listed();
+    removeContent();
+
+    assert.equal((await sources.resolve('my_mod')).changed, false);
+
+    writeFiles(modDir, { 'scripts/mods/my_mod/crate.lua': 'spawn("units/extra/crate")\n' });
+    await sources.resolve('my_mod');
+
+    assert.deepEqual(
+        listed(),
+        [...before, 'units/extra/crate.unit'].sort((a, b) => (a < b ? -1 : 1))
+    );
+    assert.equal(listed()[0], 'global.script_flow_nodes');
+});
+
+test('without the Content, a mod staged from source_dirs builds, and one that needs the Content says so', async () => {
+    removeContent();
+    writeFiles(modDir, { 'sources.txt': 'units/extra/crate.unit\n' });
+
+    await sources.stage('my_mod', `${dir}/staging`);
+    assert.equal(read(`${dir}/staging`, 'units/extra/crate.unit'), 'crate\n');
+
+    writeFiles(modDir, { 'sources.txt': 'units/enemies/rat/rat.unit\n' });
+    await assert.rejects(sources.stage('my_mod', `${dir}/staging`), /the Modding Tools Content wasn't found/);
+});

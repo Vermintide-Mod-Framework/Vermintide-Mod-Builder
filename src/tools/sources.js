@@ -52,9 +52,12 @@ const MAX_TEXT_FILE_SIZE = 8 * 1024 * 1024;
 // A resource path in double or single quotes, e.g. "units/props/barrel_01" or 'units/props/inn/*'
 const REFERENCE_PATTERN = /(["'])([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.*-]+)+)\1/g;
 
-// The Content first, then source_dirs
+// The Content first, if it's installed, then source_dirs
 async function _getRoots() {
-    return [await modTools.getContentDir(), ...config.get('sourceDirs')];
+    const contentDir = await modTools.findContentDir();
+    const sourceDirs = config.get('sourceDirs');
+
+    return { hasContent: !!contentDir, sourceRoots: contentDir ? [contentDir, ...sourceDirs] : sourceDirs };
 }
 
 function _listFile(modName) {
@@ -73,27 +76,35 @@ export function listedCount(modName) {
         return null;
     }
 
-    return fs
-        .readFileSync(_listFile(modName), 'utf8')
-        .split(/\r?\n/)
-        .filter(line => line).length;
+    return _readList(_listFile(modName)).length;
 }
 
 // Writes sources.txt, but only if it changed, so vmb watch doesn't see a change that isn't there
 export async function resolve(modName) {
     const modDir = config.modDir(modName);
-    const sourceRoots = await _getRoots();
+    const listFile = _listFile(modName);
+    const { hasContent, sourceRoots } = await _getRoots();
     const settings = _resolveSettings(modName);
 
-    const topLevelFiles = TOP_LEVEL_FILES.filter(name =>
-        sourceRoots.some(root => fs.existsSync(path.combine(root, name)))
+    // Without the Content, the files sources.txt lists from it can't be checked, so they stay listed
+    const unchecked = hasContent || !hasList(modName) ? [] : _listedNowhere(listFile, sourceRoots);
+
+    const topLevelFiles = TOP_LEVEL_FILES.filter(
+        name => unchecked.includes(name) || sourceRoots.some(root => fs.existsSync(path.combine(root, name)))
     );
     // The mod's ignored_dirs aren't compiled, so what they reference isn't needed
     const skippedDirs = [...(await modTools.getBundleDirs(modName)), ...modConfig.ignoredDirs(modName)];
     const used = _filesUsed(_modFiles(modDir, skippedDirs), sourceRoots, new Map(), modDir, settings);
 
-    const lines = [...topLevelFiles, ...[...used.values()].map(source => source.relative).sort()];
-    const listFile = _listFile(modName);
+    // Lower-case relative path -> relative path
+    const otherFiles = new Map([...used.values()].map(source => [source.relative.toLowerCase(), source.relative]));
+    for (const relative of unchecked.filter(relative => !TOP_LEVEL_FILES.includes(relative))) {
+        if (!otherFiles.has(relative.toLowerCase())) {
+            otherFiles.set(relative.toLowerCase(), relative);
+        }
+    }
+
+    const lines = [...topLevelFiles, ...[...otherFiles.values()].sort()];
     const text = lines.join('\n') + '\n';
     const changed = !fs.existsSync(listFile) || fs.readFileSync(listFile, 'utf8') !== text;
 
@@ -178,7 +189,6 @@ export async function stage(modName, stagingDir) {
     const modDir = config.modDir(modName);
     // resolve doesn't list what the ignored_dirs use, so they can't be compiled
     const skippedDirs = [...(await modTools.getBundleDirs(modName)), ...modConfig.ignoredDirs(modName)];
-    // A mod without sources.txt uses no game files, and needs no Content
     const gameFiles = hasList(modName) ? _filesListed(_listFile(modName), await _getRoots()) : [];
 
     // Lower-case relative path -> { relative, file }. Windows paths ignore case, so neither does this.
@@ -254,15 +264,18 @@ function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
 }
 
 // Reads sources.txt into a list of { relative, file }. The first source folder that has the file wins.
-function _filesListed(listFile, sourceRoots) {
+function _filesListed(listFile, { hasContent, sourceRoots }) {
     const listed = [];
 
-    for (const relative of fs.readFileSync(listFile, 'utf8').split(/\r?\n/)) {
-        if (!relative) {
-            continue;
-        }
-
+    for (const relative of _readList(listFile)) {
         const root = sourceRoots.find(sourceRoot => fs.existsSync(path.combine(sourceRoot, relative)));
+
+        if (!root && !hasContent) {
+            throw new Error(
+                `"${relative}" in "${listFile}" isn't in source_dirs, and the Modding Tools Content wasn't found. ` +
+                    `Install it from Steam client or specify a valid fallback path.`
+            );
+        }
 
         if (!root) {
             throw new Error(`"${relative}" in "${listFile}" is in none of the source folders. Run vmb resolve again.`);
@@ -272,6 +285,20 @@ function _filesListed(listFile, sourceRoots) {
     }
 
     return listed;
+}
+
+// The files in sources.txt that none of the source folders has
+function _listedNowhere(listFile, sourceRoots) {
+    return _readList(listFile).filter(
+        relative => !sourceRoots.some(sourceRoot => fs.existsSync(path.combine(sourceRoot, relative)))
+    );
+}
+
+function _readList(listFile) {
+    return fs
+        .readFileSync(listFile, 'utf8')
+        .split(/\r?\n/)
+        .filter(line => line);
 }
 
 // Lower case for comparing Windows paths

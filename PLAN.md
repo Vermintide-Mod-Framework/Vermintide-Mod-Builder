@@ -699,8 +699,14 @@ Then the user asked for the review's cleanup and its untested parts (2026-12-06)
 - `levels.lua` writes each key as `["name"]`, so a level named after a Lua keyword such as `end` works.
 
 The second review (2026-12-06) found that `vmb sync` and `vmb watch` looked for the Content before anything else, so
-they failed for every mod without it. The user asked for that to be fixed. They now look for the Content only when a
-mod has levels in `config.json`. Watch also looks when a level was added while it runs.
+they failed for every mod without it. The user asked for that to be fixed, and then for the Content to be optional
+wherever it can be. `modTools.findContentDir` returns null when it isn't installed:
+
+- Sync, alone or in watch, does nothing without it, even for a mod with levels. Watch looks again on each run.
+- Resolve only searches `source_dirs`. The files already in `sources.txt` that aren't there stay listed, since
+  resolve can't tell whether the mod still uses them.
+- Staging a file that's only in the Content says the Content wasn't found.
+- `add level`, `remove level`, `add soundbank` and `remove soundbank` still need it, since setting it up is their job.
 
 Building a mod without a `sources.txt` from the staging folder was tried with the SDK on a copy of an old mod. It
 crashed in the compiler because of the mod's old `core/physx_metadata` folder, the same as before this change. With
