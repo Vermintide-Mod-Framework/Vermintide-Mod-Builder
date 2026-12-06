@@ -64,7 +64,7 @@ export async function vmb(argv, configData) {
     const isHelp = cl.get('help') || !taskName || taskName === 'help';
 
     // vmb.exe checks once a day for a new version while the command runs
-    const updateCheck = process.pkg && taskName !== 'update' ? updater.startCheck(packageJson.version) : null;
+    const updateCheck = process.pkg && taskName !== 'self-update' ? updater.startCheck(packageJson.version) : null;
 
     const exitCode = await _runCommand(taskName, isHelp, configData);
 
@@ -86,8 +86,8 @@ async function _runCommand(taskName, isHelp, configData) {
     }
 
     // Needs no .vmbrc or mods folder
-    if (taskName === 'update') {
-        return await taskManager.runTask('update');
+    if (taskName === 'self-update') {
+        return await taskManager.runTask('self-update');
     }
 
     // Read config from file or object

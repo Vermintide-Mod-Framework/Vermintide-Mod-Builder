@@ -9,9 +9,9 @@ import * as cl from '../modules/cl.js';
 import * as updater from '../tools/updater.js';
 
 // Replaces vmb with the newest release from GitHub
-export default async function taskUpdate() {
+export default async function taskSelfUpdate() {
     if (!process.pkg) {
-        print.error('vmb update only works in vmb.exe. To update vmb run from source, use git.');
+        print.error('vmb self-update only works in vmb.exe. To update vmb run from source, use git.');
         return 1;
     }
 

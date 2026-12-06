@@ -38,7 +38,7 @@ export default function taskHelp(taskName) {
                 '  vmb upload  {<mod_name1> <mod_name2>... | --all}  [-n <changenote>] [--open] [--skip]\n\n' +
                 '  vmb open    {<mod_name> | --id <item_id>}\n\n' +
                 '  vmb config  [--<key1>=<value1> --<key2>=<value2>...]\n\n' +
-                '  vmb update  [--pre]\n\n' +
+                '  vmb self-update [--pre]\n\n' +
                 'For more information on specific commands:\n' +
                 '  vmb help <command>\n' +
                 '  vmb      <command> --help\n\n' +

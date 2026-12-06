@@ -483,9 +483,11 @@ named "VMB v<version>" as the earlier ones, with generated notes. The master wor
 Node 26 too (it still ran `npm ci`), and only releases versions without a pre-release part, so the two never publish
 the same version.
 
-## vmb update
+## vmb self-update
 
-`vmb update [--pre]` replaces vmb with the newest release from GitHub (the user asked, 2026-12-06).
+`vmb self-update [--pre]` replaces vmb with the newest release from GitHub (the user asked, 2026-12-06). It was
+`vmb update` until 2.0.0-alpha12; renamed because that read like updating a mod (the user agreed, 2026-12-06). There
+is no alias: it only shipped in alphas.
 
 0. It checks that it can write in vmb's own folder, `path.dirname(process.execPath)`, before downloading anything. A
    folder it can't write to, such as one under Program Files, is an error that says so.
@@ -529,7 +531,7 @@ below.
 ### The update notice
 
 Once a day, a command run from the exe also checks for a newer release, and prints at the end that one is out and
-how to get it (`vmb update`, or `vmb update --pre`) (the user asked, 2026-12-06).
+how to get it (`vmb self-update`, or `vmb self-update --pre`) (the user asked, 2026-12-06).
 
 - The running version decides which releases count: a pre-release hears about pre-releases too, a full release only
   about full releases.
@@ -551,7 +553,7 @@ how to get it (`vmb update`, or `vmb update --pre`) (the user asked, 2026-12-06)
   notice and ended in 0.6 to 1.9 seconds.
 - A check that waits gives up after 10 seconds (`AbortSignal.timeout`), so a stalled connection can't keep vmb
   running.
-- `vmb update` itself doesn't print the notice.
+- `vmb self-update` itself doesn't print the notice.
 - The notice is bold yellow, so it stands out from the command's output (the user asked, 2026-12-06). It uses Node's
   `util.styleText`, which leaves it plain when the output isn't a terminal or `NO_COLOR` is set.
 

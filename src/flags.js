@@ -62,7 +62,7 @@ const COMMAND_FLAGS = {
     add: {},
     remove: {},
     sync: {},
-    update: { pre: {} }
+    'self-update': { pre: {} }
 };
 
 function _allFlags() {

@@ -1,6 +1,6 @@
 Update vmb to the newest release.
 
-    vmb update [--pre]
+    vmb self-update [--pre]
 
 ### Description
 

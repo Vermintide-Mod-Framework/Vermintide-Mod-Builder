@@ -7,7 +7,7 @@ import { unzipSync } from 'fflate';
 
 import * as path from '../lib/path.js';
 
-// vmb update and the once-a-day notice that a new version is out. They only run from vmb.exe.
+// vmb self-update and the once-a-day notice that a new version is out. They only run from vmb.exe.
 
 export const REPOSITORY = 'Vermintide-Mod-Framework/Vermintide-Mod-Builder';
 const RELEASES_URL = `https://api.github.com/repos/${REPOSITORY}/releases`;
@@ -268,7 +268,7 @@ export async function update(exeDir, currentVersion, includePre, log, fetchFn = 
         log(`vmb ${currentVersion} is up to date`);
 
         if (preRelease) {
-            log(`A newer pre-release is out, ${preRelease.tag_name}. To get it, run vmb update --pre.`);
+            log(`A newer pre-release is out, ${preRelease.tag_name}. To get it, run vmb self-update --pre.`);
         }
 
         return null;
@@ -345,7 +345,7 @@ export function finishCheckLater(check, log) {
 // Bold yellow, so it stands out from the command's output. Plain when the output isn't a terminal or NO_COLOR is set.
 function _notify(check, log) {
     if (check.release) {
-        const command = check.release.prerelease ? 'vmb update --pre' : 'vmb update';
+        const command = check.release.prerelease ? 'vmb self-update --pre' : 'vmb self-update';
         log(
             '\n' +
                 util.styleText(['bold', 'yellow'], `vmb ${check.release.tag_name} is out. To get it, run ${command}.`)

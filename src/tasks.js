@@ -11,7 +11,7 @@ import info from './tasks/info.js';
 import add from './tasks/add.js';
 import remove from './tasks/remove.js';
 import sync from './tasks/sync.js';
-import update from './tasks/update.js';
+import selfUpdate from './tasks/self_update.js';
 
 export const tasks = {
     // Prints all existing commands with params
@@ -57,5 +57,5 @@ export const tasks = {
     sync,
 
     // Replaces vmb with the newest release from GitHub
-    update
+    'self-update': selfUpdate
 };

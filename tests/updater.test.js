@@ -193,7 +193,7 @@ test('update installs the newest release, and says when vmb is up to date', asyn
     await updater.update(`${dir}/vmb`, '2.0.0-alpha6', false, line => lines.push(line), fakeGitHub(releases, zipData));
     assert.deepEqual(lines, [
         'vmb 2.0.0-alpha6 is up to date',
-        'A newer pre-release is out, 2.0.0-alpha7. To get it, run vmb update --pre.'
+        'A newer pre-release is out, 2.0.0-alpha7. To get it, run vmb self-update --pre.'
     ]);
 });
 
@@ -213,7 +213,7 @@ test('the notice checks once a day, and only counts a check that worked', async 
     const lines = [];
     updater.finishCheck(check, line => lines.push(line));
 
-    assert.deepEqual(lines, ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb update --pre.']);
+    assert.deepEqual(lines, ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb self-update --pre.']);
     assert.equal(read(dir, '.vmb-update-check'), '2026-12-06\n');
     assert.equal(updater.startCheck('2.0.0-alpha6', { ...options, fetchFn: fakeGitHub(releases) }), null);
 
@@ -238,7 +238,7 @@ test('vmb watch prints the notice whenever the answer comes', async () => {
     await check.done;
     await Promise.resolve();
 
-    assert.deepEqual(lines, ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb update --pre.']);
+    assert.deepEqual(lines, ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb self-update --pre.']);
 });
 
 test("a check that hasn't answered when the command ends is aborted and prints nothing", async () => {

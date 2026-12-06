@@ -99,7 +99,7 @@ When it starts, it runs `sync` once for each mod, to catch up on changes made wh
 
 ### Updating vmb
 
-`vmb update` installs the newest release from GitHub in vmb's folder, and `vmb update --pre` takes pre-releases too. It replaces `vmb.exe`, `.template`, `.template-vmf`, `resources` and `LICENSE`, so changes you made to a template are lost. Your mods are left alone. Once a day, other commands also check for a new version and say at the end when one is out.
+`vmb self-update` installs the newest release from GitHub in vmb's folder, and `vmb self-update --pre` takes pre-releases too. It replaces `vmb.exe`, `.template`, `.template-vmf`, `resources` and `LICENSE`, so changes you made to a template are lost. Your mods are left alone. Once a day, other commands also check for a new version and say at the end when one is out.
 
 ### Building VMB executable
 
