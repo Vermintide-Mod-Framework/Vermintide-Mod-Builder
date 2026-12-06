@@ -22,6 +22,22 @@ A Windows CLI program created to ease the ever-growing pain of creating, buildin
 - [sync](Command-Sync) - set up a mod's levels in the Modding Tools Content again
 - [self-update](Command-Self-update) - update vmb to the newest release
 
+### How Things Fit Together
+
+**The game** loads the mods you're subscribed to on the Steam Workshop. You turn them on in the launcher's mod list.
+
+**Vermintide Mod Framework (VMF)** is a mod that other mods are built on. Mods made from vmb's default template need it. It has to be first in the mod list.
+
+**Custom Missions Support** is a mod that puts other mods' levels on the map. A mod with levels needs it, listed after VMF and before the mod.
+
+**The Workshop** holds your mod's item. [create](Command-Create) and [publish](Command-Publish) make the item, and [upload](Command-Upload) uploads a new version. Subscribe to your own mod, so the game finds it.
+
+**The Modding Tools** have the compiler and its `core` folder. [build](Command-Build) compiles your mod with them. Then it copies the result to the mod's bundle folder and to its Workshop folder, so you can try it in the game before uploading.
+
+**The Modding Tools Content** has the game's own source files, like its units, textures and levels. A mod that only has scripts doesn't need it. To use the game's assets, [resolve](Command-Resolve) lists the files your mod uses, and build compiles them along with it.
+
+**The level editor and ToolCenter** only work inside the Content. [add level](Command-Add) links the mod's levels into the Content, so the editor saves straight to the mod and ToolCenter can run the level. ToolCenter runs the game without mods, so vmb's files in the Content set the level up there instead of Custom Missions. [sync](Command-Sync) sets this up again.
+
 ### Parameters
 
 `-f <mods_folder>` or `--folder <mods_folder>` - temporarily sets current mods folder. This path can be relative or absolute. If the path isn't absolute, it will be relative to the current working directory. The path must already exist. To use current working directory put `.` as the path.
