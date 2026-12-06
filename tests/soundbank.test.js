@@ -16,7 +16,7 @@ const MOD_PACKAGE = `resource_packages/${MOD}/${MOD}.package`;
 const LEVEL_PACKAGE = `resource_packages/levels/${MOD}/${LEVEL}.package`;
 const WWISE_VERSION = Buffer.from('84000000', 'hex');
 
-// The SDK's folder. The exporter in it is faked.
+// The Modding Tools' folder. The exporter in it is faked.
 const TOOLS = 'C:/sdk';
 
 let dir, content, modDir, generated;
@@ -43,7 +43,7 @@ function generate(wwiseName) {
     return `${generated}/${wwiseName}.bnk`;
 }
 
-// Makes the SDK's exporter write what it writes for one bank, with these streams
+// Makes the Modding Tools' exporter write what it writes for one bank, with these streams
 function fakeExporter(streams = []) {
     mock.method(childProcess, 'spawnSync', (exe, [platform, , gameDir, wwiseDir, bankList]) => {
         assert.equal(exe, `${TOOLS}/sdk/tools/wwise/wwise_exporter.exe`);

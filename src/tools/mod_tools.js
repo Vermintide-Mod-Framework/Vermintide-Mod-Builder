@@ -201,18 +201,18 @@ export async function getModToolsDir() {
         }
 
         if (!toolsDir) {
-            print.error('Vermintide mod SDK folder not found, using fallback.');
+            print.error('Modding Tools folder not found, using fallback.');
         }
     }
 
     // Use fallback path if no found
     toolsDir ||= config.get('fallbackToolsDir');
 
-    // Check that the path is correct by finding stingray exe inside the app
-    if (!(await pfs.accessibleFile(path.combine(toolsDir, config.get('stingrayDir'), config.get('stingrayExe'))))) {
+    // Check that the path is correct by finding the compiler inside the app
+    if (!(await pfs.accessibleFile(path.combine(toolsDir, config.get('compilerDir'), config.get('compilerExe'))))) {
         throw new Error(
             `Mod tools not found in "${toolsDir}".\n` +
-                `You need to install Vermintide Mod Tools from Steam client or specify a valid fallback path.`
+                `You need to install Vermintide 2 Modding Tools from the Steam client or specify a valid fallback path.`
         );
     }
 

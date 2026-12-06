@@ -34,7 +34,7 @@ export default async function taskPublish() {
     const modDir = config.modDir(modName);
 
     try {
-        // Get path to sdk
+        // Get path to the Modding Tools
         const toolsDir = await modTools.getModToolsDir();
 
         // Build mod

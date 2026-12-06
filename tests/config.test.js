@@ -85,7 +85,7 @@ test('a vmb 1 .vmbrc keeps its Vermintide 2 settings under their own keys, and l
         fallback_steamapps_dir: 'D:/Steam/steamapps/'
     });
 
-    // vmb 1's own default for the SDK folder was wrong, so the setting gets vmb 2's
+    // vmb 1's own default for the Modding Tools folder was wrong, so the setting gets vmb 2's
     assert.equal(config.get('fallbackToolsDir'), 'C:/Program Files (x86)/Steam/steamapps/common/Vermintide 2 SDK/');
     assert.equal(config.get('toolsId'), '999999');
 });

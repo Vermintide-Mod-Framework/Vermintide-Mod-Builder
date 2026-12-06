@@ -210,8 +210,8 @@ export async function stage(modName, stagingDir) {
 }
 
 // The compiler reads root_packages from bundle_stripping.sjson and builds only those packages and what they use.
-// With false it builds every package it sees, which includes the SDK's core packages, about 1 MB in every mod. So
-// the roots are the mod's own packages, unless config.json sets root_packages.
+// With false it builds every package it sees, which includes the Modding Tools' core packages, about 1 MB in every
+// mod. So the roots are the mod's own packages, unless config.json sets root_packages.
 function _writeStrippingFile(modName, modFiles, stagingDir) {
     let roots = modConfig.rootPackages(modName);
 
@@ -466,7 +466,7 @@ function _removeUnneeded(needed, stagingDir) {
     _removeEmptyDirs(stagingDir);
 }
 
-// The compiler still sees empty folders. An empty core folder would shadow the SDK's.
+// The compiler still sees empty folders. An empty core folder would shadow the Modding Tools' one.
 function _removeEmptyDirs(dir) {
     for (const entry of _entries(dir)) {
         if (!entry.isDirectory) {

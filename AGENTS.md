@@ -15,8 +15,8 @@ It needs Node.js 26 and pnpm.
 Run all three checks before every commit. The workflows run them too. `pnpm exe` builds `vmb.exe`, and `pnpm build`
 builds it with the release zip.
 
-The tests don't need the game, the SDK or Steam. They work on temporary folders with a stand-in Content. Add tests for
-new behaviour in `tests/`.
+The tests don't need the game, the Modding Tools or Steam. They work on temporary folders with a stand-in Content. Add
+tests for new behaviour in `tests/`.
 
 ## Layout
 
@@ -60,7 +60,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - `vmb create` always uploads a new Workshop item. It can't reuse an existing one.
 - The visibility isn't checked. The uploader leaves the Workshop visibility as it is for any value but `public`,
   `friends` and `private`, and modders rely on that to keep a mod Unlisted. `keep_as_is` is the documented value.
-- `.cfg` files are libconfig, which the SDK's uploader reads with `libconfig.dll`. Read and write them with
+- `.cfg` files are libconfig, which the Modding Tools' uploader reads with `libconfig.dll`. Read and write them with
   `src/lib/libconfig.js`, never with regexes.
 
 ### Building
@@ -71,7 +71,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - Every build compiles a staged copy of the mod and its `sources.txt` files in the temp folder. The copy leaves out the
   bundle folders, `ignored_dirs`, and dot files unless `include_dot_files` is set.
 - Staging writes `bundle_stripping.sjson` with the mod's `.package` files as `root_packages`, or `config.json`'s
-  `root_packages`. With `false`, the compiler builds every package it sees, the SDK's `core` ones included.
+  `root_packages`. With `false`, the compiler builds every package it sees, the Modding Tools' `core` ones included.
 - A build fills the mod's bundle folder before it touches the Workshop folder, so a locked Workshop file can't leave
   the bundle folder empty.
 
@@ -115,10 +115,11 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### Sound banks
 
-- `vmb add soundbank` exports a Wwise 2018.1 `.bnk` with the SDK's exporter. It sets the bank's header to the game's
-  version, which the game checks, and names the metadata after the bank, so banks from different Wwise projects don't
-  overwrite each other's. An event's empty duration type becomes `"Unknown"`, as in the SDK's example mods.
-- `config.json` keeps each bank's `.bnk` path, relative to the mod, so `vmb add soundbank <mod>` exports every bank
+- `vmb add soundbank` exports a Wwise 2018.1 `.bnk` with the Modding Tools' exporter. It sets the bank's header to the
+  game's version, which the game checks, and names the metadata after the bank, so banks from different Wwise projects
+  don't overwrite each other's. An event's empty duration type becomes `"Unknown"`, as in the Modding Tools' example
+  mods.
+- `config.json` keeps each bank's `.bnk` path, relative to the mod, so `vmb update soundbank <mod>` exports every bank
   again.
 
 ### Watch

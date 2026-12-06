@@ -34,8 +34,8 @@ function setUp(base) {
     config.set('modsDir', modsDir, 'contentDir', content);
     levelAdder.addLevel(MOD, 'my_level');
 
-    // The SDK's compiler is a copy of node.exe. It refuses the compiler's arguments and exits, so each build prints
-    // "Building" once and fails fast.
+    // The Modding Tools' compiler is a copy of node.exe. It refuses the compiler's arguments and exits, so each build
+    // prints "Building" once and fails fast.
     const compilerDir = `${base}/sdk/sdk/engine/win64/dev`;
     fs.mkdirSync(compilerDir, { recursive: true });
     fs.copyFileSync(process.execPath, `${compilerDir}/stingray_win64_dev_x64.exe`);

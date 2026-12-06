@@ -16,13 +16,13 @@ import * as modTools from './mod_tools.js';
 
 // vmb add soundbank, update soundbank and remove soundbank.
 //
-// The bank is made in Wwise 2018.1, the version the game uses. vmb runs the SDK's exporter on it, which turns it
-// into the game's files, and fixes what the game can't load. The files go in the mod's wwise/<mod>, and the bank is
+// The bank is made in Wwise 2018.1, the version the game uses. vmb runs the Modding Tools' exporter on it, which turns
+// it into the game's files, and fixes what the game can't load. The files go in the mod's wwise/<mod>, and the bank is
 // listed in config.json, the mod's package and its levels' packages in the Content.
 //
 // The Content folder comes from config: call modTools.getContentDir() first.
 
-// The SDK's exporter, in the SDK's folder
+// The Wwise exporter, in the Modding Tools' folder
 const EXPORTER = 'sdk/tools/wwise/wwise_exporter.exe';
 
 // Wwise writes this next to the banks. The exporter reads each bank's events from it.
@@ -86,7 +86,7 @@ export function banksToUpdate(modName, bankName) {
     });
 }
 
-// Exports the banks into the mod with the SDK's exporter, and prints what was done
+// Exports the banks into the mod with the Modding Tools' exporter, and prints what was done
 export async function exportBanks(modName, banks) {
     const toolsDir = await modTools.getModToolsDir();
 
@@ -99,8 +99,8 @@ export async function exportBanks(modName, banks) {
     }
 }
 
-// Exports bankFile into the mod as bankName with the exporter in the SDK in toolsDir. Replaces the bank's files if
-// it's already there, and deletes the ones the new bank no longer uses. Returns a list of messages.
+// Exports bankFile into the mod as bankName with the exporter in the Modding Tools in toolsDir. Replaces the bank's
+// files if it's already there, and deletes the ones the new bank no longer uses. Returns a list of messages.
 export function addSoundbank(toolsDir, modName, bankName, bankFile) {
     const done = [];
 
@@ -229,7 +229,7 @@ function _export(toolsDir, modName, bankFile, wwiseName, exportDir) {
     const missing = expected.filter(name => !fs.existsSync(path.combine(outDir, name)));
 
     if (missing.length > 0) {
-        throw new Error(`The SDK's exporter didn't write ${missing.join(', ')}. It printed:\n${output}`);
+        throw new Error(`The Modding Tools' Wwise exporter didn't write ${missing.join(', ')}. It printed:\n${output}`);
     }
 
     return { outDir, names: fs.readdirSync(outDir) };

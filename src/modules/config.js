@@ -63,11 +63,11 @@ const values = {
     exeDir: undefined, // Folder with vmb executable
 
     modsDir: undefined, // Folder with mods
-    tempDir: undefined, // Folder for temp files created by stingray.exe
+    tempDir: undefined, // Folder for temp files created by the compiler
     gameId: undefined, // Steam app id of Vermintide 2
-    toolsId: undefined, // Steam app id of Vermintide 2 SDK
+    toolsId: undefined, // Steam app id of the Modding Tools
 
-    fallbackToolsDir: undefined, // Fallback Vermintide SDK folder
+    fallbackToolsDir: undefined, // Fallback Modding Tools folder
     contentId: undefined, // Steam app id of the Modding Tools Content
     fallbackContentDir: undefined, // Fallback Modding Tools Content folder
     contentDir: undefined, // The Content's "content" folder, set by modTools.getContentDir
@@ -93,7 +93,7 @@ const values = {
     modFileExtension: '.mod', // Extension of .mod file
     streamFileExtension: '.stream', // Extension of .stream file
 
-    ignoreBuildErrors: undefined, // Determines whether stingray.exe exit code should be ignored
+    ignoreBuildErrors: undefined, // Determines whether the compiler's exit code should be ignored
     useFallback: undefined, // Determines whether config paths should be used instead of looking them up
     copySource: undefined, // Should source be copied when building mods
 
@@ -101,8 +101,8 @@ const values = {
     uploaderDir: 'ugc_uploader/',
     uploaderExe: 'ugc_tool.exe',
     uploaderGameConfig: 'steam_appid.txt',
-    stingrayDir: 'sdk/engine/win64/dev/',
-    stingrayExe: 'stingray_win64_dev_x64.exe'
+    compilerDir: 'sdk/engine/win64/dev/',
+    compilerExe: 'stingray_win64_dev_x64.exe'
 };
 
 // Returns key value, throws if it's undefined

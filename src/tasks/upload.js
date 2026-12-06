@@ -34,7 +34,7 @@ export default async function taskUpload() {
     const shouldOpen = cl.get('open');
     const skip = cl.get('skip');
 
-    // Get path to sdk
+    // Get path to the Modding Tools
     let modToolsDir;
     try {
         modToolsDir = await modTools.getModToolsDir();

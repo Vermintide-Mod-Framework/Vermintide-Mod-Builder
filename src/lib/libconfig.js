@@ -1,4 +1,4 @@
-// Reads and writes libconfig text, the format of the .cfg files the SDK's uploader reads with libconfig.dll.
+// Reads and writes libconfig text, the format of the .cfg files the Modding Tools' uploader reads with libconfig.dll.
 //
 // A file is a list of settings, each `name = value;`. `:` can stand for `=`, and the `;` can be a `,` or left out.
 // A value is one of:

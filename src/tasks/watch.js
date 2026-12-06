@@ -53,7 +53,7 @@ export default async function taskWatch() {
         return 1;
     }
 
-    // Only build needs the SDK
+    // Only build needs the Modding Tools
     let toolsDir = null;
     if (actions.includes('build')) {
         try {

@@ -20,7 +20,7 @@ export default async function taskBuild() {
         return exitCode;
     }
 
-    // Find where mod sdk is
+    // Find where the Modding Tools are
     let toolsDir;
     try {
         toolsDir = await modTools.getModToolsDir();
