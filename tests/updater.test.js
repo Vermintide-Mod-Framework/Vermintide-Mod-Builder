@@ -21,6 +21,7 @@ function release(tag, { prerelease = tag.includes('-'), zip = null, digest = nul
     const name = `vmb-${tag}.zip`;
     return {
         tag_name: tag,
+        html_url: `https://example.com/releases/tag/${tag}`,
         prerelease,
         draft: false,
         assets: zip ? [{ name, browser_download_url: `https://example.com/${name}`, digest }] : []
@@ -185,7 +186,7 @@ test('update installs the newest release, and says when vmb is up to date', asyn
     assert.deepEqual(lines, [
         'Downloading vmb 2.0.0-alpha7',
         'Updated vmb from 2.0.0-alpha6 to 2.0.0-alpha7',
-        'Changelog: https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/compare/2.0.0-alpha6...2.0.0-alpha7'
+        'Changelog: https://example.com/releases/tag/2.0.0-alpha7'
     ]);
 
     lines.length = 0;

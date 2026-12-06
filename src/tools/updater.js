@@ -288,8 +288,7 @@ export async function update(exeDir, currentVersion, includePre, log, fetchFn = 
     }
 
     log(`Updated vmb from ${currentVersion} to ${release.tag_name}`);
-    // Every change between the two, however many releases apart they are
-    log(`Changelog: https://github.com/${REPOSITORY}/compare/${currentVersion}...${release.tag_name}`);
+    log(`Changelog: ${release.html_url}`);
     return release.tag_name;
 }
 
