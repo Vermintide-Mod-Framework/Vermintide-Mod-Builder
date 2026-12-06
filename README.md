@@ -38,7 +38,7 @@ VMB exists to tie together a few disparate pieces that make modding in Vermintid
 - **Custom Missions Support** is a mod that puts missions from your mods on the map. It goes after VMF and before other mods.
 - **Modding Tools** house the compiler that creates bundles the game can recognize. `vmb build` builds your mods using the compiler. Then it copies the result to their Workshop folders, so you can try them in the game before uploading.
 - **Modding Tools Content** has the game's own source files, like its units, textures, levels, etc. **It is a complete copy of the game, separate from the one the mods work in.** To use the game's assets, `vmb resolve` lists the files your mod uses, and `vmb build` compiles them along with it. **The copies of the assets are included in the bundle - they are not reused from the game.**
-- **Toolcenter** and all of its tools (level editor, unit editor, etc.) only work inside the Content. `vmb add level` links your mod's levels into it, so you can edit them and run them there. **Toolcenter runs the game without mods**.
+- **Toolcenter** and all of its tools (level editor, unit editor, etc.) only work inside the Content. `vmb add level` links your mod's levels into it, so you can edit them and run them there, and `vmb watch` keeps the link alive while you work on the level. **Toolcenter runs the game without mods**.
 
 ## Usage
 
