@@ -36,11 +36,33 @@ While working on a level, keep [watch](Command-Watch) running. It builds the mod
 
 A new level has three question mark pictures: `level_image.png` for the map (168 by 168), `small_level_image.png` for the lobby browser (97 by 58) and `loading_screen.png` (1920 by 1080). To use your own, overwrite them with pictures of the same size.
 
-The `resources` folder next to vmb.exe helps with that. Level pictures on the map are octagons, and `level_image_mask.png` has that shape, so use it to crop yours. Put `small_level_image_overlay.png` over the small picture to give it the same black edge the other levels have. Put `loading_screen_overlay.png` over the loading screen to add the dark bands that the loading text is shown on.
+The `resources` folder next to vmb.exe has files to help with that:
+
+- `level_image_mask.png` - crop your map picture with it.
+- `small_level_image_overlay.png` - put it on top of your small picture.
+- `loading_screen_overlay.png` - put it on top of your loading screen.
 
 #### Code for Toolcenter
 
-Toolcenter runs the game without mods, so your mod's scripts don't run there. To run code in Toolcenter, put a `toolcenter.lua` in the level's folder that returns a table of functions. It can have `level_settings(settings)`, `conflict_directors()`, `statistics()` and `terror_events(events)`. Each one is called after that part of the level is set up.
+Toolcenter runs the game without mods, so your mod's scripts don't run there. If the level needs code to work in Toolcenter, put it in a `toolcenter.lua` in the level's folder. It returns a table with any of these functions:
+
+- `level_settings(settings)` - change the level's settings. `settings` is the level's entry in `LevelSettings`.
+- `conflict_directors()` - add conflict directors to `ConflictDirectors`.
+- `statistics()` - add statistics to `StatisticsDefinitions`.
+- `terror_events(events)` - change the level's terror events. `events` is the table from `terror_events.lua`.
+
+For example, to give the level its own conflict director:
+
+    return {
+        level_settings = function(settings)
+            settings.conflict_settings = "my_level"
+        end,
+
+        conflict_directors = function()
+            ConflictDirectors.my_level = table.clone(ConflictDirectors.default)
+            ConflictDirectors.my_level.horde = HordeSettings.disabled
+        end,
+    }
 
 ### Sound banks
 
