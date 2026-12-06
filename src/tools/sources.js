@@ -29,28 +29,30 @@ const TOP_LEVEL_FILES = ['global.script_flow_nodes'];
 // Game code and packages, not resources. Without this, a mod's requires of game scripts would pull them into its bundle.
 const SKIPPED_EXTENSIONS = ['.lua', '.package'];
 
-// Not scanned for references
-const BINARY_EXTENSIONS = [
-    '.dds',
-    '.png',
-    '.jpg',
-    '.tga',
-    '.wav',
-    '.ogg',
-    '.wem',
-    '.bnk',
-    '.ivf',
-    '.navdata',
-    '.tome',
-    '.umbrascene',
-    '.mod_bundle',
-    '.dmp',
-    '.bsi',
-    '.bsiz',
-    '.ttf',
-    '.otf'
+// The only files scanned for references: the engine's source types that name resources, and the mod's Lua. Anything
+// else, like a script or a text file in the mod, could name a path that the mod doesn't use.
+const SCANNED_EXTENSIONS = [
+    '.animation',
+    '.common_package',
+    '.flow',
+    '.flow_editor',
+    '.level',
+    '.lua',
+    '.material',
+    '.mouse_cursor',
+    '.package',
+    '.particle_editor',
+    '.particles',
+    '.script_flow_nodes',
+    '.shader_node',
+    '.shading_environment',
+    '.state_machine',
+    '.statemachine_editor',
+    '.statemachine_settings',
+    '.texture',
+    '.unit',
+    '.wwise_dep'
 ];
-const MAX_TEXT_FILE_SIZE = 8 * 1024 * 1024;
 
 // A resource path in double or single quotes, e.g. "units/props/barrel_01" or 'units/props/inn/*'
 const REFERENCE_PATTERN = /(["'])([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.*-]+)+)\1/g;
@@ -256,7 +258,7 @@ function _modFiles(modDir, skippedDirs) {
 // its own copy of.
 function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
     const used = new Map();
-    const queue = modFiles.filter(_isText);
+    const queue = modFiles.filter(_isScanned);
     const modRealDir = _realPath(modDir);
     const realDirs = new Map();
 
@@ -274,7 +276,7 @@ function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
 
         used.set(key, source);
 
-        if (_isText(source.file)) {
+        if (_isScanned(source.file)) {
             queue.push(source.file);
         }
     };
@@ -421,23 +423,8 @@ function _listing(dir, listings) {
     return listings.get(dir);
 }
 
-function _isText(file) {
-    const extension = path.extname(file).toLowerCase();
-
-    if (BINARY_EXTENSIONS.includes(extension)) {
-        return false;
-    }
-
-    // Always scan levels, however big, since they reference everything placed in them
-    if (extension === '.level') {
-        return true;
-    }
-
-    try {
-        return fs.statSync(file).size <= MAX_TEXT_FILE_SIZE;
-    } catch {
-        return false;
-    }
+function _isScanned(file) {
+    return SCANNED_EXTENSIONS.includes(path.extname(file).toLowerCase());
 }
 
 // Copies new and changed files and keeps their mtime, so the compiler only recompiles what changed

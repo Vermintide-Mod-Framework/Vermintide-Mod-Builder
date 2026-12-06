@@ -6,7 +6,7 @@ List the game's files used by all or specified mods.
 
 Find the game's resources the mod uses in the Modding Tools Content, including everything they reference, and list them in `sources.txt` in the mod's folder. Run it again when the mod starts using something new.
 
-It looks for resource paths in double or single quotes, whatever their case. A wildcard like `"units/props/inn/*"` takes every resource in that folder. Folders whose names start with a dot and the mod's `ignored_dirs` aren't scanned.
+It looks for resource paths in double or single quotes, whatever their case. It only reads the engine's source files that name resources, such as `.unit`, `.material`, `.level` and `.flow`, and the mod's `.lua`. Other files, like scripts and notes in the mod, aren't read. A wildcard like `"units/props/inn/*"` takes every resource in that folder. Folders whose names start with a dot and the mod's `ignored_dirs` aren't scanned.
 
 [build](Command-Build) copies the mod and the listed files to the temp folder and builds from there.
 

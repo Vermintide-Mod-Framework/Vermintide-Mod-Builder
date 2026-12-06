@@ -727,6 +727,12 @@ A build deleted the old files in the bundle folder and the Workshop folder befor
 Workshop folder's old bundle was locked (EBUSY), the build stopped with the bundle folder already empty. The user asked
 (2026-12-06) for each folder to be cleaned and filled in turn: the bundle folder first, then the Workshop folder.
 
+Resolve read every file except a list of binary types. Since it follows single-quoted paths, a Python script in Red
+Moon Inn's `tools` folder with `'levels/inn/world'` listed the keep's whole level, about 5,000 files. The user asked
+(2026-12-06) for a whitelist instead. Its types come from the Content: every type whose files name resources, which are
+the engine's source types and their editor files. The mod's `.lua` is in it too. The 8 MB limit on scanned files is
+gone, since it only kept big junk files out and could skip a big unit or animation.
+
 Building a mod without a `sources.txt` from the staging folder was tried with the SDK on a copy of an old mod. It
 crashed in the compiler because of the mod's old `core/physx_metadata` folder, the same as before this change. With
 that folder removed, it built.

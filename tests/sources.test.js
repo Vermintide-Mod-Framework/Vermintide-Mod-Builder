@@ -285,3 +285,17 @@ test("bundle_stripping.sjson isn't rewritten when it hasn't changed", async () =
 
     assert.equal(fs.statSync(file).mtime.getTime(), old.getTime());
 });
+
+test("only the engine's source types and the mod's Lua are scanned, not scripts or notes", async () => {
+    writeFiles(modDir, {
+        'scripts/mods/my_mod/my_mod.lua': '',
+        'tools/convert.py': "LEVEL = 'units/enemies/rat/rat'\n",
+        'README.md': 'Uses "units/extra/crate".\n',
+        'levels/my_mod/my_level/world-1.level.backup': 'type = "units/extra/crate"\n'
+    });
+    await sources.resolve('my_mod');
+
+    assert.ok(!listed().includes('units/enemies/rat/rat.unit'));
+    assert.ok(!listed().includes('units/extra/crate.unit'));
+    assert.ok(listed().includes('units/props/barrel/barrel.unit'), 'the level is still scanned');
+});
