@@ -13,7 +13,7 @@ Level names can only have lower case letters, digits and `_`, and must start wit
 
 In the mod, this adds the level to `config.json`, creates the level's files, writes `scripts/mods/<mod_name>/levels.lua` (don't edit it) and adds the level to the mod's script, package and localization. Then it runs [resolve](Command-Resolve).
 
-vmb adds the lines that load `levels.lua` under the script's `local mod = get_mod("<mod_name>")` line, and the level's texts before the localization file's last `}`. If the script has no such line, or something comes after that `}`, vmb leaves the file as it is and prints the lines to add yourself.
+If vmb can't add to the mod's script or localization file, it leaves the file as it is and prints the lines to add yourself.
 
 The level gets question mark pictures in its folder: `level_image.png` for the map, `small_level_image.png` for the lobby browser and `loading_screen.png`. Overwrite them with your own pictures of the same size. The `resources` folder in vmb's download has a mask for the map picture's shape, the black edge for the small picture and the dark bands for the loading screen.
 

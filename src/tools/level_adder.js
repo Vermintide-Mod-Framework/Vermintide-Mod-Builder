@@ -341,8 +341,7 @@ function _addToMod(modName, levelName, done) {
                 done.push(`Added "${dofileLine}" to "${scriptFile}"`);
             } else {
                 done.push(
-                    `Couldn't add "${dofileLine}" to "${scriptFile}": it has no local mod = get_mod("${modName}") ` +
-                        `line to put it under. Add these lines under the line that gets the mod yourself:` +
+                    `Couldn't add the levels to "${scriptFile}". Add these lines under the line that gets the mod yourself:` +
                         newline +
                         lines
                 );
@@ -369,12 +368,7 @@ function _addToMod(modName, levelName, done) {
 
     // The texts go in before the last "}", so nothing can come after it
     if (end === -1 || text.slice(end + 1).trim() !== '') {
-        const reason = end === -1 ? 'it has no "}"' : 'something comes after its last "}"';
-        done.push(
-            `Couldn't add the level's texts to "${localizationFile}": ${reason}. Add these texts yourself:` +
-                newline +
-                entries
-        );
+        done.push(`Couldn't add the level's texts to "${localizationFile}". Add them yourself:` + newline + entries);
     } else {
         let before = text.slice(0, end).trimEnd();
 

@@ -477,18 +477,18 @@ test("the mod's levels are loaded under its get_mod line, so the code below can 
 test('a script without a get_mod line for the mod is left as it is, and the modder is told what to add', () => {
     writeFiles(modDir, { [`scripts/mods/${MOD}/${MOD}.lua`]: 'local mod = get_mod("other_mod")\n' });
 
-    const told = addLevel().find(line => line.startsWith('Couldn\'t add "local levels = mod:dofile'));
-    assert.match(told, /Add these lines under the line that gets the mod yourself:\n\n-- Adds the mod's levels\n/);
+    const message = addLevel().find(line => line.startsWith("Couldn't add the levels"));
+    assert.match(message, /Add these lines under the line that gets the mod yourself:\n\n-- Adds the mod's levels\n/);
     assert.equal(read(modDir, `scripts/mods/${MOD}/${MOD}.lua`), 'local mod = get_mod("other_mod")\n');
 });
 
-test('a localization file with something after its last "}" is left as it is, and the modder is told what to add', () => {
+test("a localization file vmb can't add to is left as it is, and the modder is told what to add", () => {
     const localization = `scripts/mods/${MOD}/${MOD}_localization.lua`;
     const text = 'local texts = {\n\tmod_description = {\n\t\ten = "Mine",\n\t},\n}\n\nreturn texts\n';
     writeFiles(modDir, { [localization]: text });
 
-    const told = addLevel().find(line => line.startsWith("Couldn't add the level's texts"));
-    assert.match(told, /Add these texts yourself:\n\tlevel_my_level = \{\n\t\ten = "My Level",/);
+    const message = addLevel().find(line => line.startsWith("Couldn't add the level's texts"));
+    assert.match(message, /Add them yourself:\n\tlevel_my_level = \{\n\t\ten = "My Level",/);
     assert.equal(read(modDir, localization), text);
 });
 
