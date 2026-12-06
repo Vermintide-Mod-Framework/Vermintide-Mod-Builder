@@ -46,9 +46,10 @@ end
 for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 	add_level_statistics(level.name)
 
-	local toolcenter = require("levels/" .. level.mod .. "/" .. level.name .. "/toolcenter")
+	local file = "levels/" .. level.mod .. "/" .. level.name .. "/toolcenter"
+	local toolcenter = Application.can_get("lua", file) and require(file)
 
-	if toolcenter.statistics then
+	if toolcenter and toolcenter.statistics then
 		toolcenter.statistics()
 	end
 end

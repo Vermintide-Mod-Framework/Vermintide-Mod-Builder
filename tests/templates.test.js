@@ -39,7 +39,10 @@ test('the statistics file adds statistics for each level in vmb_levels.lua, then
         text,
         /\nfor _, level in ipairs\(require\("scripts\/settings\/dlcs\/vmb\/vmb_levels"\)\) do\n\tadd_level_statistics\(level\.name\)\n/
     );
-    assert.match(text, /\tif toolcenter\.statistics then\n\t\ttoolcenter\.statistics\(\)\n\tend\nend\n$/);
+    assert.match(
+        text,
+        /\tif toolcenter and toolcenter\.statistics then\n\t\ttoolcenter\.statistics\(\)\n\tend\nend\n$/
+    );
     assert.doesNotMatch(text, /LevelDifficultyDBNames|mission_streak/);
 });
 

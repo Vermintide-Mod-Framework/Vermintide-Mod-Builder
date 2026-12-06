@@ -42,7 +42,6 @@ export function addLevel(modName, levelName) {
     }
 
     _makeLevelFiles(modName, levelName, done);
-    _makeToolCenterScript(modName, levelName, done);
 
     const settings = modConfig.read(modName);
     if (!settings.levels[levelName]) {
@@ -103,7 +102,6 @@ export function syncLevels(modName) {
     }
 
     for (const levelName of levelNames) {
-        _makeToolCenterScript(modName, levelName, done);
         contentSetup.register(modName, levelName, done);
         _addTome(modName, levelName, done);
         _addSoundbanks(modName, levelName, done);
@@ -200,19 +198,6 @@ function _addSoundbanks(modName, levelName, done) {
             done.push(`Listed the bank ${bankResource} in "${levelPackage}"`);
         }
     }
-}
-
-// Creates toolcenter.lua if it doesn't exist. vmb's files in the Content call it, so every level needs one.
-function _makeToolCenterScript(modName, levelName, done) {
-    const levelDir = modPaths.levelDir(modName, levelName);
-    const file = modPaths.modPath(modName, `${levelDir}/toolcenter.lua`);
-
-    if (fs.existsSync(file)) {
-        return;
-    }
-
-    fs.writeFileSync(file, templates.render('level/toolcenter.lua', { title: _titleOf(levelName) }));
-    done.push(`Made "${file}"`);
 }
 
 // Creates level.lua, the data files and the pictures if they don't exist

@@ -172,7 +172,7 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     );
     const terrorEvents = read(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`);
     assert.match(terrorEvents, /local_require\("levels\/test_mod\/my_level\/missions"\)/);
-    assert.match(terrorEvents, /require\("levels\/test_mod\/my_level\/toolcenter"\)/);
+    assert.match(terrorEvents, /Application\.can_get\("lua", "levels\/test_mod\/my_level\/toolcenter"\) and require/);
     assert.match(terrorEvents, /\ttoolcenter\.terror_events\(events\)\n/);
 
     assert.match(read(content, VMB_LEVELS), /\n\t\{ name = "my_level", mod = "test_mod" \},\n/);
@@ -190,6 +190,8 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     ]) {
         assert.match(read(content, file), /require\("scripts\/settings\/dlcs\/vmb\/vmb_levels"\)/, file);
         assert.match(read(content, file), step, file);
+        // A level without a toolcenter.lua is fine
+        assert.match(read(content, file), /Application\.can_get\("lua", /, file);
     }
     assert.match(
         read(content, 'scripts/settings/dlc_settings.lua'),
@@ -470,15 +472,10 @@ test('a script without a get_mod line for the mod is left as it is', () => {
     assert.equal(read(modDir, `scripts/mods/${MOD}/${MOD}.lua`), 'local mod = get_mod("other_mod")\n');
 });
 
-test("add level makes the level's toolcenter.lua, and sync makes one that's missing but keeps the modder's", () => {
+test("add level and sync don't make a toolcenter.lua, and keep the modder's", () => {
     addLevel();
-
-    const toolcenter = read(modDir, `${LEVEL_DIR}/toolcenter.lua`);
-    assert.equal(toolcenter, "-- My Level's set-up for ToolCenter test runs\nreturn {\n}\n");
-
-    fs.rmSync(`${modDir}/${LEVEL_DIR}/toolcenter.lua`);
     levelAdder.syncLevels(MOD);
-    assert.equal(read(modDir, `${LEVEL_DIR}/toolcenter.lua`), toolcenter);
+    assert.ok(!exists(modDir, `${LEVEL_DIR}/toolcenter.lua`));
 
     writeFiles(modDir, { [`${LEVEL_DIR}/toolcenter.lua`]: 'return {}\n' });
     levelAdder.syncLevels(MOD);

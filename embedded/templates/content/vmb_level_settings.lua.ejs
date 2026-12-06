@@ -28,9 +28,9 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 		LevelSettings[level.name][key] = value
 	end
 
-	local toolcenter = require(level_dir .. "/toolcenter")
+	local toolcenter = Application.can_get("lua", level_dir .. "/toolcenter") and require(level_dir .. "/toolcenter")
 
-	if toolcenter.level_settings then
+	if toolcenter and toolcenter.level_settings then
 		toolcenter.level_settings(LevelSettings[level.name])
 	end
 end
