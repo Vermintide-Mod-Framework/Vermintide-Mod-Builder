@@ -379,7 +379,7 @@ test('a level named after a Lua keyword gets a quoted key in levels.lua', () => 
     assert.match(read(modDir, `scripts/mods/${MOD}/levels.lua`), /\t\["end"\] = mod\.levels:add\("end", /);
 });
 
-test('sync makes the links again without listing them, so ToolCenter notices changes', () => {
+test('sync makes the links again without listing them, so Toolcenter notices changes', () => {
     addLevel();
     const linkId = () => fs.lstatSync(`${content}/levels/${MOD}`, { bigint: true }).ino;
     const before = linkId();

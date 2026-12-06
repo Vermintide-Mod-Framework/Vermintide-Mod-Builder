@@ -17,7 +17,7 @@ If vmb can't add to the mod's script or localization file, it leaves the file as
 
 The level gets three question mark pictures in its folder: `level_image.png` for the map (168 by 168), `small_level_image.png` for the lobby browser (97 by 58) and `loading_screen.png` (1920 by 1080). To use your own, overwrite them with pictures of the same size. The `resources` folder next to vmb.exe helps with that. Use `level_image_mask.png` as a layer mask to cut the map picture to the game's octagon. Put `small_level_image_overlay.png` over the small picture to add the game's black edge, and `loading_screen_overlay.png` over the loading screen to add the game's dark bands where the loading text goes.
 
-In the Content, this links `levels/<mod_name>` (and `wwise/<mod_name>`, if the mod has it) to the mod's folder and registers the level, so you can play it from ToolCenter with `-auto-host-level <level_name>`. ToolCenter runs the game without mods, so vmb's files in the Content set the level up there. To add code for ToolCenter test runs, put a `toolcenter.lua` in the level's folder that returns a table of functions. After each step, vmb's files call the function of the same name, if there is one: `level_settings(settings)`, `conflict_directors()`, `statistics()` and `terror_events(events)`. It can't use the mod. It also adds `editor_requires.lua` if it's missing. Without it, the editor's Path Generator fails with `loop or previous error loading module 'scripts/settings/dlcs/morris/morris_buff_settings'`. Restart the editor after it's added.
+In the Content, this links `levels/<mod_name>` (and `wwise/<mod_name>`, if the mod has it) to the mod's folder and registers the level, so you can play it from Toolcenter with `-auto-host-level <level_name>`. Toolcenter runs the game without mods, so vmb's files in the Content set the level up there. To add code for Toolcenter test runs, put a `toolcenter.lua` in the level's folder that returns a table of functions. After each step, vmb's files call the function of the same name, if there is one: `level_settings(settings)`, `conflict_directors()`, `statistics()` and `terror_events(events)`. It can't use the mod. It also adds `editor_requires.lua` if it's missing. Without it, the editor's Path Generator fails with `loop or previous error loading module 'scripts/settings/dlcs/morris/morris_buff_settings'`. Restart the editor after it's added.
 
 #### soundbank
 
@@ -25,7 +25,7 @@ Add a sound bank made in Wwise to the mod. `<file_path>` is the `.bnk` file Wwis
 
 The bank is named after the file. Bank names can only have lower case letters, digits and `_`, and must start with a letter.
 
-This runs the SDK's Wwise exporter on the bank and fixes what the game can't load. It writes the bank's files to `wwise/<mod_name>` and lists the bank and its file in `config.json`. It also lists the bank in the mod's package. In the Content, it links `wwise/<mod_name>` to the mod's folder and lists the bank in the packages of the mod's levels, so ToolCenter test runs can play it.
+This runs the SDK's Wwise exporter on the bank and fixes what the game can't load. It writes the bank's files to `wwise/<mod_name>` and lists the bank and its file in `config.json`. It also lists the bank in the mod's package. In the Content, it links `wwise/<mod_name>` to the mod's folder and lists the bank in the packages of the mod's levels, so Toolcenter test runs can play it.
 
 Adding a bank that's already there replaces it. After changing banks in Wwise, export them again with [update](Command-Update).
 

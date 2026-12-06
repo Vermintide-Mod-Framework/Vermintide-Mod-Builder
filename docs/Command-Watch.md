@@ -9,7 +9,7 @@ Automatically build all or specified mods from current directory on changes.
 
 Run these actions on a mod every time one of its files changes, in this order:
 
-- `sync` - [sync](Command-Sync), if the mod has levels. This also makes ToolCenter compile levels saved in the editor.
+- `sync` - [sync](Command-Sync), if the mod has levels. This also makes Toolcenter compile levels saved in the editor.
 - `resolve` - [resolve](Command-Resolve), if the mod has `sources.txt`
 - `build` - [build](Command-Build)
 

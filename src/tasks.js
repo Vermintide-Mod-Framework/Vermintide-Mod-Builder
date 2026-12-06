@@ -55,7 +55,7 @@ export const tasks = {
     // Exports a mod's sound banks again from their files in config.json
     update,
 
-    // Rewrites levels.lua, makes the links again so ToolCenter picks up changes, and re-adds the mod's levels to the
+    // Rewrites levels.lua, makes the links again so Toolcenter picks up changes, and re-adds the mod's levels to the
     // Content
     sync,
 

@@ -68,7 +68,7 @@ export function linkSoundbanks(modName, done) {
     }
 }
 
-// Lists the mod's sound banks in its levels' packages in the Content, so ToolCenter test runs load them
+// Lists the mod's sound banks in its levels' packages in the Content, so Toolcenter test runs load them
 export function addSoundbanksToLevels(modName, done) {
     for (const levelName of Object.keys(modConfig.read(modName).levels)) {
         _addSoundbanks(modName, levelName, done);
@@ -491,7 +491,7 @@ function _linkLevels(modName, done) {
     linkSoundbanks(modName, done);
 }
 
-// Creates the junction, or makes it again if it exists, so ToolCenter's compiler notices changes in the mod's folder.
+// Creates the junction, or makes it again if it exists, so Toolcenter's compiler notices changes in the mod's folder.
 // Its file watcher doesn't see changes inside a junction, but it does see a new junction. Replaces one that points at
 // a folder that's gone.
 function _linkFolder(modName, folder, done) {

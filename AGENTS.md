@@ -83,7 +83,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - A new level's files list every setting with the value it gets without it, and a short comment on what it does.
   A setting whose absence means something no value can say is a comment. The goal is a modder seeing what there is to
   change, not a playable level.
-- `level_settings.lua` is read in the game and in ToolCenter test runs, so it can't use the mod or read the game's
+- `level_settings.lua` is read in the game and in Toolcenter test runs, so it can't use the mod or read the game's
   `LevelSettings`: test runs load it before the game defines its own levels. `packages` goes there. Test runs add them
   to the level's Content package instead of replacing it. A `packages` field in `level.lua` only reaches the game, and
   replaces `level_settings.lua`'s there.
@@ -100,10 +100,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 - The Content is only needed for levels and sound banks. Without it, sync does nothing, and resolve only searches
   `source_dirs` and keeps the files `sources.txt` lists that it can't check.
-- ToolCenter's compiler only sees changes in a linked folder when the link is made again, so sync always makes the
+- Toolcenter's compiler only sees changes in a linked folder when the link is made again, so sync always makes the
   links again.
 - `editor_requires.lua` is added when it's missing. Without it, the level editor's Path Generator fails.
-- ToolCenter test runs have no mods. vmb's files in the Content do what Custom Missions does in the game, then call the
+- Toolcenter test runs have no mods. vmb's files in the Content do what Custom Missions does in the game, then call the
   level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `conflict_directors()`, `statistics()` and
   `terror_events(events)`. These are separate steps because the game builds `LevelSettings` before it loads
   `conflict_settings.lua`. vmb doesn't make `toolcenter.lua`, and checks for it with `Application.can_get`, since a

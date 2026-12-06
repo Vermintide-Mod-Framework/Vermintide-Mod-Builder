@@ -20,13 +20,25 @@ Made in [Node.js](https://nodejs.org/en/). Compiled with [pkg](https://github.co
 ## Quickstart Guide
 
 1. Download and export **[the latest release](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/latest)**.
-2. Run `vmb create <mod_name>` to create a new mod in the `mods` folder and then open a steam workshop page.
+2. Run `vmb create <mod_name>` to create a new mod in the `mods` folder and then open its steam workshop page.
 3. Subscribe to the mod in order for the game to recognize it.
 4. The main functionality of your mod should be added to `<mod_name>/scripts/mods/<mod_name>/<mod_name>.lua`.
 5. To add a new mission, run `vmb add level <mod_name> <level_name>`. This requires Modding Tools Content.
 6. To build the mod, run `vmb build <mod_name>`.
 7. To upload an updated version of your mod, run `vmb upload <mod_name>`.
 8. To re-publish a mod if you deleted it from the workshop, run `vmb publish <mod_name>`. You'll need to delete the `published_id` line from the mod's .cfg file when re-publishing.
+
+## How Things Fit Together
+
+VMB exists to tie together a few disparate pieces that make modding in Vermintide 2 possible:
+
+- **Steam Workshop** holds your mod's item. `vmb create` and `vmb publish` make the item, and `vmb upload` uploads a new version.
+- **The game** loads the mods you're subscribed to on the Steam Workshop. The game's launcher lets you choose which mods to enable and in what order.
+- **Vermintide Mod Framework (VMF)** is a mod that your mods are built on. It has to be first in the mod list.
+- **Custom Missions Support** is a mod that puts missions from your mods on the map. It goes after VMF and before other mods.
+- **Modding Tools** house the compiler that creates bundles the game can recognize. `vmb build` builds your mods using the compiler. Then it copies the result to their Workshop folders, so you can try them in the game before uploading.
+- **Modding Tools Content** has the game's own source files, like its units, textures, levels, etc. **It is a complete copy of the game, separate from the one the mods work in.** To use the game's assets, `vmb resolve` lists the files your mod uses, and `vmb build` compiles them along with it. **The copies of the assets are included in the bundle - they are not reused from the game.**
+- **Toolcenter** and all of its tools (level editor, unit editor, etc.) only work inside the Content. `vmb add level` links your mod's levels into it, so you can edit them and run them there. **Toolcenter runs the game without mods**.
 
 ## Usage
 

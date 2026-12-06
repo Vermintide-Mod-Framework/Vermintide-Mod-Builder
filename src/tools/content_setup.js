@@ -7,7 +7,7 @@ import { newlineOf } from '../lib/str.js';
 import * as modPaths from './mod_paths.js';
 import * as templates from './templates.js';
 
-// Sets vmb's levels up in the Modding Tools Content so ToolCenter and the level editor can run them.
+// Sets vmb's levels up in the Modding Tools Content so Toolcenter and the level editor can run them.
 //
 // Steam owns the Content and restores its files on updates, so vmb keeps its setup in files of its own:
 //   scripts/settings/dlcs/vmb/vmb_levels.lua: every vmb level and its mod, from all mods
