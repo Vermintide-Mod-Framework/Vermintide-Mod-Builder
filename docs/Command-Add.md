@@ -36,7 +36,7 @@ While working on a level, keep [watch](Command-Watch) running. It builds the mod
 
 A new level has three question mark pictures: `level_image.png` for the map (168 by 168), `small_level_image.png` for the lobby browser (97 by 58) and `loading_screen.png` (1920 by 1080). To use your own, overwrite them with pictures of the same size.
 
-The `resources` folder next to vmb.exe helps with that. Use `level_image_mask.png` as a layer mask to cut the map picture to the game's octagon. Put `small_level_image_overlay.png` over the small picture to add the game's black edge, and `loading_screen_overlay.png` over the loading screen to add the game's dark bands where the loading text goes.
+The `resources` folder next to vmb.exe helps with that. Level pictures on the map are octagons, and `level_image_mask.png` has that shape, so use it to crop yours. Put `small_level_image_overlay.png` over the small picture to give it the same black edge the other levels have. Put `loading_screen_overlay.png` over the loading screen to add the dark bands that the loading text is shown on.
 
 #### Code for Toolcenter
 
