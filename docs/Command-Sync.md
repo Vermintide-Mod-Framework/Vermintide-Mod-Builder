@@ -4,10 +4,17 @@ Set up all or specified mods' levels in the Modding Tools Content again.
 
 ### Description
 
-Rewrite `levels.lua` and add anything that's missing in the Content for the levels in `config.json`. Use it after reinstalling or updating the Content, or after moving the mod. Without mod names, it syncs every mod that has levels.
+Set up the mods' levels for the level editor and Toolcenter again, the way [add](Command-Add) did. If no mod name is specified, all mods with levels will be synced.
 
-It also makes the Content's links to the mod again. Toolcenter doesn't notice changes made to the mod's files outside the editor until the links are made again. Compile in Toolcenter afterwards.
+Run it:
 
-Also adds each level's occlusion culling tome to the packages once it's been computed.
+- After reinstalling or updating the Modding Tools Content.
+- After moving the mod's folder.
+- After changing the mod's files outside the level editor. Toolcenter doesn't notice such changes until the mod is synced. Compile in Toolcenter afterwards.
+- After computing a level's occlusion culling in the level editor.
 
-Without the Content, it does nothing.
+### Notes
+
+[watch](Command-Watch) runs it every time the mod's files change.
+
+Does nothing if the Modding Tools Content isn't installed.

@@ -4,28 +4,36 @@ List the game's files used by all or specified mods.
 
 ### Description
 
-The compiler only sees the mod's folder and the `core` folder of the Modding Tools. To use the game's units, textures and so on, the mod has to take them from the Modding Tools Content.
+Find the game's files the mod uses and list them in `sources.txt` in the mod's folder. [build](Command-Build) then compiles them along with the mod. If no mod name is specified, all mods will be resolved.
 
-Find the game's resources the mod uses in the Modding Tools Content, including everything they reference, and list them in `sources.txt` in the mod's folder. Run it again when the mod starts using something new.
+A mod needs this to use the game's units, textures and so on, because the compiler only sees the mod's own folder. The files are taken from the Modding Tools Content.
 
-It looks for resource paths in double or single quotes, whatever their case. It only reads the engine's source files that name resources, such as `.unit`, `.material`, `.level` and `.flow`, and the mod's `.lua`. Other files, like scripts and notes in the mod, aren't read. A wildcard like `"units/props/inn/*"` takes every resource in that folder. Folders whose names start with a dot and the mod's `ignored_dirs` aren't scanned.
+Run it again when the mod starts using something new. [add level](Command-Add) runs it for you.
 
-[build](Command-Build) copies the mod and the listed files to the temp folder and builds from there.
+### What gets listed
+
+vmb looks for paths in quotes, like `"units/props/barrel_01"`, in the mod's `.lua` files and in its levels, units, materials and other asset files. It lists the game's files with those paths and the files they use in turn.
+
+A path ending with `*`, like `"units/props/inn/*"`, lists every file in that folder.
+
+Folders whose names start with a dot and the mod's `ignored_dirs` aren't searched.
 
 ### Settings
 
-The `resolve` section of the mod's `config.json`:
+To change what gets listed, add a `resolve` section to the mod's `config.json`:
 
     "resolve": {
         "ignore": ["units/beings/enemies/**"],
         "include": ["units/props/barrel_01"]
     }
 
-- `ignore` - files to leave out, along with everything they reference. Use it for resources the mod loads from the game's packages.
-- `include` - files to add even though nothing references them, e.g. a path the mod's Lua builds at runtime.
+- `ignore` - files to leave out, along with everything they use. Use it for files the mod loads from the game's packages.
+- `include` - files to add even though nothing uses them, e.g. a path the mod's Lua builds at runtime.
 
 Paths can be given with or without extension. `*` matches any part of a name, `**` any number of folders.
 
+### Notes
+
 To look in other folders besides the Content, add them to `source_dirs` in .vmbrc.
 
-Without the Content, it only looks in `source_dirs`. Files already in `sources.txt` that it can't find there stay listed.
+If the Modding Tools Content isn't installed, only `source_dirs` are searched. Files already in `sources.txt` that can't be found there stay listed.

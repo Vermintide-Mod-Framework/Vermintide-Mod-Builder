@@ -4,4 +4,8 @@ Export a mod's sound banks again.
 
 ### Description
 
-After changing banks in Wwise, this exports them again from their files in `config.json`, the same way [add](Command-Add) does. With `<bank_name>`, it exports that bank. Without it, every bank of the mod.
+Export sound banks added with [add](Command-Add) again, after changing them in Wwise. If no bank name is specified, all banks of the mod will be exported.
+
+### Notes
+
+Each bank is exported from the `.bnk` file it was added from. The path to it is kept in the mod's `config.json`.
