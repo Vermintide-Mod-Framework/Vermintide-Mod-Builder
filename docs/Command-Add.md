@@ -33,7 +33,7 @@ While working on a level, keep [watch](Command-Watch) running. It builds the mod
 
 #### Pictures
 
-A new level has three question mark pictures. To use your own, overwrite them with pictures of the same size. The `resources` folder next to vmb.exe has a file to help with each one.
+A new level comes with placeholder pictures. To use your own, replace them with pictures of the same size. The `resources` folder next to vmb.exe has a file to help with each one.
 
 - `level_image.png` - the picture on the map, 168 by 168. Crop it with `resources/level_image_mask.png`.
 - `small_level_image.png` - the picture in the lobby browser, 97 by 58. Put `resources/small_level_image_overlay.png` on top of it.
