@@ -80,6 +80,32 @@ test('invalid text throws with the line', () => {
     assert.throws(() => libconfig.parse('@include "other.cfg"'), /@include isn't supported/);
 });
 
+test('stringify writes what parse reads back the same', () => {
+    const settings = {
+        title: 'The "Big" Mod\n',
+        published_id: 3848240563n,
+        small: -12n,
+        ratio: 2,
+        half: 0.5,
+        on: false,
+        tags: ['a', 'b'],
+        none: [],
+        mixed: [1n, 'two', { three: 3n }],
+        group: { inner: { deep: 'yes' } }
+    };
+    const text = libconfig.stringify(settings);
+
+    assert.match(text, /^title = "The \\"Big\\" Mod\\n";\npublished_id = 3848240563L;\nsmall = -12;\nratio = 2\.0;/);
+    assert.match(text, /tags = \[ "a", "b" \];\nnone = \[ \];\nmixed = \( 1, "two", \{\n\tthree = 3;\n\} \);/);
+    assert.deepEqual(libconfig.parse(text), { ...settings, ratio: 2 });
+});
+
+test("stringify refuses what libconfig can't hold", () => {
+    assert.throws(() => libconfig.stringify({ 'bad name': 1n }), /"bad name" can't be a setting name/);
+    assert.throws(() => libconfig.stringify({ a: null }), /can't be written/);
+    assert.throws(() => libconfig.stringify({ a: Infinity }), /can't be written/);
+});
+
 test('quote escapes what libconfig needs, and parse reads it back', () => {
     const text = 'a "quote", a \\ backslash,\r\n\ttabs\f and \x01 control';
 

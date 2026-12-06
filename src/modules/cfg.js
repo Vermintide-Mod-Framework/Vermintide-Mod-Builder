@@ -61,21 +61,17 @@ export function getDir(modName) {
 // Creates item.cfg file
 export async function writeFile(params) {
     // Construct tags string
-    const tags = String(params.tags)
-        .split(/;\s*/)
-        .filter(tag => tag.length > 0)
-        .map(libconfig.quote)
-        .join(', ');
-
-    // Construct .cfg file content
-    const configText =
-        `title = ${libconfig.quote(params.title)};\n` +
-        `description = ${libconfig.quote(params.description)};\n` +
-        `preview = ${libconfig.quote(config.get('itemPreview'))};\n` +
-        `content = ${libconfig.quote(params.content || config.get('defaultBundleDir'))};\n` +
-        `language = ${libconfig.quote(params.language)};\n` +
-        `visibility = ${libconfig.quote(params.visibility)};\n` +
-        `tags = [${tags}]`;
+    const configText = libconfig.stringify({
+        title: String(params.title),
+        description: String(params.description),
+        preview: config.get('itemPreview'),
+        content: params.content || config.get('defaultBundleDir'),
+        language: String(params.language),
+        visibility: String(params.visibility),
+        tags: String(params.tags)
+            .split(/;\s*/)
+            .filter(tag => tag.length > 0)
+    });
 
     print.log(`${base}:`);
     print.log(`  ${str.rmn(configText).replace(/\n/g, '\n  ')}`);

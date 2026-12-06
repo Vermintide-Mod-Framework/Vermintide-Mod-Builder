@@ -34,8 +34,8 @@ function fakeTools(t) {
                 writeFiles(argument('--bundle-dir'), { '0123abcd': 'bundle' });
                 process.emit('close', 0);
             } else if (exe.endsWith('ugc_tool.exe')) {
-                // The real uploader rewrites the .cfg with ; after every line, and the id ending with L
-                fs.appendFileSync(argument('-c'), ';\npublished_id = 123456L;\n');
+                // The real uploader rewrites the .cfg with the id ending with L
+                fs.appendFileSync(argument('-c'), 'published_id = 123456L;\n');
                 process.emit('close', 0);
             } else {
                 process.emit('error', new Error('no browser'));

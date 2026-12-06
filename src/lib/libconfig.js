@@ -29,6 +29,62 @@ export function parse(text) {
     return settings;
 }
 
+// Returns settings as libconfig text, one `name = value;` per line. Takes what parse returns: strings, BigInts for
+// whole numbers, Numbers for decimal ones, booleans, arrays and objects for groups. An array of values of one simple
+// type is written as an array [ ... ], any other as a list ( ... ).
+export function stringify(settings, indent = '') {
+    return Object.entries(settings)
+        .map(([name, value]) => {
+            NAME.lastIndex = 0;
+            if (NAME.exec(name)?.[0] !== name) {
+                throw new Error(`"${name}" can't be a setting name`);
+            }
+
+            return `${indent}${name} = ${_valueText(value, indent)};\n`;
+        })
+        .join('');
+}
+
+function _valueText(value, indent) {
+    switch (typeof value) {
+        case 'string':
+            return quote(value);
+
+        case 'boolean':
+            return String(value);
+
+        // Numbers past 32 bits need the L
+        case 'bigint':
+            return value >= -(2n ** 31n) && value < 2n ** 31n ? String(value) : `${value}L`;
+
+        // Written with a . or an exponent, so it's read back as a decimal number
+        case 'number': {
+            if (!Number.isFinite(value)) {
+                throw new Error(`${value} can't be written to libconfig`);
+            }
+
+            const text = String(value);
+            return /[.e]/.test(text) ? text : `${text}.0`;
+        }
+    }
+
+    if (Array.isArray(value)) {
+        if (value.length === 0) {
+            return '[ ]';
+        }
+
+        const items = value.map(item => _valueText(item, indent));
+        const isArray = value.every(item => typeof item !== 'object' && typeof item === typeof value[0]);
+        return isArray ? `[ ${items.join(', ')} ]` : `( ${items.join(', ')} )`;
+    }
+
+    if (value && typeof value === 'object') {
+        return `{\n${stringify(value, indent + '\t')}${indent}}`;
+    }
+
+    throw new Error(`${value} can't be written to libconfig`);
+}
+
 // The string in libconfig's quotes, with what needs it escaped
 export function quote(value) {
     const escaped = Array.from(String(value), char => {
