@@ -2,30 +2,32 @@
 
 ## Vermintide Mod Builder
 
-A Windows CLI program created to ease the ever-growing pain of creating, building and uploading mods for Vermintide 2. Vermintide 1 mods are made with [vmb 1.9.1](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/tag/1.9.1).
+A Windows CLI program created to ease the ever-growing pain of creating, building and uploading mods for Vermintide 2. 
 
-Made in [Node.js](https://nodejs.org/en/) 26. Compiled with [pkg](https://github.com/yao-pkg/pkg). MIT licensed.
+Made in [Node.js](https://nodejs.org/en/) 26. Compiled with [pkg](https://github.com/yao-pkg/pkg).
+
+> [!NOTE]
+> For Vermintide 1 support see [VMB v1](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/tree/1.9.1).
 
 ### Prerequisites
 
-1. Vermintide Mod SDK must be installed. Look for _"Warhammer: Vermintide 2 SDK (Alpha)"_ in the Tools section in your Steam library.
+1. Vermintide Modding Tools must be installed. Look for these in the Tools section of your Steam library:
+   1. **Warhammer: Vermintide 2 - Modding Tools** - required
+   2. **Warhammer: Vermintide 2 - Modding Tools Content** - optional, install it if you want to have access to the game's content and not just scripts
 2. Steam must be running for creating, publishing and uploading mods.
-3. Subscribe to [Vermintide Mod Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=1369573612) on Steam workshop and make sure that it is the first mod in the list in the launcher if you want VMF-dependent mods to work.
+3. Subscribe to [Vermintide Mod Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=1369573612) and [Custom Missions Support](https://steamcommunity.com/sharedfiles/filedetails/?id=3848240563) on Steam workshop and make sure that they are listed first in the mod list within the launcher, in this order.
 
 ### Quickstart Guide
 
 1. Download and export **[the latest release](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/latest)**.
 2. Run `vmb config` to create default .vmbrc config file in the folder with the executable.
-3. Run `vmb create <mod_name>` to create a new mod. This will create a new VMF-dependent mod in the `mods` folder from a template and then open a steam workshop page where you will have to subscribe to the mod in order for the game to recognize it.
-4. The main functionality of your mod should be added to `<mod_name>/scripts/mods/<mod_name>/<mod_name>.lua`.
-5. To build the mod, run `vmb build <mod_name>`.
-6. To upload an updated version of your mod, run `vmb upload <mod_name>`.
-7. To re-publish a mod if you deleted it from the workshop, run `vmb publish <mod_name>`.
-   You'll need to delete the `published_id` line from the mod's .cfg file when re-publishing.
-8. To submit a mod for sanctioning, follow these steps:
-   1. Set `apply_for_sanctioned_status` to true in the mod's .cfg file.
-   2. `vmb build mod --source`
-   3. `vmb upload mod`
+3. Run `vmb create <mod_name>` to create a new mod in the `mods` folder and then open a steam workshop page. 
+4. Subscribe to the mod in order for the game to recognize it.
+5. The main functionality of your mod should be added to `<mod_name>/scripts/mods/<mod_name>/<mod_name>.lua`.
+6. To add a new mission, run `vmb add level <mod_name> <level_name>`. This requires Modding Tools Content.
+7. To build the mod, run `vmb build <mod_name>`.
+8. To upload an updated version of your mod, run `vmb upload <mod_name>`.
+9. To re-publish a mod if you deleted it from the workshop, run `vmb publish <mod_name>`. You'll need to delete the `published_id` line from the mod's .cfg file when re-publishing.
 
 ### Usage
 
@@ -35,15 +37,13 @@ See **[wiki](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/
 
 ### Workshop visibility
 
-`visibility` in `itemV2.cfg` can be `public`, `friends`, `private` or `keep_as_is`. The uploader can't make a mod Unlisted, so set it to `keep_as_is` to keep whatever visibility the mod has on the Workshop. Any other value works like `keep_as_is`.
+`visibility` in `itemV2.cfg` can be `public`, `friends`, `private` or `keep_as_is`. The uploader can't make a mod Unlisted, so set it to `keep_as_is` to keep whatever visibility the mod has on the Workshop.
 
 ### Using the game's resources
 
-The compiler only sees the mod's folder and the SDK's `core` folder. To use the game's units, textures and so on, the mod has to take them from the Modding Tools Content.
+The compiler only sees the mod's folder and the `core` folder of the Modding Tools. To use the game's units, textures and so on, the mod has to take them from the Modding Tools Content.
 
-`vmb resolve <mod_name>` finds the game files the mod references, and the files those reference, and lists them in `sources.txt` in the mod's folder. Commit it with the mod, and run `vmb resolve` again when the mod starts using something new. The game's Lua and packages are never included.
-
-`vmb build` copies the mod and the listed files to the temp folder and builds from there.
+`vmb resolve <mod_name>` finds the game files the mod references, and the files those reference, and lists them in `sources.txt` in the mod's folder. Run `vmb resolve` again when the mod starts using something new.
 
 To change what gets included, add a `resolve` section to the mod's `config.json`:
 
@@ -85,21 +85,23 @@ Make the bank in Wwise 2018.1, the version the game uses. Then run `vmb add soun
 
 vmb keeps the bank's file in `config.json`. After changing banks in Wwise, run `vmb update soundbank <mod_name> <bank_name>` to export one again, or `vmb update soundbank <mod_name>` for all of them. `vmb remove soundbank <mod_name> <bank_name>` deletes the bank's files and takes it out of the packages.
 
+### Adding other assets
+
+Other types of assets (models, textures, materials, units, etc.) can be added through the Modding Tools directly.
+
 ### Watching mods
 
 `vmb watch` runs these actions on a mod whenever its files change, in this order:
 
-- `sync` - if the mod has levels. This also makes ToolCenter compile levels saved in the editor.
+- `sync` - if the mod has levels. This also makes ToolCenter compile levels saved in the editor. This is run immediately as well.
 - `resolve` - if the mod has `sources.txt`
 - `build`
 
 Set `watch_actions` in .vmbrc to choose which ones run. For a single run, pick them with `--actions sync,build`, or skip one with `--no-sync`, `--no-resolve` or `--no-build`.
 
-When it starts, it runs `sync` once for each mod, to catch up on changes made while it wasn't running.
+### Updating VMB
 
-### Updating vmb
-
-`vmb self-update` installs the newest release from GitHub in vmb's folder, and `vmb self-update --pre` takes pre-releases too. It replaces `vmb.exe`, `.template`, `.template-vmf`, `resources` and `LICENSE`, so changes you made to a template are lost. Your mods are left alone. Once a day, other commands also check for a new version. While a newer one is out, they say so at the end.
+`vmb self-update` installs the newest release from GitHub, and `vmb self-update --pre` takes pre-releases too.
 
 ### Building VMB executable
 
@@ -108,7 +110,7 @@ It needs Node.js 26 and [pnpm](https://pnpm.io/).
     pnpm install
     pnpm build
 
-Alongside the executable, a zip archive will be created with template and mods folders included. `pnpm exe` builds only the executable.
+Alongside the executable, a zip archive will be created with template, resources and mods folders included. `pnpm exe` builds only the executable.
 
 ### Releasing
 
@@ -117,7 +119,7 @@ To publish a release, set `version` in `package.json` (e.g. `2.0.0`, or `2.0.0-a
     git tag 2.0.0
     git push origin 2.0.0
 
-The `VMB release` workflow tests, builds and publishes it, as a pre-release if the version has a suffix like `-alpha3`. It stops if the tag isn't the version in `package.json`. Nothing is released without a tag.
+The workflow will fail if the tag isn't the version in `package.json`.
 
 ### Formatting and linting
 
@@ -130,4 +132,8 @@ Prettier formats the code (`.prettierrc.json`) and ESLint checks it (`eslint.con
 
     pnpm test
 
-Runs the unit tests in `tests`. They don't need the game, the SDK or Steam. `pnpm test:steam` runs the old end-to-end test in `vmb-test.js`, which creates, builds, publishes and uploads a mod.
+Runs the unit tests in `tests`. They don't need the game, the Modding Tools or Steam.
+
+    pnpm test:steam
+
+Runs end-to-end tests with real Modding Tools and Steam, creating a workshop item in the process.
