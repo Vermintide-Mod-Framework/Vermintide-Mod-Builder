@@ -170,10 +170,10 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         read(content, `resource_packages/levels/${MOD}/${LEVEL}.package`),
         /lua = \[\n\t"levels\/test_mod\/my_level\/\*"\n\]/
     );
-    assert.match(
-        read(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`),
-        /\nreturn require\("levels\/test_mod\/my_level\/toolcenter"\)\.terror_events\(\)\n$/
-    );
+    const terrorEvents = read(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`);
+    assert.match(terrorEvents, /local_require\("levels\/test_mod\/my_level\/missions"\)/);
+    assert.match(terrorEvents, /require\("levels\/test_mod\/my_level\/toolcenter"\)/);
+    assert.match(terrorEvents, /\ttoolcenter\.terror_events\(events\)\n/);
 
     assert.match(read(content, VMB_LEVELS), /\n\t\{ name = "my_level", mod = "test_mod" \},\n/);
 
@@ -184,8 +184,8 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     assert.match(vmbPackage, /package = \[\n\t"resource_packages\/levels\/test_mod\/my_level"\n\]/);
 
     for (const [file, step] of [
-        [VMB_LEVEL_SETTINGS, /\/toolcenter"\)\.level_settings\(\)/],
-        [VMB_STATISTICS, /\/toolcenter"\)\.statistics\(\)/],
+        [VMB_LEVEL_SETTINGS, /toolcenter\.level_settings\(LevelSettings\[level\.name\]\)/],
+        [VMB_STATISTICS, /toolcenter\.statistics\(\)/],
         [VMB_CONFLICT_SETTINGS, /toolcenter\.conflict_directors\(\)/]
     ]) {
         assert.match(read(content, file), /require\("scripts\/settings\/dlcs\/vmb\/vmb_levels"\)/, file);
@@ -474,13 +474,7 @@ test("add level makes the level's toolcenter.lua, and sync makes one that's miss
     addLevel();
 
     const toolcenter = read(modDir, `${LEVEL_DIR}/toolcenter.lua`);
-    assert.match(toolcenter, /^-- My Level's set-up for ToolCenter test runs\n/);
-    assert.match(toolcenter, /\t\tLevelSettings\.my_level = settings\n/);
-    assert.match(toolcenter, /\t\t\t\t"resource_packages\/levels\/test_mod\/my_level",\n/);
-    assert.match(toolcenter, /require\("levels\/test_mod\/my_level\/level_settings"\)/);
-    assert.match(toolcenter, /local_require\("levels\/test_mod\/my_level\/terror_events"\)/);
-    assert.match(toolcenter, /add_statistic\(name, "my_level"\)/);
-    assert.doesNotMatch(toolcenter, /get_mod|conflict_directors/);
+    assert.equal(toolcenter, "-- My Level's set-up for ToolCenter test runs\nreturn {\n}\n");
 
     fs.rmSync(`${modDir}/${LEVEL_DIR}/toolcenter.lua`);
     levelAdder.syncLevels(MOD);

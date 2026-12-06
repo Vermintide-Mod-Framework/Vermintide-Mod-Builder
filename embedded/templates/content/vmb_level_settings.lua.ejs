@@ -1,6 +1,36 @@
-<%# Listed in DLCSettings.vmb's level_settings -%>
--- Written by vmb. Adds the levels in vmb_levels.lua to LevelSettings, with each level's toolcenter.lua.
+<%# LevelSettings for the levels in vmb_levels.lua: the minimum settings from the SDK guide, plus each level's own level_settings.lua -%>
+-- Written by vmb. LevelSettings for the levels in vmb_levels.lua.
 
 for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
-	require("levels/" .. level.mod .. "/" .. level.name .. "/toolcenter").level_settings()
+	local level_dir = "levels/" .. level.mod .. "/" .. level.name
+
+	LevelSettings[level.name] = {
+		display_name = level.name,
+		level_name = level_dir .. "/world",
+		packages = {
+			"resource_packages/levels/" .. level.mod .. "/" .. level.name,
+		},
+		level_particle_effects = {},
+		level_screen_effects = {},
+		knocked_down_setting = "knocked_down",
+		player_aux_bus_name = "environment_reverb_outside",
+		source_aux_bus_name = "environment_reverb_outside_source",
+		environment_state = "exterior",
+		ambient_sound_event = "silent_default_world_sound",
+		locations = {},
+		level_image = "level_image_any",
+		loading_ui_package_name = "loading_screen_1",
+		-- Terror events are in scripts/settings/terror_events/terror_events_<level>.lua
+		no_terror_events = false,
+	}
+
+	for key, value in pairs(require(level_dir .. "/level_settings")) do
+		LevelSettings[level.name][key] = value
+	end
+
+	local toolcenter = require(level_dir .. "/toolcenter")
+
+	if toolcenter.level_settings then
+		toolcenter.level_settings(LevelSettings[level.name])
+	end
 end

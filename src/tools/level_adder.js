@@ -211,15 +211,7 @@ function _makeToolCenterScript(modName, levelName, done) {
         return;
     }
 
-    const data = {
-        levelName,
-        levelDir,
-        levelResource: modPaths.levelResource(modName, levelName),
-        contentPackage: contentSetup.levelPackageResource(modName, levelName),
-        title: _titleOf(levelName)
-    };
-
-    fs.writeFileSync(file, templates.render('level/toolcenter.lua', data));
+    fs.writeFileSync(file, templates.render('level/toolcenter.lua', { title: _titleOf(levelName) }));
     done.push(`Made "${file}"`);
 }
 

@@ -31,23 +31,16 @@ test('levels.lua lists every level, and none without levels', () => {
     assert.match(empty, /return \{\n\}\n$/);
 });
 
-test("the statistics file calls each level's toolcenter.lua, which leaves out what crashes or comes too late", () => {
+test('the statistics file adds statistics for each level in vmb_levels.lua, then calls its toolcenter.lua', () => {
     const text = templates.render('content/vmb_statistics.lua');
 
     assert.match(text, /^-- Written by vmb\./);
     assert.match(
         text,
-        /\nfor _, level in ipairs\(require\("scripts\/settings\/dlcs\/vmb\/vmb_levels"\)\) do\n\trequire\("levels\/" \.\. level\.mod \.\. "\/" \.\. level\.name \.\. "\/toolcenter"\)\.statistics\(\)\nend\n$/
+        /\nfor _, level in ipairs\(require\("scripts\/settings\/dlcs\/vmb\/vmb_levels"\)\) do\n\tadd_level_statistics\(level\.name\)\n/
     );
-
-    const toolcenter = templates.render('level/toolcenter.lua', {
-        levelName: 'l',
-        levelDir: 'levels/m/l',
-        levelResource: 'levels/m/l/world',
-        contentPackage: 'resource_packages/levels/m/l',
-        title: 'L'
-    });
-    assert.doesNotMatch(toolcenter, /LevelDifficultyDBNames|mission_streak/);
+    assert.match(text, /\tif toolcenter\.statistics then\n\t\ttoolcenter\.statistics\(\)\n\tend\nend\n$/);
+    assert.doesNotMatch(text, /LevelDifficultyDBNames|mission_streak/);
 });
 
 test('vmb_levels.lua lists one level per line, as vmb reads it back', () => {

@@ -1,6 +1,54 @@
-<%# Listed in DLCSettings.vmb's statistics_definitions -%>
--- Written by vmb. Adds the statistics of the levels in vmb_levels.lua, with each level's toolcenter.lua.
+<%#
+Custom Missions Support adds these in the game, but a game run from ToolCenter has no mods, and the game reads some
+of them when a level is won. No database_name, so they're never sent to the backend and read as nil until written.
+Left out, since the game only uses them when recording wins for its own levels:
+- completed difficulty: with a LevelDifficultyDBNames entry the game reads nil on a win and crashes; without one it
+  reads 0
+- mission streak: other DLCs' statistics files add its careers, possibly after this one runs
+-%>
+-- Written by vmb. Level statistics for the levels in vmb_levels.lua, which the game reads when a level is won.
+
+local player = StatisticsDefinitions.player
+local HEROES = { "bright_wizard", "wood_elf", "empire_soldier", "witch_hunter", "dwarf_ranger" }
+
+local function add_statistic(...)
+	local path = { ... }
+	local parent = player
+
+	for i = 1, #path - 1 do
+		parent[path[i]] = parent[path[i]] or {}
+		parent = parent[path[i]]
+	end
+
+	parent[path[#path]] = { value = 0, persistent_value = 0 }
+end
+
+local function add_level_statistics(level_key)
+	add_statistic("completed_levels", level_key)
+	add_statistic("played_levels_quickplay", level_key)
+	add_statistic("played_levels_weekly_event", level_key)
+	add_statistic("collected_grimoires", level_key)
+	add_statistic("collected_tomes", level_key)
+	add_statistic("collected_dice", level_key)
+	add_statistic("collected_painting_scraps", level_key)
+
+	for _, hero in ipairs(HEROES) do
+		add_statistic("completed_levels_" .. hero, level_key)
+	end
+
+	for career in pairs(player.completed_career_levels) do
+		for difficulty in pairs(DifficultySettings) do
+			add_statistic("completed_career_levels", career, level_key, difficulty)
+		end
+	end
+end
 
 for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
-	require("levels/" .. level.mod .. "/" .. level.name .. "/toolcenter").statistics()
+	add_level_statistics(level.name)
+
+	local toolcenter = require("levels/" .. level.mod .. "/" .. level.name .. "/toolcenter")
+
+	if toolcenter.statistics then
+		toolcenter.statistics()
+	end
 end

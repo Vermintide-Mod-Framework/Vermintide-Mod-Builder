@@ -37,11 +37,6 @@ const BOOT_ASSETS_FILE = 'resource_packages/boot_assets.package';
 const VMB_PACKAGE_RESOURCE = 'resource_packages/dlcs/vmb';
 const EDITOR_REQUIRES = 'editor_requires.lua';
 
-// The level's package in the Content, which editor test runs load
-export function levelPackageResource(modName, levelName) {
-    return _packageResource(modName, levelName);
-}
-
 function _packageResource(modName, levelName) {
     return `resource_packages/levels/${modName}/${levelName}`;
 }

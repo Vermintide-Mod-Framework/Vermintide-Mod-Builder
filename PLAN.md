@@ -781,15 +781,16 @@ bringing everything up to date.
 - Each level still has its own package and terror events file. The game finds terror events by the file name
   `terror_events_<level>` (terror_event_blueprints.lua).
 - `content_setup.js` does all this; `level_adder.js` keeps the mod's files and the junctions.
-- Each level's ToolCenter set-up is its own `toolcenter.lua`, in the level's folder (the user asked, 2026-12-06, so a
-  modder can add ToolCenter-only code, such as a conflict director of the level's own). It returns a function for each
-  step the game loads separately: `level_settings`, `terror_events`, `statistics`, and any `conflict_directors` the
-  modder adds. The game builds `LevelSettings` from `state_loading.lua`, before `state_ingame.lua` loads
-  `conflict_settings.lua`, so one function can't do it all. vmb's `vmb_level_settings.lua`, `vmb_statistics.lua` and
-  `vmb_conflict_settings.lua` (listed in `conflict_settings_files`, which the game loads before it works out each
-  director's breeds), and the level's terror events file, only call those functions. `vmb.package` loads all of each
-  level's Lua at boot. `add level` makes the script, `sync` makes one that's missing, and neither changes one that's
-  there. The `DLCSettings.vmb` entry and vmb's terror events files are replaced when an older vmb wrote them.
+- Each level has a `toolcenter.lua` for ToolCenter-only code, such as a conflict director of the level's own (the
+  user asked, 2026-12-06). vmb's files in the Content do the set-up every level needs, then call the level's function
+  for that step, if it has one: `level_settings(settings)` in `vmb_level_settings.lua`, `conflict_directors()` in
+  `vmb_conflict_settings.lua`, `statistics()` in `vmb_statistics.lua` and `terror_events(events)` in the level's
+  terror events file. The steps are separate because the game builds `LevelSettings` from `state_loading.lua`, before
+  `state_ingame.lua` loads `conflict_settings.lua`. `vmb_conflict_settings.lua` is listed in `conflict_settings_files`,
+  which the game loads before it works out each director's breeds. The generated script is an empty table: the user
+  didn't want the generic set-up copied into every level. `vmb.package` loads all of each level's Lua at boot. `add
+level` makes the script, `sync` makes one that's missing, and neither changes one that's there. The `DLCSettings.vmb`
+  entry and vmb's terror events files are replaced when an older vmb wrote them.
 - A one-time migration moved the user's Content off the old mod_tools setup (example_level and test_level, both
   mod_tools files left exactly as Steam ships them), then was removed: no migration code between alpha versions (the
   user asked, 2026-12-05). A Content set up by an older alpha needs its old entries cleaned up by hand.
