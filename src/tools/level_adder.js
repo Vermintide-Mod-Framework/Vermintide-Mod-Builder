@@ -212,7 +212,7 @@ function _makeLevelFiles(modName, levelName, done) {
         pictures: _pictureNames(modName, levelName)
     };
 
-    for (const name of ['level', 'conflict_director', ...LEVEL_DATA_FILES]) {
+    for (const name of ['level', ...LEVEL_DATA_FILES]) {
         const file = modPaths.modPath(modName, `${levelDir}/${name}.lua`);
 
         if (!fs.existsSync(file)) {

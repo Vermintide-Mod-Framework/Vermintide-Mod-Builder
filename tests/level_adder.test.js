@@ -46,14 +46,7 @@ function linkTarget(relative) {
 test("add level makes the level's files and lists it in config.json", () => {
     addLevel();
 
-    for (const file of [
-        'world.level',
-        'level.lua',
-        'conflict_director.lua',
-        'level_settings.lua',
-        'missions.lua',
-        'terror_events.lua'
-    ]) {
+    for (const file of ['world.level', 'level.lua', 'level_settings.lua', 'missions.lua', 'terror_events.lua']) {
         assert.ok(exists(modDir, `${LEVEL_DIR}/${file}`), file);
     }
     assert.match(read(modDir, `${LEVEL_DIR}/world.level`), /^editor_metadata = \{/);
@@ -133,6 +126,7 @@ test("add level writes the level's settings with their default values", () => {
 
     const settings = read(modDir, `${LEVEL_DIR}/level_settings.lua`);
     for (const line of [
+        '\tconflict_settings = "default",',
         '\tclimate_type = "default",',
         '\tdefault_surface_material = "stone",',
         '\tuse_mini_patrols = false,',
@@ -150,12 +144,8 @@ test("add level writes the level's settings with their default values", () => {
     );
     // Editor test runs set their own packages, and this file is merged over them
     assert.doesNotMatch(settings, /packages/);
-    // The level's own conflict director names itself
-    assert.doesNotMatch(settings, /conflict_settings/);
 
     const level = read(modDir, `${LEVEL_DIR}/level.lua`);
-    assert.match(level, /\tconflict_director = mod:dofile\("levels\/test_mod\/my_level\/conflict_director"\),\n/);
-    assert.match(read(modDir, `${LEVEL_DIR}/conflict_director.lua`), /^-- My Level's conflict director/);
     assert.match(level, /\thidden = false,\n/);
     assert.match(level, /\t-- group = "my_group",\n/);
     assert.match(level, /\tgroup_order = 0,\n/);
