@@ -50,3 +50,24 @@ test('pages are printed without Markdown, with links to other pages as vmb help'
             '    vmb build'
     );
 });
+
+test('in a terminal, headings and bold text are bold, code is cyan and links are underlined', t => {
+    const bold = text => `\x1b[1m${text}\x1b[22m`;
+    const cyan = text => `\x1b[36m${text}\x1b[39m`;
+    const underline = text => `\x1b[4m${text}\x1b[24m`;
+
+    process.env.FORCE_COLOR = '1';
+    t.after(() => delete process.env.FORCE_COLOR);
+
+    assert.equal(
+        docs.toText(
+            '### Notes\n\n' +
+                '**Run** `vmb sync` after [build](Command-Build). See [Mod Templates](Mod-Templates) and [the wiki](https://example.com).\n\n' +
+                '    vmb build\n'
+        ),
+        `${bold('NOTES')}\n\n` +
+            `${bold('Run')} ${cyan('vmb sync')} after ${underline('build')}. ` +
+            `See Mod Templates (${cyan('vmb help mod-templates')}) and the wiki (${underline('https://example.com')}).\n\n` +
+            cyan('    vmb build')
+    );
+});
