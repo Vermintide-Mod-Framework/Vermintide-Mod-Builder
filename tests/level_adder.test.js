@@ -67,7 +67,7 @@ test("add level writes levels.lua and adds the level to the mod's script, packag
     assert.equal(
         read(modDir, `scripts/mods/${MOD}/${MOD}.lua`),
         'local mod = get_mod("test_mod")\n\n' +
-            "-- Adds the mod's levels. nil if the Custom Missions Support mod is missing, which levels.lua has reported.\n" +
+            "-- Adds the mod's levels\n" +
             'local levels = mod:dofile("scripts/mods/test_mod/levels")\n\n' +
             'if not levels then\n\treturn\nend\n'
     );
