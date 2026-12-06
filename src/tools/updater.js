@@ -101,8 +101,8 @@ export function newestRelease(releases, currentVersion, includePre) {
     return newest?.release ?? null;
 }
 
-async function _fetchReleases(fetchFn = fetch, signal = undefined) {
-    const response = await fetchFn(RELEASES_URL, {
+async function _fetchReleases(signal) {
+    const response = await fetch(RELEASES_URL, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'vmb' },
         signal
     });
@@ -132,8 +132,8 @@ export function releaseZip(release) {
     return { name, url: asset.browser_download_url, sha256 };
 }
 
-export async function download(zip, fetchFn = fetch) {
-    const response = await fetchFn(zip.url, { headers: { 'User-Agent': 'vmb' } });
+export async function download(zip) {
+    const response = await fetch(zip.url, { headers: { 'User-Agent': 'vmb' } });
 
     if (!response.ok) {
         throw new Error(`GitHub answered ${response.status} for "${zip.url}"`);
@@ -260,10 +260,10 @@ export function removeAsideFiles(exeDir) {
 }
 
 // Updates vmb in exeDir to the newest release
-export async function update(exeDir, currentVersion, includePre, fetchFn = fetch) {
+export async function update(exeDir, currentVersion, includePre) {
     _checkWritable(exeDir);
 
-    const releases = await _fetchReleases(fetchFn);
+    const releases = await _fetchReleases();
     const release = newestRelease(releases, currentVersion, includePre);
 
     if (!release) {
@@ -280,7 +280,7 @@ export async function update(exeDir, currentVersion, includePre, fetchFn = fetch
 
     const zip = releaseZip(release);
     print.log(`Downloading vmb ${release.tag_name}`);
-    const zipData = await download(zip, fetchFn);
+    const zipData = await download(zip);
 
     const stagingDir = path.fix(fs.mkdtempSync(path.combine(exeDir, '.vmb-update-')));
 
@@ -298,8 +298,9 @@ export async function update(exeDir, currentVersion, includePre, fetchFn = fetch
 
 // Starts the daily update check while a command runs, or returns null if today's check is done.
 // A pre-release version also looks for newer pre-releases.
-export function startCheck(currentVersion, { homeDir = os.homedir(), today = _today(), fetchFn = fetch } = {}) {
-    const checkFile = path.combine(homeDir, CHECK_FILE);
+export function startCheck(currentVersion) {
+    const today = _today();
+    const checkFile = path.combine(os.homedir(), CHECK_FILE);
     let lastDay = null;
 
     try {
@@ -318,7 +319,7 @@ export function startCheck(currentVersion, { homeDir = os.homedir(), today = _to
 
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(CHECK_TIME_LIMIT)]);
 
-    check.done = _fetchReleases(fetchFn, signal)
+    check.done = _fetchReleases(signal)
         .then(releases => {
             // Saves the date only after a successful check, so a day offline doesn't skip the notice
             fs.writeFileSync(checkFile, today + '\n');

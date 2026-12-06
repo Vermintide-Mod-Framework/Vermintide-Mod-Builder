@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -11,16 +12,30 @@ import { makeTempDir, writeFiles, read, exists, removeTempDir } from './helpers.
 let dir;
 beforeEach(() => {
     dir = makeTempDir();
+    // The daily check keeps its file in the test folder
+    mock.method(os, 'homedir', () => dir);
 });
 afterEach(() => {
     mock.restoreAll();
+    mock.timers.reset();
     removeTempDir(dir);
 });
 
-// Catches what vmb prints from here on, and returns the printed lines
+// Catches what vmb prints from here on. The returned function gives the lines printed since its last call.
 function catchPrinted() {
     const consoleLog = mock.method(console, 'log', () => {});
-    return () => consoleLog.mock.calls.map(call => call.arguments[0]);
+
+    return () => {
+        const lines = consoleLog.mock.calls.map(call => call.arguments[0]);
+        consoleLog.mock.resetCalls();
+        return lines;
+    };
+}
+
+// Makes the given day today
+function setToday(day) {
+    mock.timers.reset();
+    mock.timers.enable({ apis: ['Date'], now: new Date(`${day}T12:00`) });
 }
 
 const version = text => updater.parseVersion(text);
@@ -45,15 +60,16 @@ function sha256(data) {
     return 'sha256:' + crypto.createHash('sha256').update(data).digest('hex');
 }
 
-// Answers the releases list and the zip download like GitHub
+// Makes fetch answer the releases list and the zip download like GitHub
 function fakeGitHub(releases, zipData) {
-    return url =>
+    mock.method(globalThis, 'fetch', url =>
         Promise.resolve({
             ok: true,
             status: 200,
             json: () => Promise.resolve(releases),
             arrayBuffer: () => Promise.resolve(url.endsWith('.zip') ? zipData : null)
-        });
+        })
+    );
 }
 
 test('alpha10 comes after alpha6, and a release after its pre-releases', () => {
@@ -84,7 +100,8 @@ test('a release needs its zip and a SHA-256, and a download has to match it', as
     const zipData = releaseZip({ 'vmb.exe': 'new' });
     const zip = updater.releaseZip(release('2.0.0-alpha7', { zip: true, digest: sha256(Buffer.from('other')) }));
 
-    await assert.rejects(updater.download(zip, fakeGitHub([], zipData)), /doesn't match its SHA-256/);
+    fakeGitHub([], zipData);
+    await assert.rejects(updater.download(zip), /doesn't match its SHA-256/);
 });
 
 test('the zip is extracted with its folders, and needs vmb.exe', () => {
@@ -179,9 +196,10 @@ test('update installs the newest release, and says when vmb is up to date', asyn
     writeFiles(dir, { 'vmb/vmb.exe': 'old exe', 'vmb/LICENSE': 'old' });
     const zipData = releaseZip({ 'vmb.exe': 'new exe', LICENSE: 'new', 'mods/': '' });
     const releases = [release('2.0.0-alpha7', { zip: true, digest: sha256(zipData) }), release('2.0.0-alpha6')];
-    let printed = catchPrinted();
+    fakeGitHub(releases, zipData);
+    const printed = catchPrinted();
 
-    const updated = await updater.update(`${dir}/vmb`, '2.0.0-alpha6', true, fakeGitHub(releases, zipData));
+    const updated = await updater.update(`${dir}/vmb`, '2.0.0-alpha6', true);
 
     assert.equal(updated, '2.0.0-alpha7');
     assert.equal(read(dir, 'vmb/vmb.exe'), 'new exe');
@@ -192,9 +210,7 @@ test('update installs the newest release, and says when vmb is up to date', asyn
         'Changelog: https://example.com/releases/tag/2.0.0-alpha7'
     ]);
 
-    mock.restoreAll();
-    printed = catchPrinted();
-    await updater.update(`${dir}/vmb`, '2.0.0-alpha6', false, fakeGitHub(releases, zipData));
+    await updater.update(`${dir}/vmb`, '2.0.0-alpha6', false);
     assert.deepEqual(printed(), [
         'vmb 2.0.0-alpha6 is up to date',
         'A newer pre-release is out, 2.0.0-alpha7. To get it, run vmb self-update --pre.'
@@ -202,38 +218,35 @@ test('update installs the newest release, and says when vmb is up to date', asyn
 });
 
 test('the notice checks once a day, and only counts a check that worked', async () => {
-    const releases = [release('2.0.0-alpha7')];
-    const options = { homeDir: dir, today: '2026-12-06' };
+    setToday('2026-12-06');
+    const printed = catchPrinted();
 
-    const failed = updater.startCheck('2.0.0-alpha6', {
-        ...options,
-        fetchFn: () => Promise.resolve({ ok: false, status: 500 })
-    });
+    mock.method(globalThis, 'fetch', () => Promise.resolve({ ok: false, status: 500 }));
+    const failed = updater.startCheck('2.0.0-alpha6');
     await failed.done;
     assert.ok(!exists(dir, '.vmb-update-check'));
 
-    const check = updater.startCheck('2.0.0-alpha6', { ...options, fetchFn: fakeGitHub(releases) });
+    fakeGitHub([release('2.0.0-alpha7')]);
+    const check = updater.startCheck('2.0.0-alpha6');
     await check.done;
-    let printed = catchPrinted();
     updater.finishCheck(check);
 
     assert.deepEqual(printed(), ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb self-update --pre.']);
     assert.equal(read(dir, '.vmb-update-check'), '2026-12-06\n');
-    assert.equal(updater.startCheck('2.0.0-alpha6', { ...options, fetchFn: fakeGitHub(releases) }), null);
+    assert.equal(updater.startCheck('2.0.0-alpha6'), null);
 
     // A full release only hears about full releases
-    const full = updater.startCheck('2.0.0', { ...options, today: '2026-12-07', fetchFn: fakeGitHub(releases) });
+    setToday('2026-12-07');
+    const full = updater.startCheck('2.0.0');
     await full.done;
-    mock.restoreAll();
-    printed = catchPrinted();
     updater.finishCheck(full);
     assert.deepEqual(printed(), []);
 });
 
 test('vmb watch prints the notice whenever the answer comes', async () => {
     let answer;
-    const fetchFn = () => new Promise(resolve => (answer = resolve));
-    const check = updater.startCheck('2.0.0-alpha6', { homeDir: dir, today: '2026-12-06', fetchFn });
+    mock.method(globalThis, 'fetch', () => new Promise(resolve => (answer = resolve)));
+    const check = updater.startCheck('2.0.0-alpha6');
     const printed = catchPrinted();
 
     updater.finishCheckLater(check);
@@ -248,15 +261,19 @@ test('vmb watch prints the notice whenever the answer comes', async () => {
 
 test("a check that hasn't answered when the command ends is aborted and prints nothing", async () => {
     let aborted = false;
-    const fetchFn = (url, { signal }) =>
-        new Promise((resolve, reject) => {
-            signal.addEventListener('abort', () => {
-                aborted = true;
-                reject(signal.reason);
-            });
-        });
+    mock.method(
+        globalThis,
+        'fetch',
+        (url, { signal }) =>
+            new Promise((resolve, reject) => {
+                signal.addEventListener('abort', () => {
+                    aborted = true;
+                    reject(signal.reason);
+                });
+            })
+    );
 
-    const check = updater.startCheck('2.0.0-alpha6', { homeDir: dir, today: '2026-12-06', fetchFn });
+    const check = updater.startCheck('2.0.0-alpha6');
     const printed = catchPrinted();
     updater.finishCheck(check);
     await check.done;
