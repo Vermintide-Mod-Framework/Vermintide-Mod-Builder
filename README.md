@@ -24,7 +24,7 @@ Made in [Node.js](https://nodejs.org/en/). Compiled with [pkg](https://github.co
 3. Subscribe to the mod in order for the game to recognize it, then enable it in the launcher.
 4. The main functionality of your mod should be added to `<mod_name>/scripts/mods/<mod_name>/<mod_name>.lua`.
 5. To add a new mission, run `vmb add level <mod_name> <level_name>`. This requires Modding Tools Content. Edit the level in Toolcenter.
-6. To build the mod, run `vmb build <mod_name>`. When working on missions, run `vmb watch <mod_name>` instead to keep the mod synchronized with  Toolcenter while you're working on it.
+6. To build the mod, run `vmb build <mod_name>`. When working on missions, run `vmb watch <mod_name>` instead to keep the mod synchronized with Toolcenter while you're working on it.
 7. To upload an updated version of your mod, run `vmb upload <mod_name>`.
 8. To re-publish a mod if you deleted it from the workshop, run `vmb publish <mod_name>`. You'll need to delete the `published_id` line from the mod's .cfg file when re-publishing.
 
