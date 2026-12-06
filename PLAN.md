@@ -64,7 +64,8 @@ The last three are plain tables without the mod, so editor test runs can load th
 Once per mod, added to the mod's own files where they don't have it:
 
 - its script, `scripts/mods/<mod_name>/<mod_name>.lua`: `local levels = mod:dofile("scripts/mods/<mod_name>/levels")`,
-  then a `return` when Custom Missions Support is missing, since `levels.lua` then only reports it. They go under the
+  then a `return` when `levels` is nil. `levels.lua` returns nil when Custom Missions Support is missing, after it
+  reports it, so the script has one check (the user's idea). They go under the
   script's `local mod = get_mod("<mod_name>")` line, so the code below can use `levels` (the user asked, 2026-12-06: the
   line went at the end of the script, and every conversion moved it up by hand). A script without that line is left
   as it is;

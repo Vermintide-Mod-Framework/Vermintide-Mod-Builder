@@ -63,9 +63,8 @@ test('lines can end as the file they are added to', () => {
 
     assert.equal(
         text,
-        "\r\n-- Adds the mod's levels\r\n" +
+        "\r\n-- Adds the mod's levels. nil if the Custom Missions Support mod is missing, which levels.lua has reported.\r\n" +
             'local levels = mod:dofile("scripts/mods/m/levels")\r\n\r\n' +
-            '-- levels.lua has already reported that the Custom Missions Support mod is missing\r\n' +
-            'if not mod.levels then\r\n\treturn\r\nend\r\n'
+            'if not levels then\r\n\treturn\r\nend\r\n'
     );
 });
