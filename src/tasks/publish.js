@@ -100,11 +100,11 @@ async function _getPublishParams() {
 
     // Read .cfg file if it exists, or create it based on params
     const cfgPath = cfg.getPath(modName);
-    let cfgData = '';
+    let cfgData = null;
     params.cfgCreated = false;
-    try {
+    if (await pfs.accessibleFile(cfgPath)) {
         cfgData = await cfg.readFile(cfgPath);
-    } catch {
+    } else {
         params.filePath = cfgPath;
         await cfg.writeFile(params);
         params.cfgCreated = true;

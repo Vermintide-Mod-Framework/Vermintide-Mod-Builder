@@ -68,13 +68,12 @@ export async function hasModId(modName) {
 
 export async function getModId(modName) {
     // Read .cfg file
-    let cfgData;
     const cfgPath = cfg.getPath(modName);
-    try {
-        cfgData = await cfg.readFile(cfgPath);
-    } catch {
+    if (!(await pfs.accessibleFile(cfgPath))) {
         throw new Error(`${cfg.getBase()} not found in ${cfg.getDir(modName)}`);
     }
+
+    const cfgData = await cfg.readFile(cfgPath);
 
     // Get id from .cfg file
     const modId = cfg.getValue(cfgData, 'published_id', 'number');
@@ -360,7 +359,7 @@ export async function getRelevantCfgParams(modName, targetBundleDir, targetItemP
             continue;
         }
 
-        const cfgData = await pfs.readFile(filePath, 'utf8');
+        const cfgData = await cfg.readFile(filePath);
         const { bundleDir, itemPreview } = getParamsFromCfgData(modName, filePath, cfgData);
 
         if (bundleDir && !bundleDirs.includes(bundleDir)) {

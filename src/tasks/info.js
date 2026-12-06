@@ -45,7 +45,16 @@ export default async function taskInfo() {
 
         print.log(`Folder: "${modDir}"`);
 
-        const cfgData = cfgExists ? await cfg.readFile(cfg.getPath(modName)) : null;
+        let cfgData = null;
+        if (cfgExists) {
+            try {
+                cfgData = await cfg.readFile(cfg.getPath(modName));
+            } catch (cfgError) {
+                print.error(cfgError);
+                exitCode = 1;
+                continue;
+            }
+        }
 
         try {
             const modId = await modTools.getModId(modName);
@@ -99,7 +108,8 @@ export default async function taskInfo() {
         if (cfgExists) {
             if (showCfg) {
                 print.log(`${cfgBase} in "${cfgDir}":`);
-                print.log(str.rmn(cfgData).replace(/^/gm, '  '));
+                const cfgText = await pfs.readFile(cfg.getPath(modName), 'utf8');
+                print.log(str.rmn(cfgText).replace(/^/gm, '  '));
             } else {
                 print.log(`Found ${cfgBase} in "${cfgDir}"`);
             }

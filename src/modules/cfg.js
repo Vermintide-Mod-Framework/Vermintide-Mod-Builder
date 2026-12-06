@@ -1,5 +1,6 @@
 import * as print from '../print.js';
 
+import * as libconfig from '../lib/libconfig.js';
 import * as pfs from '../lib/pfs.js';
 import * as path from '../lib/path.js';
 import * as str from '../lib/str.js';
@@ -63,17 +64,17 @@ export async function writeFile(params) {
     const tags = String(params.tags)
         .split(/;\s*/)
         .filter(tag => tag.length > 0)
-        .map(tag => `"${tag}"`)
+        .map(libconfig.quote)
         .join(', ');
 
     // Construct .cfg file content
     const configText =
-        `title = "${params.title}";\n` +
-        `description = "${params.description}";\n` +
-        `preview = "${config.get('itemPreview')}";\n` +
-        `content = "${params.content || config.get('defaultBundleDir')}";\n` +
-        `language = "${params.language}";\n` +
-        `visibility = "${params.visibility}";\n` +
+        `title = ${libconfig.quote(params.title)};\n` +
+        `description = ${libconfig.quote(params.description)};\n` +
+        `preview = ${libconfig.quote(config.get('itemPreview'))};\n` +
+        `content = ${libconfig.quote(params.content || config.get('defaultBundleDir'))};\n` +
+        `language = ${libconfig.quote(params.language)};\n` +
+        `visibility = ${libconfig.quote(params.visibility)};\n` +
         `tags = [${tags}]`;
 
     print.log(`${base}:`);
@@ -82,37 +83,38 @@ export async function writeFile(params) {
     return await pfs.writeFile(params.filePath, configText);
 }
 
-// Returns .cfg file's data
+// Returns the .cfg file's settings. Throws if the file can't be read or isn't valid.
 export async function readFile(filePath) {
-    return await pfs.readFile(filePath, 'utf8');
+    const text = await pfs.readFile(filePath, 'utf8');
+
+    try {
+        return libconfig.parse(text);
+    } catch (error) {
+        throw new Error(`Can't read "${filePath}": ${error.message}`, { cause: error });
+    }
 }
 
-// Gets key value from .cfg file data
-export function getValue(data, key, type) {
-    let pattern;
+// Returns a top-level value from the settings readFile returned, or null if it's missing or of another type.
+// Whole numbers are returned as text, so 64-bit IDs stay exact.
+export function getValue(settings, key, type) {
+    const value = Object.hasOwn(settings, key) ? settings[key] : undefined;
 
     switch (type) {
         case 'number':
-            pattern = `(?:^|;)\\s*${key}\\s*=\\s*(\\d+)\\D?\\s*;`;
-            break;
+            return typeof value === 'bigint' ? String(value) : null;
 
         case 'string':
-            pattern = `(?:^|;)\\s*${key}\\s*=\\s*"([^"]*)"\\s*;`;
-            break;
+            return typeof value === 'string' ? value : null;
 
         default:
             throw new Error(`Unsupported cfg value type "${type}"`);
     }
-
-    const match = data.match(new RegExp(pattern));
-
-    return match?.[1] ?? null;
 }
 
 // Gets value of a keys from mappedKeys array, throws if value isn't found
-export function getMappedValue(filePath, data, mappedKey) {
+export function getMappedValue(filePath, settings, mappedKey) {
     const { key, type } = mappedKeys[mappedKey];
-    const value = getValue(data, key, type);
+    const value = getValue(settings, key, type);
 
     if (typeof value !== type) {
         throw new Error(`No '${key}' value specified` + (filePath ? ` in "${filePath}"` : ''));

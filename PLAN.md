@@ -708,6 +708,13 @@ wherever it can be. `modTools.findContentDir` returns null when it isn't install
 - Staging a file that's only in the Content says the Content wasn't found.
 - `add level`, `remove level`, `add soundbank` and `remove soundbank` still need it, since setting it up is their job.
 
+The `.cfg` files are libconfig: the SDK's `ugc_tool.exe` reads them with the `libconfig.dll` next to it. The user
+asked for a real parser (2026-12-06). `src/lib/libconfig.js` reads the whole file, with escapes, `123L` numbers as
+BigInt, arrays, lists, groups and comments, and reports the line of an error. `cfg.readFile` returns the settings, so
+regexes no longer pick values out of the text. vmb quotes and escapes every string it writes, so a `"` in a title or
+description no longer breaks the file. A broken `.cfg` is now an error that names the file and line. Before, it read as
+missing values.
+
 Building a mod without a `sources.txt` from the staging folder was tried with the SDK on a copy of an old mod. It
 crashed in the compiler because of the mod's old `core/physx_metadata` folder, the same as before this change. With
 that folder removed, it built.
