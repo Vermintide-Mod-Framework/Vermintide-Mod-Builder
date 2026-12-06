@@ -56,8 +56,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
   missing file, reads as empty.
 - vmb owns `scripts/mods/<mod>/levels.lua` and rewrites it from `config.json`. Everything else in a mod is the mod's.
   vmb makes a file only when it's missing and never edits one that exists, apart from adding entries to the mod's
-  script, package and localization. Where the script or localization file isn't laid out so an entry can be added or
-  removed safely, vmb leaves it as it is and tells the modder what to change by hand.
+  script, package and localization. When vmb can't find where an entry goes, or can't cut one out, it leaves the file
+  as it is and tells the modder what to change by hand.
 - `vmb create` always uploads a new Workshop item. It can't reuse an existing one.
 - The visibility isn't checked. The uploader leaves the Workshop visibility as it is for any value but `public`,
   `friends` and `private`, and modders rely on that to keep a mod Unlisted. `keep_as_is` is the documented value.

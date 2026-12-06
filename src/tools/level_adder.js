@@ -367,11 +367,11 @@ function _addToMod(modName, levelName, done) {
     const newline = newlineOf(text);
     const entries = templates.render('mod/localization_level.lua', { levelName, title: _titleOf(levelName) }, newline);
 
-    // The texts go in before the last "}", so that has to end the file
+    // The texts go in before the last "}", so nothing can come after it
     if (end === -1 || text.slice(end + 1).trim() !== '') {
+        const reason = end === -1 ? 'it has no "}"' : 'something comes after its last "}"';
         done.push(
-            `Couldn't add the level's texts to "${localizationFile}": the file doesn't end with its table. ` +
-                `Add these texts to the table yourself:` +
+            `Couldn't add the level's texts to "${localizationFile}": ${reason}. Add these texts yourself:` +
                 newline +
                 entries
         );
@@ -420,7 +420,7 @@ function _removeFromMod(modName, levelName, done) {
     const left = [];
 
     for (const key of [`level_${levelName}`, `level_${levelName}_description`]) {
-        // Only an entry without tables inside it can be cut out
+        // Only an entry with no "{" inside it can be cut out
         const entry = new RegExp(`\\r?\\n[ \\t]*${key}[ \\t]*=[ \\t]*\\{[^{}]*\\}[ \\t]*,?`);
 
         if (entry.test(text)) {

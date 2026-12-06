@@ -482,13 +482,13 @@ test('a script without a get_mod line for the mod is left as it is, and the modd
     assert.equal(read(modDir, `scripts/mods/${MOD}/${MOD}.lua`), 'local mod = get_mod("other_mod")\n');
 });
 
-test("a localization file that doesn't end with its table is left as it is, and the modder is told what to add", () => {
+test('a localization file with something after its last "}" is left as it is, and the modder is told what to add', () => {
     const localization = `scripts/mods/${MOD}/${MOD}_localization.lua`;
     const text = 'local texts = {\n\tmod_description = {\n\t\ten = "Mine",\n\t},\n}\n\nreturn texts\n';
     writeFiles(modDir, { [localization]: text });
 
     const told = addLevel().find(line => line.startsWith("Couldn't add the level's texts"));
-    assert.match(told, /Add these texts to the table yourself:\n\tlevel_my_level = \{\n\t\ten = "My Level",/);
+    assert.match(told, /Add these texts yourself:\n\tlevel_my_level = \{\n\t\ten = "My Level",/);
     assert.equal(read(modDir, localization), text);
 });
 
