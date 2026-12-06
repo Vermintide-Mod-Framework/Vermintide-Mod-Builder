@@ -1,0 +1,2 @@
+# LF everywhere, so Prettier's check passes on Windows checkouts too
+* text=auto eol=lf

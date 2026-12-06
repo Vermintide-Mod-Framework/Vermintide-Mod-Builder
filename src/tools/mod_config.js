@@ -1,0 +1,71 @@
+import fs from 'node:fs';
+
+import * as path from '../lib/path.js';
+
+import * as config from '../modules/config.js';
+
+// A mod's config.json:
+//   levels: the mod's levels, by name
+//   soundbanks: the mod's sound banks, by name
+//   resolve: settings for vmb resolve
+//   ignored_dirs: folders in the mod that build, watch and resolve skip
+//   root_packages: the packages the compiler builds, if not the mod's own
+// Missing sections (or a missing file) read as empty. root_packages stays missing.
+
+export const CONFIG_FILE = 'config.json';
+
+export function filePath(modName) {
+    return path.combine(config.modDir(modName), CONFIG_FILE);
+}
+
+export function read(modName) {
+    const file = filePath(modName);
+    const settings = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+
+    settings.levels ??= {};
+    settings.soundbanks ??= {};
+    settings.resolve ??= {};
+    settings.ignored_dirs ??= [];
+    return settings;
+}
+
+// Returns absolute paths
+export function ignoredDirs(modName) {
+    const dirs = read(modName).ignored_dirs;
+
+    if (!Array.isArray(dirs) || dirs.some(dir => typeof dir !== 'string' || !dir)) {
+        throw new Error(`"ignored_dirs" in "${filePath(modName)}" must be a list of folders`);
+    }
+
+    return dirs.map(dir => path.combine(config.modDir(modName), dir));
+}
+
+// root_packages for the compiler's bundle_stripping.sjson: a list of package names, or false for every package.
+// Returns null if config.json doesn't set it.
+export function rootPackages(modName) {
+    const roots = read(modName).root_packages;
+
+    if (roots === undefined) {
+        return null;
+    }
+
+    if (roots !== false && (!Array.isArray(roots) || roots.some(root => typeof root !== 'string' || !root))) {
+        throw new Error(`"root_packages" in "${filePath(modName)}" must be a list of package names, or false`);
+    }
+
+    return roots;
+}
+
+export function write(modName, settings) {
+    fs.writeFileSync(filePath(modName), JSON.stringify(settings, null, '\t') + '\n');
+}
+
+// Writes an empty config. Returns false if the mod already has one.
+export function create(modName) {
+    if (fs.existsSync(filePath(modName))) {
+        return false;
+    }
+
+    write(modName, read(modName));
+    return true;
+}

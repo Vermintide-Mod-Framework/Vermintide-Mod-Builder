@@ -1,0 +1,492 @@
+import fs from 'node:fs';
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+import * as config from '../src/modules/config.js';
+import * as levelAdder from '../src/tools/level_adder.js';
+import * as modConfig from '../src/tools/mod_config.js';
+import { makeTempDir, writeFiles, read, exists, removeTempDir, makeContent, makeMod } from './helpers.js';
+
+const MOD = 'test_mod';
+const LEVEL = 'my_level';
+const LEVEL_DIR = `levels/${MOD}/${LEVEL}`;
+const LOADING_SCREEN = `materials/ui/loading_screens/loading_screen_${MOD}_${LEVEL}`;
+const LEVEL_SETTINGS = 'scripts/settings/dlcs/mod_tools/level_settings_mod_tools.lua';
+const MOD_TOOLS_PACKAGE = 'resource_packages/dlcs/mod_tools.package';
+const VMB_LEVELS = 'scripts/settings/dlcs/vmb/vmb_levels.lua';
+const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
+const VMB_LEVEL_SETTINGS = 'scripts/settings/dlcs/vmb/vmb_level_settings.lua';
+const VMB_STATISTICS = 'scripts/settings/dlcs/vmb/vmb_statistics.lua';
+const VMB_CONFLICT_SETTINGS = 'scripts/settings/dlcs/vmb/vmb_conflict_settings.lua';
+
+let dir, content, modDir;
+
+beforeEach(() => {
+    dir = makeTempDir();
+    content = dir + '/content';
+    modDir = dir + '/mods/' + MOD;
+    makeContent(content);
+    makeMod(modDir, MOD);
+    config.set('modsDir', dir + '/mods', 'contentDir', content);
+});
+
+afterEach(() => removeTempDir(dir));
+
+function addLevel(levelName = LEVEL) {
+    return levelAdder.addLevel(MOD, levelName);
+}
+
+function linkTarget(relative) {
+    return fs
+        .readlinkSync(content + '/' + relative)
+        .replace(/\\/g, '/')
+        .replace(/\/$/, '')
+        .toLowerCase();
+}
+
+test("add level makes the level's files and lists it in config.json", () => {
+    addLevel();
+
+    for (const file of ['world.level', 'level.lua', 'level_settings.lua', 'missions.lua', 'terror_events.lua']) {
+        assert.ok(exists(modDir, `${LEVEL_DIR}/${file}`), file);
+    }
+    assert.match(read(modDir, `${LEVEL_DIR}/world.level`), /^editor_metadata = \{/);
+    assert.match(read(modDir, `${LEVEL_DIR}/level.lua`), /level_name = "levels\/test_mod\/my_level\/world"/);
+    assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
+});
+
+test("add level writes levels.lua and adds the level to the mod's script, package and localization", () => {
+    addLevel();
+
+    const levels = read(modDir, `scripts/mods/${MOD}/levels.lua`);
+    assert.match(levels, /`Test Mod` mod must be lower than Custom Missions Support/);
+    assert.match(
+        levels,
+        /\["my_level"\] = mod\.levels:add\("my_level", mod:dofile\("levels\/test_mod\/my_level\/level"\)\)/
+    );
+
+    assert.equal(
+        read(modDir, `scripts/mods/${MOD}/${MOD}.lua`),
+        'local mod = get_mod("test_mod")\n\n' +
+            "-- Adds the mod's levels\n" +
+            'local levels = mod:dofile("scripts/mods/test_mod/levels")\n\n' +
+            'if not levels then\n\treturn\nend\n'
+    );
+
+    const modPackage = read(modDir, `resource_packages/${MOD}/${MOD}.package`);
+    assert.match(modPackage, /level = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/);
+    assert.match(modPackage, /"levels\/test_mod\/my_level\/\*"/);
+
+    const localization = read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`);
+    assert.match(localization, /\tlevel_my_level = \{\n\t\ten = "My Level",\n\t\},/);
+    assert.match(localization, /\tlevel_my_level_description = \{\n\t\ten = "",\n\t\},\n\}\n$/);
+});
+
+test('add level gives the level default pictures, wired into level.lua and the package', () => {
+    addLevel();
+
+    const sizes = { level_image: [168, 168], small_level_image: [97, 58], loading_screen: [1920, 1080] };
+    for (const [name, size] of Object.entries(sizes)) {
+        const png = fs.readFileSync(`${modDir}/${LEVEL_DIR}/${name}.png`);
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], size, name);
+        assert.match(
+            read(modDir, `${LEVEL_DIR}/${name}.texture`),
+            new RegExp(`filename = "levels/test_mod/my_level/${name}"\\n[^]*category = "texture_categories/gui"`)
+        );
+    }
+
+    assert.match(
+        read(modDir, `${LEVEL_DIR}/level_image.material`),
+        /^level_image_test_mod_my_level = \{\n[^]*shader = "gui:DIFFUSE_MAP"\n[^]*diffuse_map = "levels\/test_mod\/my_level\/level_image"\n/
+    );
+    assert.match(
+        read(modDir, `${LEVEL_DIR}/small_level_image.material`),
+        /^level_image_test_mod_my_level_small = \{\n/
+    );
+
+    const loadingScreen = read(modDir, `${LOADING_SCREEN}.material`);
+    assert.match(loadingScreen, /^loading_screen = \{\n[^]*\nloading_screen_point_sample = \{\n/);
+    assert.match(loadingScreen, /shader = "gui:DIFFUSE_MAP:POINT_SAMPLE"/);
+    assert.equal(loadingScreen.match(/diffuse_map = "levels\/test_mod\/my_level\/loading_screen"/g).length, 2);
+
+    const level = read(modDir, `${LEVEL_DIR}/level.lua`);
+    assert.match(level, /\tlevel_image = "level_image_test_mod_my_level",\n/);
+    assert.match(level, /\tlevel_image_material = "levels\/test_mod\/my_level\/level_image",\n/);
+    assert.match(level, /\tsmall_level_image = "level_image_test_mod_my_level_small",\n/);
+    assert.match(level, /\tsmall_level_image_material = "levels\/test_mod\/my_level\/small_level_image",\n/);
+    assert.match(level, /\tloading_screen = "loading_screen_test_mod_my_level",\n/);
+
+    assert.match(
+        read(modDir, `resource_packages/${MOD}/${MOD}.package`),
+        /material = \[\n\t"levels\/test_mod\/my_level\/level_image"\n\t"levels\/test_mod\/my_level\/small_level_image"\n\t"materials\/ui\/loading_screens\/loading_screen_test_mod_my_level"\n\]/
+    );
+});
+
+test("add level writes the level's settings with their default values", () => {
+    addLevel();
+
+    const settings = read(modDir, `${LEVEL_DIR}/level_settings.lua`);
+    for (const line of [
+        '\tconflict_settings = "default",',
+        '\tclimate_type = "default",',
+        '\tdefault_surface_material = "stone",',
+        '\tuse_mini_patrols = false,',
+        '\t-- boss_spawning_method = "hand_placed",',
+        '\tknocked_down_setting = "knocked_down",',
+        '\tambient_sound_event = "silent_default_world_sound",',
+        '\tlocations = {},'
+    ]) {
+        assert.ok(settings.includes(`\n${line}\n`), line);
+    }
+    assert.match(settings, /\tboss_events = \{\n\t\trecurring_distance = 300,\n\t\tsafe_dist = 150,\n\t\},/);
+    assert.match(
+        settings,
+        /\tpickup_settings = \{\n\t\tdefault = \{\n\t\t\t-- [^\n]*\n\t\t\tprimary = \{\n\t\t\t\tammo = 4,/
+    );
+    assert.ok(settings.includes('\n\tpackages = {},\n'));
+
+    // A packages field in level.lua would replace level_settings.lua's in the game
+    const level = read(modDir, `${LEVEL_DIR}/level.lua`);
+    assert.match(level, /\thidden = false,\n/);
+    assert.match(level, /\t-- group = "my_group",\n/);
+    assert.match(level, /\tgroup_order = 0,\n\}\n$/);
+    assert.doesNotMatch(level, /packages/);
+});
+
+test("test runs add level_settings.lua's packages to the level's package in the Content", () => {
+    addLevel();
+
+    assert.match(
+        read(content, VMB_LEVEL_SETTINGS),
+        /if key == "packages" then\n\t\t\tfor _, package in ipairs\(value\) do\n\t\t\t\ttable\.insert\(LevelSettings\[level\.name\]\.packages, package\)/
+    );
+});
+
+test("add level keeps the modder's own pictures", () => {
+    writeFiles(modDir, { [`${LEVEL_DIR}/level_image.png`]: 'mine', [`${LOADING_SCREEN}.material`]: 'mine' });
+    addLevel();
+
+    assert.equal(read(modDir, `${LEVEL_DIR}/level_image.png`), 'mine');
+    assert.equal(read(modDir, `${LOADING_SCREEN}.material`), 'mine');
+});
+
+test("add level sets the Content up in vmb's own files, and only adds DLCSettings.vmb to the game's", () => {
+    const stock = [read(content, MOD_TOOLS_PACKAGE), read(content, LEVEL_SETTINGS)];
+    addLevel();
+
+    assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
+    assert.match(
+        read(content, `resource_packages/levels/${MOD}/${LEVEL}.package`),
+        /lua = \[\n\t"levels\/test_mod\/my_level\/\*"\n\]/
+    );
+    const terrorEvents = read(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`);
+    assert.match(terrorEvents, /local_require\("levels\/test_mod\/my_level\/missions"\)/);
+    assert.match(terrorEvents, /Application\.can_get\("lua", "levels\/test_mod\/my_level\/toolcenter"\) and require/);
+    assert.match(terrorEvents, /\ttoolcenter\.terror_events\(events\)\n/);
+
+    assert.match(read(content, VMB_LEVELS), /\n\t\{ name = "my_level", mod = "test_mod" \},\n/);
+
+    const vmbPackage = read(content, VMB_PACKAGE);
+    assert.match(vmbPackage, /"scripts\/settings\/dlcs\/vmb\/\*"/);
+    assert.match(vmbPackage, /"scripts\/settings\/terror_events\/terror_events_my_level"/);
+    assert.match(vmbPackage, /"levels\/test_mod\/my_level\/\*"/);
+    assert.match(vmbPackage, /package = \[\n\t"resource_packages\/levels\/test_mod\/my_level"\n\]/);
+
+    for (const [file, step] of [
+        [VMB_LEVEL_SETTINGS, /toolcenter\.level_settings\(LevelSettings\[level\.name\]\)/],
+        [VMB_STATISTICS, /toolcenter\.statistics\(\)/],
+        [VMB_CONFLICT_SETTINGS, /toolcenter\.conflict_directors\(\)/]
+    ]) {
+        assert.match(read(content, file), /require\("scripts\/settings\/dlcs\/vmb\/vmb_levels"\)/, file);
+        assert.match(read(content, file), step, file);
+        // A level without a toolcenter.lua is fine
+        assert.match(read(content, file), /Application\.can_get\("lua", /, file);
+    }
+    assert.match(
+        read(content, 'scripts/settings/dlc_settings.lua'),
+        /\nDLCSettings\.vmb = \{\n\tpackage_name = "resource_packages\/dlcs\/vmb",[\s\S]*\tconflict_settings_files = \{\n\t\t"scripts\/settings\/dlcs\/vmb\/vmb_conflict_settings",\n\t\},/
+    );
+
+    assert.match(
+        read(content, 'resource_packages/boot_assets.package'),
+        /package = \[\n\t"resource_packages\/dlcs\/mod_tools"\n\t"resource_packages\/dlcs\/bogenhafen"\n\t"resource_packages\/dlcs\/vmb"\n\]\n\nunit = \[/
+    );
+    assert.deepEqual([read(content, MOD_TOOLS_PACKAGE), read(content, LEVEL_SETTINGS)], stock);
+});
+
+test('add level and sync add editor_requires.lua to the Content, but keep one that is already there', () => {
+    addLevel();
+    assert.match(read(content, 'editor_requires.lua'), /\nrequire "scripts\/helpers\/dlc_utils"\n/);
+
+    fs.unlinkSync(content + '/editor_requires.lua');
+    levelAdder.syncLevels(MOD);
+    assert.ok(exists(content, 'editor_requires.lua'));
+
+    writeFiles(content, { 'editor_requires.lua': '-- mine\n' });
+    addLevel('other_level');
+    levelAdder.syncLevels(MOD);
+    assert.equal(read(content, 'editor_requires.lua'), '-- mine\n');
+});
+
+test('adding a level again changes nothing', () => {
+    addLevel();
+    const files = () => [
+        read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
+        read(content, VMB_LEVELS),
+        read(content, VMB_PACKAGE),
+        read(content, 'scripts/settings/dlc_settings.lua')
+    ];
+    const before = files();
+
+    const done = addLevel();
+
+    assert.deepEqual(done, [`Kept the level that is already in "${modDir}/${LEVEL_DIR}/world.level"`]);
+    assert.deepEqual(files(), before);
+});
+
+test("a level's files that are already there are kept", () => {
+    writeFiles(modDir, { [`${LEVEL_DIR}/missions.lua`]: 'return { mine = {} }\n' });
+    addLevel();
+
+    assert.equal(read(modDir, `${LEVEL_DIR}/missions.lua`), 'return { mine = {} }\n');
+});
+
+test('a name a level of the game already has is refused', () => {
+    writeFiles(content, { 'scripts/settings/level_settings.lua': 'LevelSettings.military = {}\n' });
+
+    assert.throws(() => addLevel('military'), /The game already has a level named "military"/);
+    assert.ok(!exists(modDir, 'config.json'));
+});
+
+test("a DLC level's name is refused, wherever the DLC defines it", () => {
+    const dlcSettings = read(content, 'scripts/settings/dlc_settings.lua');
+    writeFiles(content, {
+        'scripts/settings/dlc_settings.lua': dlcSettings.replace(
+            /\}\n$/,
+            '\tcarousel = {\n\t\tlevel_settings = "levels/dlcs/carousel/level_settings_carousel",\n\t},\n' +
+                '\tbogenhafen = {\n\t\tadditional_settings = {\n' +
+                '\t\t\tlevel = "scripts/settings/dlcs/bogenhafen/bogenhafen_level_settings",\n\t\t},\n\t},\n}\n'
+        ),
+        'levels/dlcs/carousel/level_settings_carousel.lua': 'LevelSettings.carousel_hub = {\n}\n',
+        'scripts/settings/dlcs/bogenhafen/bogenhafen_level_settings.lua':
+            'local settings = DLCSettings.bogenhafen\n\n' +
+            'settings.level_settings = "levels/dlcs/bogenhafen/level_settings_bogenhafen"\n',
+        'levels/dlcs/bogenhafen/level_settings_bogenhafen.lua': 'LevelSettings.dlc_bogenhafen_slum = {\n}\n'
+    });
+
+    assert.throws(() => addLevel('carousel_hub'), /The game already has a level named "carousel_hub"/);
+    assert.throws(() => addLevel('dlc_bogenhafen_slum'), /The game already has a level named "dlc_bogenhafen_slum"/);
+});
+
+test('a level name only compared with == somewhere is free', () => {
+    writeFiles(content, { 'scripts/settings/level_settings.lua': 'if LevelSettings.my_level == nil then end\n' });
+
+    addLevel();
+});
+
+test('sync lists the tome once there is one', () => {
+    addLevel();
+    assert.doesNotMatch(read(modDir, `resource_packages/${MOD}/${MOD}.package`), /tome = /);
+
+    writeFiles(modDir, { [`${LEVEL_DIR}/world.tome`]: 'tome' });
+    levelAdder.syncLevels(MOD);
+
+    assert.match(
+        read(modDir, `resource_packages/${MOD}/${MOD}.package`),
+        /tome = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/
+    );
+    assert.match(read(content, `resource_packages/levels/${MOD}/${LEVEL}.package`), /tome = \[/);
+});
+
+test('sync makes again what the Content lost', () => {
+    addLevel();
+    fs.unlinkSync(content + `/scripts/settings/terror_events/terror_events_${LEVEL}.lua`);
+    fs.rmdirSync(content + `/levels/${MOD}`);
+
+    const { done } = levelAdder.syncLevels(MOD);
+
+    assert.ok(exists(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`));
+    assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
+    assert.equal(done.length, 2);
+});
+
+test("sync links the mod's own sound banks too", () => {
+    writeFiles(modDir, { [`wwise/${MOD}/bank.bnk`]: 'bank' });
+    fs.mkdirSync(content + '/wwise');
+    addLevel();
+
+    assert.equal(linkTarget(`wwise/${MOD}`), `${modDir}/wwise/${MOD}`.toLowerCase());
+    assert.ok(exists(content, `wwise/${MOD}/bank.bnk`));
+});
+
+test('a real folder where a link goes is an error', () => {
+    fs.mkdirSync(content + `/levels/${MOD}`);
+
+    assert.throws(() => addLevel(), /is a folder, not a link/);
+});
+
+test("remove level undoes add level, but keeps the level's folder", () => {
+    const files = () => [
+        read(modDir, `resource_packages/${MOD}/${MOD}.package`),
+        read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`),
+        read(content, VMB_LEVELS),
+        read(content, VMB_PACKAGE)
+    ];
+    addLevel('other_level');
+    const withOther = files();
+    addLevel();
+
+    levelAdder.removeLevel(MOD, LEVEL);
+
+    assert.deepEqual(files(), withOther);
+    assert.deepEqual(modConfig.read(MOD).levels, { other_level: {} });
+    assert.doesNotMatch(read(modDir, `scripts/mods/${MOD}/levels.lua`), /my_level/);
+    assert.ok(!exists(content, `resource_packages/levels/${MOD}/${LEVEL}.package`));
+    assert.ok(!exists(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`));
+    assert.match(read(content, VMB_LEVELS), /"other_level"/);
+    assert.ok(exists(modDir, `${LEVEL_DIR}/world.level`));
+    assert.ok(exists(modDir, `${LOADING_SCREEN}.material`));
+});
+
+test('remove level only names the kept files that are there', () => {
+    addLevel();
+    const kept = done => done.filter(line => line.startsWith('Kept'));
+
+    assert.deepEqual(kept(levelAdder.removeLevel(MOD, LEVEL)), [
+        `Kept the level's folder "${modDir}/${LEVEL_DIR}" and the level's loading screen material ` +
+            `"${modDir}/${LOADING_SCREEN}.material". Delete them if you don't need them.`
+    ]);
+
+    addLevel();
+    fs.rmSync(`${modDir}/${LOADING_SCREEN}.material`);
+    assert.deepEqual(kept(levelAdder.removeLevel(MOD, LEVEL)), [
+        `Kept the level's folder "${modDir}/${LEVEL_DIR}". Delete it if you don't need it.`
+    ]);
+
+    addLevel();
+    fs.rmSync(`${modDir}/${LOADING_SCREEN}.material`);
+    fs.rmSync(`${modDir}/${LEVEL_DIR}`, { recursive: true });
+    assert.deepEqual(kept(levelAdder.removeLevel(MOD, LEVEL)), []);
+});
+
+test("removing a level the mod doesn't have is an error", () => {
+    assert.throws(() => levelAdder.removeLevel(MOD, LEVEL), /test_mod has no level "my_level" in its config\.json/);
+});
+
+test('a level named after a Lua keyword gets a quoted key in levels.lua', () => {
+    addLevel('end');
+
+    assert.match(read(modDir, `scripts/mods/${MOD}/levels.lua`), /\t\["end"\] = mod\.levels:add\("end", /);
+});
+
+test('sync makes the links again without listing them, so ToolCenter notices changes', () => {
+    addLevel();
+    const linkId = () => fs.lstatSync(`${content}/levels/${MOD}`, { bigint: true }).ino;
+    const before = linkId();
+
+    const { done } = levelAdder.syncLevels(MOD);
+
+    assert.notEqual(linkId(), before);
+    assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
+    assert.deepEqual(done, []);
+});
+
+test('missingSetup is empty after add level, and names what sync would add back', () => {
+    addLevel();
+    assert.deepEqual(levelAdder.missingSetup(MOD, LEVEL), []);
+
+    fs.rmdirSync(`${content}/levels/${MOD}`);
+    fs.unlinkSync(`${content}/resource_packages/levels/${MOD}/${LEVEL}.package`);
+    fs.unlinkSync(`${content}/editor_requires.lua`);
+
+    assert.deepEqual(levelAdder.missingSetup(MOD, LEVEL), [
+        `link to levels/${MOD}`,
+        'level package',
+        'editor_requires.lua'
+    ]);
+
+    levelAdder.syncLevels(MOD);
+    assert.deepEqual(levelAdder.missingSetup(MOD, LEVEL), []);
+});
+
+test('missingSetup names everything for a level that was never added', () => {
+    assert.deepEqual(levelAdder.missingSetup(MOD, LEVEL), [
+        `link to levels/${MOD}`,
+        'level package',
+        'terror events file',
+        'entry in vmb_levels.lua',
+        'DLCSettings.vmb entry',
+        'entry in boot_assets.package',
+        'editor_requires.lua'
+    ]);
+});
+
+test('sync links the Content to the mod again after the mod moves', () => {
+    addLevel();
+    const movedDir = dir + '/moved/' + MOD;
+    fs.mkdirSync(dir + '/moved');
+    fs.renameSync(modDir, movedDir);
+    config.set('modsDir', dir + '/moved');
+
+    levelAdder.syncLevels(MOD);
+
+    assert.equal(linkTarget(`levels/${MOD}`), `${movedDir}/levels/${MOD}`.toLowerCase());
+});
+
+test("sync won't replace a link to another folder that exists", () => {
+    addLevel();
+    const otherDir = dir + '/other/' + MOD;
+    fs.mkdirSync(`${otherDir}/levels/${MOD}`, { recursive: true });
+    config.set('modsDir', dir + '/other');
+    modConfig.write(MOD, { levels: { [LEVEL]: {} }, resolve: {} });
+
+    assert.throws(() => levelAdder.syncLevels(MOD), /already exists and links to/);
+});
+
+test('remove level can be retried after it fails in the Content', () => {
+    addLevel();
+
+    // A folder where vmb.package goes makes writing it fail
+    fs.unlinkSync(`${content}/${VMB_PACKAGE}`);
+    fs.mkdirSync(`${content}/${VMB_PACKAGE}`);
+
+    assert.throws(() => levelAdder.removeLevel(MOD, LEVEL));
+    assert.ok(modConfig.read(MOD).levels[LEVEL]);
+
+    fs.rmdirSync(`${content}/${VMB_PACKAGE}`);
+    levelAdder.removeLevel(MOD, LEVEL);
+
+    assert.ok(!modConfig.read(MOD).levels[LEVEL]);
+    assert.doesNotMatch(read(content, VMB_LEVELS), /my_level/);
+});
+
+test("the mod's levels are loaded under its get_mod line, so the code below can use them, and only once", () => {
+    writeFiles(modDir, {
+        [`scripts/mods/${MOD}/${MOD}.lua`]:
+            'local mod = get_mod("test_mod")\r\n\r\nmod:command("go", "", function() end)\r\n'
+    });
+    addLevel();
+    addLevel('second_level');
+
+    const script = read(modDir, `scripts/mods/${MOD}/${MOD}.lua`);
+    assert.ok(script.indexOf('local levels = mod:dofile') < script.indexOf('mod:command'));
+    assert.equal(script.split('local levels = mod:dofile').length, 2);
+    assert.ok(!/[^\r]\n/.test(script), 'the script keeps its line endings');
+});
+
+test('a script without a get_mod line for the mod is left as it is', () => {
+    writeFiles(modDir, { [`scripts/mods/${MOD}/${MOD}.lua`]: 'local mod = get_mod("other_mod")\n' });
+
+    assert.ok(addLevel().some(line => line.startsWith('Left out "local levels = mod:dofile')));
+    assert.equal(read(modDir, `scripts/mods/${MOD}/${MOD}.lua`), 'local mod = get_mod("other_mod")\n');
+});
+
+test("add level and sync don't make a toolcenter.lua, and keep the modder's", () => {
+    addLevel();
+    levelAdder.syncLevels(MOD);
+    assert.ok(!exists(modDir, `${LEVEL_DIR}/toolcenter.lua`));
+
+    writeFiles(modDir, { [`${LEVEL_DIR}/toolcenter.lua`]: 'return {}\n' });
+    levelAdder.syncLevels(MOD);
+    assert.equal(read(modDir, `${LEVEL_DIR}/toolcenter.lua`), 'return {}\n');
+});

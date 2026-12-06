@@ -1,0 +1,13 @@
+<%# vmb's DLC package, loaded at boot through DLCSettings.vmb. Regenerated from vmb_levels.lua on every add, remove and sync. -%>
+lua = [
+	"scripts/settings/dlcs/vmb/*"
+<% for (const level of levels) { -%>
+	"scripts/settings/terror_events/terror_events_<%- level.name %>"
+	"<%- level.dir %>/*"
+<% } -%>
+]
+package = [
+<% for (const level of levels) { -%>
+	"<%- level.packageResource %>"
+<% } -%>
+]

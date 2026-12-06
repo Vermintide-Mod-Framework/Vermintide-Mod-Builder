@@ -1,0 +1,105 @@
+import childProcess from 'node:child_process';
+
+import * as print from '../print.js';
+
+import * as path from '../lib/path.js';
+
+import * as cl from '../modules/cl.js';
+
+import * as modTools from '../tools/mod_tools.js';
+import * as levelAdder from '../tools/level_adder.js';
+import * as soundbank from '../tools/soundbank.js';
+import * as sources from '../tools/sources.js';
+
+// Each kind takes the plain arguments after the mod's name
+const KINDS = {
+    level: addLevel,
+    soundbank: addSoundbank
+};
+
+export default async function taskAdd() {
+    const [kind, modName, ...args] = cl.getPlainArgs();
+
+    let error;
+    if (!kind || !modName) {
+        error = 'Missing arguments. Run vmb help add.';
+    } else if (!KINDS[kind]) {
+        error = `vmb add can't add "${kind}". Run vmb help add.`;
+    } else {
+        error = await modTools.modFolderError(modName);
+    }
+
+    if (error) {
+        print.error(error);
+        return 1;
+    }
+
+    try {
+        await KINDS[kind](modName, args);
+    } catch (addError) {
+        print.error(addError);
+        return 1;
+    }
+
+    return 0;
+}
+
+async function addLevel(modName, args) {
+    if (args.length !== 1) {
+        throw new Error('vmb add level takes a mod name and a level name. Run vmb help add.');
+    }
+
+    const [levelName] = args;
+
+    if (!/^[a-z][a-z0-9_]*$/.test(levelName)) {
+        throw new Error(`Level name "${levelName}" must be lower case letters, digits and _, starting with a letter`);
+    }
+
+    await modTools.getContentDir();
+
+    for (const line of levelAdder.addLevel(modName, levelName)) {
+        print.log(line);
+    }
+
+    // The new level uses the game's skydome and environment, so it won't build without sources.txt
+    const { listFile, count, changed } = await sources.resolve(modName);
+
+    if (changed) {
+        print.log(`Listed ${count} files from the game's sources in "${listFile}"`);
+    }
+
+    print.log(
+        `\nIn Toolcenter, open Level Editor and then open levels/${modName}/${levelName}/world. ` +
+            `To run the level from Toolcenter, add -auto-host-level ${levelName} -disable-tutorial-at-start to run parameters, then Compile and Run.\n` +
+            `Run vmb watch ${modName} to build the mod and sync it with the Toolcenter.\n` +
+            `To play it in game, pick it through Custom Missions on the map. ` +
+            `Make sure the Custom Missions Support mod appears before your mod in the list.`
+    );
+}
+
+async function addSoundbank(modName, args) {
+    const banks = soundbank.banksFromArgs(modName, args);
+    const exporter = path.combine(await modTools.getModToolsDir(), soundbank.EXPORTER);
+
+    await modTools.getContentDir();
+
+    const runExporter = exporterArgs => {
+        // No input: the exporter waits for a key when it finds files it didn't make
+        const result = childProcess.spawnSync(exporter, exporterArgs, {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe']
+        });
+
+        if (result.error) {
+            throw result.error;
+        }
+
+        return result.stdout + result.stderr;
+    };
+
+    for (const { bankName, bankFile } of banks) {
+        for (const line of soundbank.addSoundbank(modName, bankName, bankFile, runExporter)) {
+            print.log(line);
+        }
+    }
+}
