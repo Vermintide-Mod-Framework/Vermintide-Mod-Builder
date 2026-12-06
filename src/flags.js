@@ -61,6 +61,7 @@ const COMMAND_FLAGS = {
     info: { 'show-cfg': {} },
     add: {},
     remove: {},
+    update: {},
     sync: {},
     'self-update': { pre: {} }
 };

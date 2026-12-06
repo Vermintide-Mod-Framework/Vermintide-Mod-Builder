@@ -1,7 +1,7 @@
 Add a level or a sound bank to a mod.
 
     vmb add level <mod_name> <level_name>
-    vmb add soundbank <mod_name> [<bank_name>] [<file_path>]
+    vmb add soundbank <mod_name> <file_path>
 
 ### Description
 
@@ -23,16 +23,11 @@ In the Content, this links `levels/<mod_name>` (and `wwise/<mod_name>`, if the m
 
 Add a sound bank made in Wwise to the mod. `<file_path>` is the `.bnk` file Wwise generated. Make the bank in Wwise 2018.1, the version the game uses, and leave it in the folder Wwise generated it in: vmb also reads the files Wwise wrote next to it.
 
-Without `<bank_name>`, the bank is named after the file. Bank names can only have lower case letters, digits and `_`, and must start with a letter.
+The bank is named after the file. Bank names can only have lower case letters, digits and `_`, and must start with a letter.
 
 This runs the SDK's Wwise exporter on the bank and fixes what the game can't load. It writes the bank's files to `wwise/<mod_name>` and lists the bank and its file in `config.json`. It also lists the bank in the mod's package. In the Content, it links `wwise/<mod_name>` to the mod's folder and lists the bank in the packages of the mod's levels, so ToolCenter test runs can play it.
 
-Adding a bank that's already there replaces it. After changing banks in Wwise, export them again from the files in `config.json`:
-
-- `vmb add soundbank <mod_name> <bank_name>` exports that bank again.
-- `vmb add soundbank <mod_name>` exports every bank of the mod again.
-
-A single argument ending with `.bnk` is a file, and anything else is a bank name.
+Adding a bank that's already there replaces it. After changing banks in Wwise, export them again with [update](Command-Update).
 
 ### Notes
 

@@ -21,7 +21,8 @@ export default function taskHelp(taskName) {
                 '  vmb create  <mod_name> [-d <description>] [-t <title>] [-l <language>] [-v {private|public|friends|keep_as_is}]\n' +
                 '                         [-c <content_folder>] [--tags "<tag1>; <tag2>;..."] [--template <template_folder>]\n\n' +
                 '  vmb add     level <mod_name> <level_name>\n' +
-                '  vmb add     soundbank <mod_name> [<bank_name>] [<file_path>]\n\n' +
+                '  vmb add     soundbank <mod_name> <file_path>\n\n' +
+                '  vmb update  soundbank <mod_name> [<bank_name>]\n\n' +
                 '  vmb remove  {level|soundbank} <mod_name> <asset_name>\n\n' +
                 '  vmb sync    [<mod_name1> <mod_name2>...]\n\n' +
                 '  vmb resolve [<mod_name1> <mod_name2>...]\n\n' +

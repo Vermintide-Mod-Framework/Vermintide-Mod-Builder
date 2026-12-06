@@ -10,6 +10,7 @@ import resolve from './tasks/resolve.js';
 import info from './tasks/info.js';
 import add from './tasks/add.js';
 import remove from './tasks/remove.js';
+import update from './tasks/update.js';
 import sync from './tasks/sync.js';
 import selfUpdate from './tasks/self_update.js';
 
@@ -50,6 +51,9 @@ export const tasks = {
 
     // Undoes vmb add
     remove,
+
+    // Exports a mod's sound banks again from their files in config.json
+    update,
 
     // Rewrites levels.lua, makes the links again so ToolCenter picks up changes, and re-adds the mod's levels to the
     // Content

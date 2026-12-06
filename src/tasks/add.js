@@ -1,8 +1,4 @@
-import childProcess from 'node:child_process';
-
 import * as print from '../print.js';
-
-import * as path from '../lib/path.js';
 
 import * as cl from '../modules/cl.js';
 
@@ -78,28 +74,9 @@ async function addLevel(modName, args) {
 }
 
 async function addSoundbank(modName, args) {
-    const banks = soundbank.banksFromArgs(modName, args);
-    const exporter = path.combine(await modTools.getModToolsDir(), soundbank.EXPORTER);
-
-    await modTools.getContentDir();
-
-    const runExporter = exporterArgs => {
-        // No input: the exporter waits for a key when it finds files it didn't make
-        const result = childProcess.spawnSync(exporter, exporterArgs, {
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'pipe']
-        });
-
-        if (result.error) {
-            throw result.error;
-        }
-
-        return result.stdout + result.stderr;
-    };
-
-    for (const { bankName, bankFile } of banks) {
-        for (const line of soundbank.addSoundbank(modName, bankName, bankFile, runExporter)) {
-            print.log(line);
-        }
+    if (args.length !== 1) {
+        throw new Error('vmb add soundbank takes a mod name and a .bnk file. Run vmb help add.');
     }
+
+    await soundbank.exportBanks(modName, [soundbank.bankFromFile(args[0])]);
 }

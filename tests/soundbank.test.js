@@ -221,15 +221,17 @@ test("remove soundbank goes by config.json, not by the mod's files", () => {
     assert.ok(exists(modDir, `${WWISE}/other.wwise_bank`));
 });
 
-test('the arguments name a bank and its file, or banks to export again from config.json', () => {
+test('add soundbank names the bank after its file', () => {
     const bnk = generate('beeps');
 
-    assert.deepEqual(soundbank.banksFromArgs(MOD, ['boops', bnk]), [{ bankName: 'boops', bankFile: bnk }]);
-    assert.deepEqual(soundbank.banksFromArgs(MOD, [bnk]), [{ bankName: 'beeps', bankFile: bnk }]);
-    assert.throws(() => soundbank.banksFromArgs(MOD, []), /has no banks in its config\.json/);
-    assert.throws(() => soundbank.banksFromArgs(MOD, ['beeps']), /has no bank "beeps" in its config\.json/);
-    assert.throws(() => soundbank.banksFromArgs(MOD, [`${generated}/Beeps.bnk`]), /Give the bank a name/);
-    assert.throws(() => soundbank.banksFromArgs(MOD, ['a', 'b', 'c']), /takes a mod name/);
+    assert.deepEqual(soundbank.bankFromFile(bnk), { bankName: 'beeps', bankFile: bnk });
+});
+
+test('update soundbank exports one bank or every bank again from config.json', () => {
+    const bnk = generate('beeps');
+
+    assert.throws(() => soundbank.banksToUpdate(MOD), /has no banks in its config\.json/);
+    assert.throws(() => soundbank.banksToUpdate(MOD, 'beeps'), /has no bank "beeps" in its config\.json/);
 
     add('beeps');
     add('boops', 'beeps');
@@ -237,13 +239,13 @@ test('the arguments name a bank and its file, or banks to export again from conf
     add('boops', 'beeps');
     assert.equal(modConfig.read(MOD).soundbanks.boops.kept, 1);
 
-    assert.deepEqual(soundbank.banksFromArgs(MOD, ['boops']), [{ bankName: 'boops', bankFile: bnk }]);
-    assert.deepEqual(soundbank.banksFromArgs(MOD, []), [
+    assert.deepEqual(soundbank.banksToUpdate(MOD, 'boops'), [{ bankName: 'boops', bankFile: bnk }]);
+    assert.deepEqual(soundbank.banksToUpdate(MOD), [
         { bankName: 'beeps', bankFile: bnk },
         { bankName: 'boops', bankFile: bnk }
     ]);
 
     // A bank listed by hand, without a file
     writeFiles(modDir, { 'config.json': '{ "soundbanks": { "old": {} } }' });
-    assert.throws(() => soundbank.banksFromArgs(MOD, ['old']), /"old" has no file/);
+    assert.throws(() => soundbank.banksToUpdate(MOD, 'old'), /"old" has no file/);
 });
