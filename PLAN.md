@@ -127,11 +127,11 @@ sets the level's own.
 | `hidden`      | `false` | the map shows a level unless it's set                                                                 |
 | `group_order` | `0`     | Custom Missions sorts a level without it as 0                                                         |
 | `group`       | comment | left out, the level's row on the map is named after the mod. It's a text id in the mod's localization |
-| `packages`    | `{}`    | Custom Missions' default: the level's resources are in the mod's package                              |
 
-`packages` is a `LevelSettings` field, but it goes in `level.lua`, not `level_settings.lua`. Editor test runs merge
-`level_settings.lua` over their own settings, which list the level's package in the Content
-(`vmb_level_settings.lua`), so `packages = {}` there would leave them without it.
+`packages` is in `level_settings.lua`, `{}` by default: Custom Missions' default, since the level's resources are in
+the mod's package. Editor test runs add its packages to their own list, which has the level's package in the Content
+(`vmb_level_settings.lua`), instead of replacing it (the user asked, 2026-12-06, so Red Moon Inn could list the keep's
+packages there). `level.lua` has no `packages` field, as one there would replace `level_settings.lua`'s in the game.
 
 `missions.lua` and `terror_events.lua` stay empty: an empty table is their default.
 

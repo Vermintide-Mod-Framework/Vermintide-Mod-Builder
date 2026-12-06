@@ -24,8 +24,15 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 		no_terror_events = false,
 	}
 
+	-- The level's packages are added to its package in the Content
 	for key, value in pairs(require(level_dir .. "/level_settings")) do
-		LevelSettings[level.name][key] = value
+		if key == "packages" then
+			for _, package in ipairs(value) do
+				table.insert(LevelSettings[level.name].packages, package)
+			end
+		else
+			LevelSettings[level.name][key] = value
+		end
 	end
 
 	local toolcenter = Application.can_get("lua", level_dir .. "/toolcenter") and require(level_dir .. "/toolcenter")

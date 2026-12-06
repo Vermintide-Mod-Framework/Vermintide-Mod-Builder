@@ -143,14 +143,23 @@ test("add level writes the level's settings with their default values", () => {
         settings,
         /\tpickup_settings = \{\n\t\tdefault = \{\n\t\t\t-- [^\n]*\n\t\t\tprimary = \{\n\t\t\t\tammo = 4,/
     );
-    // Editor test runs set their own packages, and this file is merged over them
-    assert.doesNotMatch(settings, /packages/);
+    assert.ok(settings.includes('\n\tpackages = {},\n'));
 
+    // A packages field in level.lua would replace level_settings.lua's in the game
     const level = read(modDir, `${LEVEL_DIR}/level.lua`);
     assert.match(level, /\thidden = false,\n/);
     assert.match(level, /\t-- group = "my_group",\n/);
-    assert.match(level, /\tgroup_order = 0,\n/);
-    assert.match(level, /\tpackages = \{\},\n\}\n$/);
+    assert.match(level, /\tgroup_order = 0,\n\}\n$/);
+    assert.doesNotMatch(level, /packages/);
+});
+
+test("test runs add level_settings.lua's packages to the level's package in the Content", () => {
+    addLevel();
+
+    assert.match(
+        read(content, VMB_LEVEL_SETTINGS),
+        /if key == "packages" then\n\t\t\tfor _, package in ipairs\(value\) do\n\t\t\t\ttable\.insert\(LevelSettings\[level\.name\]\.packages, package\)/
+    );
 });
 
 test("add level keeps the modder's own pictures", () => {
