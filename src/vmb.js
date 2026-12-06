@@ -58,7 +58,7 @@ export async function vmb(argv, configData) {
             return 1;
         }
 
-        print.warn('-g and --game are deprecated: vmb only supports Vermintide 2 since v2.0.0. Leave them out.');
+        print.warn('-g and --game are deprecated. vmb only supports Vermintide 2 since v2.0.0.');
     }
 
     const isHelp = cl.get('help') || !taskName || taskName === 'help';
