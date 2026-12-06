@@ -1,0 +1,89 @@
+<%#
+Called by vmb's files in the Content while the game loads, each at its step. ToolCenter runs the game without mods, so
+this can't use the mod. Custom Missions Support does the same in the game.
+The statistics leave out two that the game only uses for its own levels:
+- completed difficulty: with a LevelDifficultyDBNames entry the game reads nil on a win and crashes; without one it
+  reads 0
+- mission streak: other DLCs' statistics files add its careers, possibly after this one runs
+-%>
+-- <%- title %>'s set-up for ToolCenter test runs
+return {
+	-- Adds the level to LevelSettings, with level_settings.lua's settings
+	level_settings = function()
+		local settings = {
+			display_name = "<%- levelName %>",
+			level_name = "<%- levelResource %>",
+			packages = {
+				"<%- contentPackage %>",
+			},
+			level_particle_effects = {},
+			level_screen_effects = {},
+			knocked_down_setting = "knocked_down",
+			player_aux_bus_name = "environment_reverb_outside",
+			source_aux_bus_name = "environment_reverb_outside_source",
+			environment_state = "exterior",
+			ambient_sound_event = "silent_default_world_sound",
+			locations = {},
+			level_image = "level_image_any",
+			loading_ui_package_name = "loading_screen_1",
+			no_terror_events = false,
+		}
+
+		for key, value in pairs(require("<%- levelDir %>/level_settings")) do
+			settings[key] = value
+		end
+
+		LevelSettings.<%- levelName %> = settings
+	end,
+
+	-- Adds the level's missions and returns its terror events
+	terror_events = function()
+		for name, mission in pairs(local_require("<%- levelDir %>/missions")) do
+			mission.name = name
+			Missions[name] = mission
+		end
+
+		local events = local_require("<%- levelDir %>/terror_events")
+
+		return { events.terror_events, events.weighted_random_terror_events }
+	end,
+
+	-- Adds the statistics the game reads when the level is won
+	statistics = function()
+		local player = StatisticsDefinitions.player
+
+		local function add_statistic(...)
+			local path = { ... }
+			local parent = player
+
+			for i = 1, #path - 1 do
+				parent[path[i]] = parent[path[i]] or {}
+				parent = parent[path[i]]
+			end
+
+			parent[path[#path]] = { value = 0, persistent_value = 0 }
+		end
+
+		for _, name in ipairs({
+			"completed_levels",
+			"played_levels_quickplay",
+			"played_levels_weekly_event",
+			"collected_grimoires",
+			"collected_tomes",
+			"collected_dice",
+			"collected_painting_scraps",
+		}) do
+			add_statistic(name, "<%- levelName %>")
+		end
+
+		for _, hero in ipairs({ "bright_wizard", "wood_elf", "empire_soldier", "witch_hunter", "dwarf_ranger" }) do
+			add_statistic("completed_levels_" .. hero, "<%- levelName %>")
+		end
+
+		for career in pairs(player.completed_career_levels) do
+			for difficulty in pairs(DifficultySettings) do
+				add_statistic("completed_career_levels", career, "<%- levelName %>", difficulty)
+			end
+		end
+	end,
+}

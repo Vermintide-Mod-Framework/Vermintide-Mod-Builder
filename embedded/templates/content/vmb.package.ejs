@@ -3,9 +3,7 @@ lua = [
 	"scripts/settings/dlcs/vmb/*"
 <% for (const level of levels) { -%>
 	"scripts/settings/terror_events/terror_events_<%- level.name %>"
-	"<%- level.dir %>/level_settings"
-	"<%- level.dir %>/missions"
-	"<%- level.dir %>/terror_events"
+	"<%- level.dir %>/*"
 <% } -%>
 ]
 package = [

@@ -1,0 +1,11 @@
+<%# Listed in DLCSettings.vmb's conflict_settings_files. The game loads those before it works out every director's breeds. -%>
+-- Written by vmb. Adds the conflict directors of the levels in vmb_levels.lua whose toolcenter.lua has a
+-- conflict_directors function.
+
+for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
+	local toolcenter = require("levels/" .. level.mod .. "/" .. level.name .. "/toolcenter")
+
+	if toolcenter.conflict_directors then
+		toolcenter.conflict_directors()
+	end
+end
