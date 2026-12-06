@@ -341,7 +341,10 @@ function _addToMod(modName, levelName, done) {
                 done.push(`Added "${dofileLine}" to "${scriptFile}"`);
             } else {
                 done.push(
-                    `Left out "${dofileLine}": "${scriptFile}" has no local mod = get_mod("${modName}") line to put it under`
+                    `Couldn't add "${dofileLine}" to "${scriptFile}": it has no local mod = get_mod("${modName}") ` +
+                        `line to put it under. Add these lines under the line that gets the mod yourself:` +
+                        newline +
+                        lines
                 );
             }
         }
@@ -357,17 +360,22 @@ function _addToMod(modName, levelName, done) {
     const text = fs.readFileSync(localizationFile, 'utf8');
     const end = text.lastIndexOf('}');
 
-    if (new RegExp(`(^|\\s)${displayName}\\s*=`).test(text)) {
-        // Already added
-    } else if (end === -1) {
-        done.push(`Left out the level's texts: "${localizationFile}" doesn't end with a table`);
-    } else {
-        const newline = newlineOf(text);
-        const entries = templates.render(
-            'mod/localization_level.lua',
-            { levelName, title: _titleOf(levelName) },
-            newline
+    if (_hasText(text, displayName)) {
+        return;
+    }
+
+    const newline = newlineOf(text);
+    const entries = templates.render('mod/localization_level.lua', { levelName, title: _titleOf(levelName) }, newline);
+
+    // The texts go in before the last "}", so that has to end the file
+    if (end === -1 || text.slice(end + 1).trim() !== '') {
+        done.push(
+            `Couldn't add the level's texts to "${localizationFile}": the file doesn't end with its table. ` +
+                `Add these texts to the table yourself:` +
+                newline +
+                entries
         );
+    } else {
         let before = text.slice(0, end).trimEnd();
 
         if (before && !before.endsWith(',') && !before.endsWith('{')) {
@@ -409,13 +417,17 @@ function _removeFromMod(modName, levelName, done) {
 
     let text = fs.readFileSync(localizationFile, 'utf8');
     const removed = [];
+    const left = [];
 
     for (const key of [`level_${levelName}`, `level_${levelName}_description`]) {
+        // Only an entry without tables inside it can be cut out
         const entry = new RegExp(`\\r?\\n[ \\t]*${key}[ \\t]*=[ \\t]*\\{[^{}]*\\}[ \\t]*,?`);
 
         if (entry.test(text)) {
             text = text.replace(entry, '');
             removed.push(key);
+        } else if (_hasText(text, key)) {
+            left.push(key);
         }
     }
 
@@ -423,6 +435,15 @@ function _removeFromMod(modName, levelName, done) {
         fs.writeFileSync(localizationFile, text);
         done.push(`Removed the texts ${removed.join(' and ')} from "${localizationFile}"`);
     }
+
+    if (left.length > 0) {
+        done.push(`Couldn't remove the texts ${left.join(' and ')} from "${localizationFile}". Remove them yourself.`);
+    }
+}
+
+// Whether the localization file has an entry for the text. A commented out entry doesn't count.
+function _hasText(text, key) {
+    return new RegExp(`^[ \\t]*${key}[ \\t]*=`, 'm').test(text);
 }
 
 // Mod name from _data.lua, falling back to modName

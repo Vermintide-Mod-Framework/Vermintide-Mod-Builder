@@ -474,11 +474,46 @@ test("the mod's levels are loaded under its get_mod line, so the code below can 
     assert.ok(!/[^\r]\n/.test(script), 'the script keeps its line endings');
 });
 
-test('a script without a get_mod line for the mod is left as it is', () => {
+test('a script without a get_mod line for the mod is left as it is, and the modder is told what to add', () => {
     writeFiles(modDir, { [`scripts/mods/${MOD}/${MOD}.lua`]: 'local mod = get_mod("other_mod")\n' });
 
-    assert.ok(addLevel().some(line => line.startsWith('Left out "local levels = mod:dofile')));
+    const told = addLevel().find(line => line.startsWith('Couldn\'t add "local levels = mod:dofile'));
+    assert.match(told, /Add these lines under the line that gets the mod yourself:\n\n-- Adds the mod's levels\n/);
     assert.equal(read(modDir, `scripts/mods/${MOD}/${MOD}.lua`), 'local mod = get_mod("other_mod")\n');
+});
+
+test("a localization file that doesn't end with its table is left as it is, and the modder is told what to add", () => {
+    const localization = `scripts/mods/${MOD}/${MOD}_localization.lua`;
+    const text = 'local texts = {\n\tmod_description = {\n\t\ten = "Mine",\n\t},\n}\n\nreturn texts\n';
+    writeFiles(modDir, { [localization]: text });
+
+    const told = addLevel().find(line => line.startsWith("Couldn't add the level's texts"));
+    assert.match(told, /Add these texts to the table yourself:\n\tlevel_my_level = \{\n\t\ten = "My Level",/);
+    assert.equal(read(modDir, localization), text);
+});
+
+test('a commented out text is added again', () => {
+    const localization = `scripts/mods/${MOD}/${MOD}_localization.lua`;
+    writeFiles(modDir, { [localization]: 'return {\n\t-- level_my_level = { en = "Old" },\n}\n' });
+
+    addLevel();
+    assert.match(read(modDir, localization), /\n\tlevel_my_level = \{\n\t\ten = "My Level",/);
+});
+
+test("remove level tells the modder to remove the texts it can't cut out", () => {
+    const localization = `scripts/mods/${MOD}/${MOD}_localization.lua`;
+    addLevel();
+    const text = read(modDir, localization).replace('en = "My Level",', 'en = "My Level",\n\t\tother = { "x" },');
+    writeFiles(modDir, { [localization]: text });
+
+    const done = levelAdder.removeLevel(MOD, LEVEL);
+    assert.ok(done.includes(`Removed the texts level_my_level_description from "${modDir}/${localization}"`));
+    assert.ok(
+        done.includes(
+            `Couldn't remove the texts level_my_level from "${modDir}/${localization}". Remove them yourself.`
+        )
+    );
+    assert.match(read(modDir, localization), /level_my_level = \{/);
 });
 
 test("add level and sync don't make a toolcenter.lua, and keep the modder's", () => {
