@@ -112,12 +112,12 @@ Alongside the executable, a zip archive will be created with template and mods f
 
 ### Releasing
 
-To publish a pre-release, set `version` in `package.json` (e.g. `2.0.0-alpha3`), commit, then tag the commit with the same version and push the tag:
+To publish a release, set `version` in `package.json` (e.g. `2.0.0`, or `2.0.0-alpha3` for a pre-release), commit, then tag the commit with the same version and push the tag:
 
-    git tag 2.0.0-alpha3
-    git push origin 2.0.0-alpha3
+    git tag 2.0.0
+    git push origin 2.0.0
 
-The `VMB pre-release` workflow tests, builds and publishes it. Versions without a pre-release suffix, like `2.0.0`, are released by the `VMB build` workflow when pushed to master.
+The `VMB release` workflow tests, builds and publishes it, as a pre-release if the version has a suffix like `-alpha3`. It stops if the tag isn't the version in `package.json`. Nothing is released without a tag.
 
 ### Formatting and linting
 

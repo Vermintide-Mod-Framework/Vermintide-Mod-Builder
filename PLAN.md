@@ -494,6 +494,11 @@ named "VMB v<version>" as the earlier ones, with generated notes. The master wor
 Node 26 too (it still ran `npm ci`), and only releases versions without a pre-release part, so the two never publish
 the same version.
 
+Since 2026-12-06 every release needs a tag (the user asked): the workflow is `release.yml`, runs for any version tag
+(`[0-9]+.[0-9]+.[0-9]+*`), checks it against `package.json`, and publishes a pre-release when the version has a `-`
+part. `node.js.yml` only tests and builds master and its pull requests; it released every push to master with a full
+version before.
+
 ## vmb self-update
 
 `vmb self-update [--pre]` replaces vmb with the newest release from GitHub (the user asked, 2026-12-06). It was
