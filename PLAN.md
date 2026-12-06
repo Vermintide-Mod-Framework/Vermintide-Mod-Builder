@@ -54,7 +54,11 @@ The level's folder, `levels/<mod_name>/<level_name>`:
 
 - `world.level`, the editor's empty level with the game's skydome and one of its environments;
 - `level.lua`, the level's definition for `mod.levels:add` (the user asked for boilerplate for everything a level
-  needs, 2026-12-04): its name and description texts, the level, and the three files below;
+  needs, 2026-12-04): its name and description texts, the level, and the files below;
+- `conflict_director.lua`, the level's own conflict director: the fields it changes in the game's default one, empty.
+  Custom Missions sets it up as the game sets up its own and names it after the level's key (the user asked,
+  2026-12-06, when Well Watch's director was still in its mod's script). Editor test runs don't read it, so they use
+  the default director;
 - `level_settings.lua`, more `LevelSettings` fields, empty;
 - `missions.lua`, the level's missions by name, empty;
 - `terror_events.lua`, `terror_events` and `weighted_random_terror_events`, empty.
@@ -97,7 +101,6 @@ gets one short comment saying what it does.
 
 | Setting                       | Value                                           | Where the value comes from                                                                                                                                                                                                                                                            |
 | ----------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `conflict_settings`           | `"default"`                                     | the game's fallback (`level_transition_handler.lua`, `conflict_director.lua`)                                                                                                                                                                                                         |
 | `climate_type`                | `"default"`                                     | the game's fallback (`conflict_director.lua`). Enemy and hero units pass it to `subflow/climate_type_set` in the Content: `"snow"` sets the `snow` material property to 1 on all their materials, anything else to 0. Karak Azgaraz, the Wizard's Tower and the Carousel use `"snow"` |
 | `default_surface_material`    | `"stone"`                                       | the game's `DefaultSurfaceMaterial` (`material_effect_mappings.lua`)                                                                                                                                                                                                                  |
 | `use_mini_patrols`            | `false`                                         | the game only runs them when it's set                                                                                                                                                                                                                                                 |
