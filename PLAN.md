@@ -791,8 +791,8 @@ bringing everything up to date.
   didn't want it copied into every level. vmb doesn't make the script. Its files check for it with
   `Application.can_get("lua", ...)`, as the game does for a level's smart objects (`nav_graph_system.lua`), since a
   `require` of a missing file crashes. `vmb.package` loads all of each level's Lua at boot, so a new script needs no
-  sync. The `DLCSettings.vmb`
-  entry and vmb's terror events files are replaced when an older vmb wrote them.
+  sync. A Content set up by an older alpha keeps its old `DLCSettings.vmb` entry and terror events files: no
+  migration code between alpha versions.
 - A one-time migration moved the user's Content off the old mod_tools setup (example_level and test_level, both
   mod_tools files left exactly as Steam ships them), then was removed: no migration code between alpha versions (the
   user asked, 2026-12-05). A Content set up by an older alpha needs its old entries cleaned up by hand.
