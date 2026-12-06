@@ -9,7 +9,7 @@ import * as path from '../lib/path.js';
 
 // vmb update and the once-a-day notice that a new version is out. They only run from vmb.exe.
 
-const REPOSITORY = 'Vermintide-Mod-Framework/Vermintide-Mod-Builder';
+export const REPOSITORY = 'Vermintide-Mod-Framework/Vermintide-Mod-Builder';
 const RELEASES_URL = `https://api.github.com/repos/${REPOSITORY}/releases`;
 
 // What an update replaces in vmb's folder. The release zip's mods folder is empty, so the modder's mods stay.

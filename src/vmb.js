@@ -13,6 +13,9 @@ import { tasks } from './tasks.js';
 
 import * as updater from './tools/updater.js';
 
+// The last vmb that made Vermintide 1 mods
+const VMB1_URL = `https://github.com/${updater.REPOSITORY}/releases/tag/1.9.1`;
+
 // vmb driver. Returns the exit code.
 export async function vmb(argv, configData) {
     // Read command line parameters
@@ -45,6 +48,17 @@ export async function vmb(argv, configData) {
     if (unknownFlags.length > 0) {
         print.error(`vmb ${taskName || 'help'} doesn't take ${unknownFlags.join(', ')}. Run vmb help ${taskName}.`);
         return 1;
+    }
+
+    // vmb 1 picked the game with -g. vmb 2 only makes Vermintide 2 mods.
+    const game = cl.get('game');
+    if (game !== undefined) {
+        if (String(game).trim() === '1') {
+            print.error(`vmb 2 only makes Vermintide 2 mods. For Vermintide 1, use vmb 1.9.1: ${VMB1_URL}`);
+            return 1;
+        }
+
+        print.warn('-g and --game are deprecated: vmb only makes Vermintide 2 mods. Leave them out.');
     }
 
     const isHelp = cl.get('help') || !taskName || taskName === 'help';

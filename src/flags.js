@@ -12,7 +12,9 @@ const GLOBAL_FLAGS = {
     cwd: {},
     debug: {},
     version: {},
-    help: { aliases: ['h'] }
+    help: { aliases: ['h'] },
+    // vmb 1 picked the game with it. vmb 2 only makes Vermintide 2 mods, so it's deprecated.
+    game: { aliases: ['g'], value: true }
 };
 
 const UPLOAD_FLAGS = {

@@ -855,6 +855,10 @@ removed.
       import it from there. `src/version.js` was a copy from 1.x that only `pnpm build` rewrote, so it went stale. pkg
       packs `package.json` into vmb.exe: the exe prints the version from a folder without one.
 - [x] 2.0.0-alpha6 published as a pre-release by the workflow (2026-12-06).
+- [x] `-g` and `--game` are taken again, deprecated (the user asked, 2026-12-06). Vermintide-Mod-Setup's batch files
+      pass `-g <game number>`, which vmb 2 refused as an unknown flag. `-g 1` is an error that points to vmb 1.9.1, the
+      last vmb that made Vermintide 1 mods; any other value prints a warning to leave it out, and the command runs.
+      2 unit tests.
 - [x] The default `fallback_tools_dir` is `Vermintide 2 SDK`, the folder Steam installs the SDK in. It was 1.x's
       `Vermintide 2 Modding Tools`, which doesn't exist, so `--use-fallback` and a failed registry lookup couldn't find
       the SDK. With `--use-fallback` and no `fallback_tools_dir` in `.vmbrc`, a copy of Example Mission built.
