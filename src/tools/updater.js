@@ -6,6 +6,7 @@ import util from 'node:util';
 import { unzipSync } from 'fflate';
 
 import * as path from '../lib/path.js';
+import * as print from '../print.js';
 
 // Implements vmb self-update and the daily check for a new release. Both only run from vmb.exe.
 
@@ -258,8 +259,8 @@ export function removeAsideFiles(exeDir) {
     }
 }
 
-// Updates vmb in exeDir to the newest release and reports progress through log
-export async function update(exeDir, currentVersion, includePre, log, fetchFn = fetch) {
+// Updates vmb in exeDir to the newest release
+export async function update(exeDir, currentVersion, includePre, fetchFn = fetch) {
     _checkWritable(exeDir);
 
     const releases = await _fetchReleases(fetchFn);
@@ -268,17 +269,17 @@ export async function update(exeDir, currentVersion, includePre, log, fetchFn = 
     if (!release) {
         const preRelease = includePre ? null : newestRelease(releases, currentVersion, true);
 
-        log(`vmb ${currentVersion} is up to date`);
+        print.log(`vmb ${currentVersion} is up to date`);
 
         if (preRelease) {
-            log(`A newer pre-release is out, ${preRelease.tag_name}. To get it, run vmb self-update --pre.`);
+            print.log(`A newer pre-release is out, ${preRelease.tag_name}. To get it, run vmb self-update --pre.`);
         }
 
         return null;
     }
 
     const zip = releaseZip(release);
-    log(`Downloading vmb ${release.tag_name}`);
+    print.log(`Downloading vmb ${release.tag_name}`);
     const zipData = await download(zip, fetchFn);
 
     const stagingDir = path.fix(fs.mkdtempSync(path.combine(exeDir, '.vmb-update-')));
@@ -290,8 +291,8 @@ export async function update(exeDir, currentVersion, includePre, log, fetchFn = 
         _removeQuietly(stagingDir);
     }
 
-    log(`Updated vmb from ${currentVersion} to ${release.tag_name}`);
-    log(`Changelog: ${release.html_url}`);
+    print.log(`Updated vmb from ${currentVersion} to ${release.tag_name}`);
+    print.log(`Changelog: ${release.html_url}`);
     return release.tag_name;
 }
 
@@ -331,25 +332,25 @@ export function startCheck(currentVersion, { homeDir = os.homedir(), today = _to
 }
 
 // Cancels the check so it doesn't keep vmb running, then prints the notice if the check already finished
-export function finishCheck(check, log) {
+export function finishCheck(check) {
     if (!check) {
         return;
     }
 
     check.controller.abort();
-    _notify(check, log);
+    _notify(check);
 }
 
 // Prints the notice when the check finishes, without cancelling it. Used by help and vmb watch.
-export function finishCheckLater(check, log) {
-    check?.done.then(() => _notify(check, log));
+export function finishCheckLater(check) {
+    check?.done.then(() => _notify(check));
 }
 
 // Prints the new release notice in bold yellow. The text is plain when the output isn't a terminal or NO_COLOR is set.
-function _notify(check, log) {
+function _notify(check) {
     if (check.release) {
         const command = check.release.prerelease ? 'vmb self-update --pre' : 'vmb self-update';
-        log(
+        print.log(
             '\n' +
                 util.styleText(['bold', 'yellow'], `vmb ${check.release.tag_name} is out. To get it, run ${command}.`)
         );

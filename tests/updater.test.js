@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { test, beforeEach, afterEach } from 'node:test';
+import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { zipSync, strToU8 } from 'fflate';
@@ -12,7 +12,16 @@ let dir;
 beforeEach(() => {
     dir = makeTempDir();
 });
-afterEach(() => removeTempDir(dir));
+afterEach(() => {
+    mock.restoreAll();
+    removeTempDir(dir);
+});
+
+// Catches what vmb prints from here on, and returns the printed lines
+function catchPrinted() {
+    const consoleLog = mock.method(console, 'log', () => {});
+    return () => consoleLog.mock.calls.map(call => call.arguments[0]);
+}
 
 const version = text => updater.parseVersion(text);
 const compare = (a, b) => Math.sign(updater.compareVersions(version(a), version(b)));
@@ -170,28 +179,23 @@ test('update installs the newest release, and says when vmb is up to date', asyn
     writeFiles(dir, { 'vmb/vmb.exe': 'old exe', 'vmb/LICENSE': 'old' });
     const zipData = releaseZip({ 'vmb.exe': 'new exe', LICENSE: 'new', 'mods/': '' });
     const releases = [release('2.0.0-alpha7', { zip: true, digest: sha256(zipData) }), release('2.0.0-alpha6')];
-    const lines = [];
+    let printed = catchPrinted();
 
-    const updated = await updater.update(
-        `${dir}/vmb`,
-        '2.0.0-alpha6',
-        true,
-        line => lines.push(line),
-        fakeGitHub(releases, zipData)
-    );
+    const updated = await updater.update(`${dir}/vmb`, '2.0.0-alpha6', true, fakeGitHub(releases, zipData));
 
     assert.equal(updated, '2.0.0-alpha7');
     assert.equal(read(dir, 'vmb/vmb.exe'), 'new exe');
     assert.deepEqual(fs.readdirSync(`${dir}/vmb`).sort(), ['LICENSE', 'vmb.exe']);
-    assert.deepEqual(lines, [
+    assert.deepEqual(printed(), [
         'Downloading vmb 2.0.0-alpha7',
         'Updated vmb from 2.0.0-alpha6 to 2.0.0-alpha7',
         'Changelog: https://example.com/releases/tag/2.0.0-alpha7'
     ]);
 
-    lines.length = 0;
-    await updater.update(`${dir}/vmb`, '2.0.0-alpha6', false, line => lines.push(line), fakeGitHub(releases, zipData));
-    assert.deepEqual(lines, [
+    mock.restoreAll();
+    printed = catchPrinted();
+    await updater.update(`${dir}/vmb`, '2.0.0-alpha6', false, fakeGitHub(releases, zipData));
+    assert.deepEqual(printed(), [
         'vmb 2.0.0-alpha6 is up to date',
         'A newer pre-release is out, 2.0.0-alpha7. To get it, run vmb self-update --pre.'
     ]);
@@ -210,35 +214,36 @@ test('the notice checks once a day, and only counts a check that worked', async 
 
     const check = updater.startCheck('2.0.0-alpha6', { ...options, fetchFn: fakeGitHub(releases) });
     await check.done;
-    const lines = [];
-    updater.finishCheck(check, line => lines.push(line));
+    let printed = catchPrinted();
+    updater.finishCheck(check);
 
-    assert.deepEqual(lines, ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb self-update --pre.']);
+    assert.deepEqual(printed(), ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb self-update --pre.']);
     assert.equal(read(dir, '.vmb-update-check'), '2026-12-06\n');
     assert.equal(updater.startCheck('2.0.0-alpha6', { ...options, fetchFn: fakeGitHub(releases) }), null);
 
     // A full release only hears about full releases
     const full = updater.startCheck('2.0.0', { ...options, today: '2026-12-07', fetchFn: fakeGitHub(releases) });
     await full.done;
-    lines.length = 0;
-    updater.finishCheck(full, line => lines.push(line));
-    assert.deepEqual(lines, []);
+    mock.restoreAll();
+    printed = catchPrinted();
+    updater.finishCheck(full);
+    assert.deepEqual(printed(), []);
 });
 
 test('vmb watch prints the notice whenever the answer comes', async () => {
     let answer;
     const fetchFn = () => new Promise(resolve => (answer = resolve));
     const check = updater.startCheck('2.0.0-alpha6', { homeDir: dir, today: '2026-12-06', fetchFn });
-    const lines = [];
+    const printed = catchPrinted();
 
-    updater.finishCheckLater(check, line => lines.push(line));
-    assert.deepEqual(lines, []);
+    updater.finishCheckLater(check);
+    assert.deepEqual(printed(), []);
 
     answer({ ok: true, json: () => Promise.resolve([release('2.0.0-alpha7')]) });
     await check.done;
     await Promise.resolve();
 
-    assert.deepEqual(lines, ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb self-update --pre.']);
+    assert.deepEqual(printed(), ['\nvmb 2.0.0-alpha7 is out. To get it, run vmb self-update --pre.']);
 });
 
 test("a check that hasn't answered when the command ends is aborted and prints nothing", async () => {
@@ -252,11 +257,11 @@ test("a check that hasn't answered when the command ends is aborted and prints n
         });
 
     const check = updater.startCheck('2.0.0-alpha6', { homeDir: dir, today: '2026-12-06', fetchFn });
-    const lines = [];
-    updater.finishCheck(check, line => lines.push(line));
+    const printed = catchPrinted();
+    updater.finishCheck(check);
     await check.done;
 
     assert.ok(aborted);
-    assert.deepEqual(lines, []);
+    assert.deepEqual(printed(), []);
     assert.ok(!exists(dir, '.vmb-update-check'));
 });

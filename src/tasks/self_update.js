@@ -16,12 +16,7 @@ export default async function taskSelfUpdate() {
     }
 
     try {
-        await updater.update(
-            path.fix(path.dirname(process.execPath)),
-            packageJson.version,
-            Boolean(cl.get('pre')),
-            line => print.log(line)
-        );
+        await updater.update(path.fix(path.dirname(process.execPath)), packageJson.version, Boolean(cl.get('pre')));
     } catch (error) {
         print.error(error);
         return 1;

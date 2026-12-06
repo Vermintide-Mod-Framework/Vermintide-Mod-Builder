@@ -71,9 +71,9 @@ export async function vmb(argv, configData) {
     // Other commands stop the check when they end, so it can't delay them. Help and vmb watch wait for the answer
     // instead, up to the check's time limit.
     if (isHelp || taskName === 'watch') {
-        updater.finishCheckLater(updateCheck, line => print.log(line));
+        updater.finishCheckLater(updateCheck);
     } else {
-        updater.finishCheck(updateCheck, line => print.log(line));
+        updater.finishCheck(updateCheck);
     }
 
     return exitCode;
