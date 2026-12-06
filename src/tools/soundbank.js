@@ -23,7 +23,7 @@ import * as modTools from './mod_tools.js';
 // The Content folder comes from config: call modTools.getContentDir() first.
 
 // The SDK's exporter, in the SDK's folder
-export const EXPORTER = 'sdk/tools/wwise/wwise_exporter.exe';
+const EXPORTER = 'sdk/tools/wwise/wwise_exporter.exe';
 
 // Wwise writes this next to the banks. The exporter reads each bank's events from it.
 const BANKS_INFO = 'SoundbanksInfo.xml';
@@ -88,34 +88,20 @@ export function banksToUpdate(modName, bankName) {
 
 // Exports the banks into the mod with the SDK's exporter, and prints what was done
 export async function exportBanks(modName, banks) {
-    const exporter = path.combine(await modTools.getModToolsDir(), EXPORTER);
+    const toolsDir = await modTools.getModToolsDir();
 
     await modTools.getContentDir();
 
-    const runExporter = exporterArgs => {
-        // No input: the exporter waits for a key when it finds files it didn't make
-        const result = childProcess.spawnSync(exporter, exporterArgs, {
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'pipe']
-        });
-
-        if (result.error) {
-            throw result.error;
-        }
-
-        return result.stdout + result.stderr;
-    };
-
     for (const { bankName, bankFile } of banks) {
-        for (const line of addSoundbank(modName, bankName, bankFile, runExporter)) {
+        for (const line of addSoundbank(toolsDir, modName, bankName, bankFile)) {
             print.log(line);
         }
     }
 }
 
-// Exports bankFile into the mod as bankName. Replaces the bank's files if it's already there, and deletes the ones
-// the new bank no longer uses. runExporter(args) runs the SDK's exporter. Returns a list of messages.
-export function addSoundbank(modName, bankName, bankFile, runExporter) {
+// Exports bankFile into the mod as bankName with the exporter in the SDK in toolsDir. Replaces the bank's files if
+// it's already there, and deletes the ones the new bank no longer uses. Returns a list of messages.
+export function addSoundbank(toolsDir, modName, bankName, bankFile) {
     const done = [];
 
     _checkBankName(bankName);
@@ -125,7 +111,7 @@ export function addSoundbank(modName, bankName, bankFile, runExporter) {
     const exportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vmb-soundbank-'));
 
     try {
-        const exported = _export(modName, bankFile, wwiseName, exportDir, runExporter);
+        const exported = _export(toolsDir, modName, bankFile, wwiseName, exportDir);
         const files = _fix(modName, bankName, wwiseName, exported);
         _replace(modName, bankName, files, done);
     } finally {
@@ -213,7 +199,7 @@ function _checkBankFile(bankFile) {
 }
 
 // Runs the exporter into exportDir/wwise/<mod>. Returns the folder and the names of the files it wrote.
-function _export(modName, bankFile, wwiseName, exportDir, runExporter) {
+function _export(toolsDir, modName, bankFile, wwiseName, exportDir) {
     const wwiseDir = `wwise/${modName}`;
     const outDir = path.combine(exportDir, wwiseDir);
     const bankList = path.combine(exportDir, 'banks.txt');
@@ -221,7 +207,18 @@ function _export(modName, bankFile, wwiseName, exportDir, runExporter) {
     fs.mkdirSync(outDir, { recursive: true });
     fs.writeFileSync(bankList, wwiseName + '\n');
 
-    const output = runExporter(['Windows', path.dirname(path.resolve(bankFile)), exportDir, wwiseDir, bankList]);
+    // No input: the exporter waits for a key when it finds files it didn't make
+    const result = childProcess.spawnSync(
+        path.combine(toolsDir, EXPORTER),
+        ['Windows', path.dirname(path.resolve(bankFile)), exportDir, wwiseDir, bankList],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+
+    if (result.error) {
+        throw result.error;
+    }
+
+    const output = result.stdout + result.stderr;
 
     // It exits with 0 even when it fails
     const expected = [

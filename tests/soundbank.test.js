@@ -1,5 +1,6 @@
+import childProcess from 'node:child_process';
 import fs from 'node:fs';
-import { test, beforeEach, afterEach } from 'node:test';
+import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 import * as config from '../src/modules/config.js';
@@ -15,6 +16,9 @@ const MOD_PACKAGE = `resource_packages/${MOD}/${MOD}.package`;
 const LEVEL_PACKAGE = `resource_packages/levels/${MOD}/${LEVEL}.package`;
 const WWISE_VERSION = Buffer.from('84000000', 'hex');
 
+// The SDK's folder. The exporter in it is faked.
+const TOOLS = 'C:/sdk';
+
 let dir, content, modDir, generated;
 
 beforeEach(() => {
@@ -28,7 +32,10 @@ beforeEach(() => {
     config.set('modsDir', dir + '/mods', 'contentDir', content);
 });
 
-afterEach(() => removeTempDir(dir));
+afterEach(() => {
+    mock.restoreAll();
+    removeTempDir(dir);
+});
 
 // A bank as Wwise generates it: the .bnk and SoundbanksInfo.xml next to it
 function generate(wwiseName) {
@@ -36,9 +43,10 @@ function generate(wwiseName) {
     return `${generated}/${wwiseName}.bnk`;
 }
 
-// Writes what the SDK's exporter writes for one bank, with these streams
+// Makes the SDK's exporter write what it writes for one bank, with these streams
 function fakeExporter(streams = []) {
-    return ([platform, , gameDir, wwiseDir, bankList]) => {
+    mock.method(childProcess, 'spawnSync', (exe, [platform, , gameDir, wwiseDir, bankList]) => {
+        assert.equal(exe, `${TOOLS}/sdk/tools/wwise/wwise_exporter.exe`);
         assert.equal(platform, 'Windows');
         const wwiseName = fs.readFileSync(bankList, 'utf8').trim();
         const out = `${gameDir}/${wwiseDir}`;
@@ -60,12 +68,13 @@ function fakeExporter(streams = []) {
             writeFiles(out, { [`${id}.wwise_stream`]: `stream ${id}` });
         }
 
-        return 'exported';
-    };
+        return { stdout: 'exported', stderr: '' };
+    });
 }
 
 function add(bankName, wwiseName = bankName, streams = []) {
-    return soundbank.addSoundbank(MOD, bankName, generate(wwiseName), fakeExporter(streams));
+    fakeExporter(streams);
+    return soundbank.addSoundbank(TOOLS, MOD, bankName, generate(wwiseName));
 }
 
 function wwiseFiles() {
@@ -157,8 +166,9 @@ test('add soundbank leaves the mod alone when the export fails', () => {
     add('beeps', 'beeps', ['111']);
     const before = wwiseFiles();
 
+    mock.method(childProcess, 'spawnSync', () => ({ stdout: 'Bank beeps not found', stderr: '' }));
     assert.throws(
-        () => soundbank.addSoundbank(MOD, 'beeps', generate('beeps'), () => 'Bank beeps not found'),
+        () => soundbank.addSoundbank(TOOLS, MOD, 'beeps', generate('beeps')),
         /didn't write .*Bank beeps not found/s
     );
     assert.deepEqual(wwiseFiles(), before);
@@ -167,14 +177,9 @@ test('add soundbank leaves the mod alone when the export fails', () => {
 test('add soundbank needs the files Wwise writes next to the bank, and a valid name', () => {
     writeFiles(dir, { 'loose/beeps.bnk': 'bnk' });
 
-    assert.throws(
-        () => soundbank.addSoundbank(MOD, 'beeps', `${dir}/loose/beeps.bnk`, fakeExporter()),
-        /SoundbanksInfo\.xml/
-    );
-    assert.throws(
-        () => soundbank.addSoundbank(MOD, 'beeps', `${dir}/loose/beeps.wav`, fakeExporter()),
-        /isn't a \.bnk/
-    );
+    fakeExporter();
+    assert.throws(() => soundbank.addSoundbank(TOOLS, MOD, 'beeps', `${dir}/loose/beeps.bnk`), /SoundbanksInfo\.xml/);
+    assert.throws(() => soundbank.addSoundbank(TOOLS, MOD, 'beeps', `${dir}/loose/beeps.wav`), /isn't a \.bnk/);
     assert.throws(() => add('Beeps'), /lower case/);
     assert.ok(!exists(modDir, WWISE));
     assert.deepEqual(modConfig.read(MOD).soundbanks, {});
