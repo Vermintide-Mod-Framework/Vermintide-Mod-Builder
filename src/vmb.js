@@ -63,17 +63,13 @@ export async function vmb(argv, configData) {
 
     const isHelp = cl.get('help') || !taskName || taskName === 'help';
 
-    // vmb.exe checks once a day for a new version while the command runs
+    // vmb.exe checks once a day for a new version while the command runs. vmb exits once the check is over.
     const notifiesUpdates = Boolean(process.pkg) && taskName !== 'self-update';
     const updateCheck = notifiesUpdates ? updater.startCheck() : null;
 
     const exitCode = await _runCommand(taskName, isHelp, configData);
 
-    // Commands stop the check when they end, so it can't delay them. vmb watch keeps running, so it lets the check
-    // finish.
-    if (notifiesUpdates && !isHelp && taskName === 'watch') {
-        updater.finishCheckLater(updateCheck, packageJson.version);
-    } else if (notifiesUpdates) {
+    if (notifiesUpdates) {
         updater.finishCheck(updateCheck, packageJson.version);
     }
 

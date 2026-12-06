@@ -296,23 +296,18 @@ export async function update(exeDir, currentVersion, includePre) {
     return release.tag_name;
 }
 
-// Starts the daily update check while a command runs, or returns null if today's check has started already
+// Starts the daily update check while a command runs. Returns a promise that settles when GitHub answers or the check
+// times out, or null if today's check is done.
 export function startCheck() {
     const today = _today();
-    const saved = _readCheckFile();
 
-    if (saved.checked === today) {
+    if (_readCheckFile().checked === today) {
         return null;
     }
 
-    // Saves the day first, so vmb asks GitHub only once a day even when the check doesn't finish
-    _writeCheckFile({ ...saved, checked: today });
-
-    const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(CHECK_TIME_LIMIT)]);
-
-    const done = _fetchReleases(signal)
+    return _fetchReleases(AbortSignal.timeout(CHECK_TIME_LIMIT))
         .then(releases => {
+            // Saves the day only with an answer, so a check that fails or times out is tried again next time
             _writeCheckFile({
                 checked: today,
                 release: newestRelease(releases, '0.0.0', false)?.tag_name ?? null,
@@ -322,20 +317,12 @@ export function startCheck() {
         .catch(() => {
             // The notice goes by what an earlier check found
         });
-
-    return { controller, done };
 }
 
-// Cancels the check so it doesn't keep vmb running, then prints the notice if a check found a newer version
+// Prints the notice once the check is over, if a check found a newer version
 export function finishCheck(check, currentVersion) {
-    check?.controller.abort();
-    _notify(currentVersion);
-}
-
-// Prints the notice once the check finishes, without cancelling it. Used by vmb watch.
-export function finishCheckLater(check, currentVersion) {
     if (check) {
-        check.done.then(() => _notify(currentVersion));
+        check.then(() => _notify(currentVersion));
     } else {
         _notify(currentVersion);
     }
@@ -370,7 +357,7 @@ function _writeCheckFile(data) {
     try {
         fs.writeFileSync(path.combine(os.homedir(), CHECK_FILE), JSON.stringify(data) + '\n');
     } catch {
-        // vmb works without the check file, it just checks again next time
+        // vmb works without the check file. It just checks again next time.
     }
 }
 

@@ -56,8 +56,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
   missing file, reads as empty.
 - vmb owns `scripts/mods/<mod>/levels.lua` and rewrites it from `config.json`. Everything else in a mod is the mod's.
   vmb makes a file only when it's missing and never edits one that exists, apart from adding entries to the mod's
-  script, package and localization. When vmb can't find where an entry goes, or can't cut one out, it leaves the file
-  as it is and tells the modder what to change by hand.
+  script, package and localization.
 - `vmb create` always uploads a new Workshop item. It can't reuse an existing one.
 - The visibility isn't checked. The uploader leaves the Workshop visibility as it is for any value but `public`,
   `friends` and `private`, and modders rely on that to keep a mod Unlisted. `keep_as_is` is the documented value.
@@ -136,9 +135,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - `vmb self-update` only runs from the exe. It checks the zip's digest, then replaces `vmb.exe`, the templates,
   `resources` and `LICENSE` in vmb's folder, renaming each aside first so a failure restores them. Template edits are
   lost.
-- The update check keeps its day and the newest release and pre-release in `.vmb-update-check` in the user's folder,
-  so `.vmbrc` isn't rewritten. It asks GitHub at most once a day, even when the check doesn't finish. Every command
-  prints the notice from that file, so quick commands show it too. It never delays a command.
+- The daily update notice keeps its date in `.vmb-update-check` in the user's folder, so `.vmbrc` isn't rewritten.
 - A vmb 1 `.vmbrc` is converted when it's read. That migration is from 1.x, not between alphas.
 
 ## Writing
