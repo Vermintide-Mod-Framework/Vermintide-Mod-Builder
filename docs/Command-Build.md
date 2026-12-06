@@ -13,9 +13,9 @@ Mods with `sources.txt` are built together with the game's files listed in it. S
 
 ### Parameters
 
-`--verbose` - prints Stingray executable console output.
+`--verbose` - prints the console output of the compiler.
 
-`--ignore-errors` or `--ignore-build-errors` or `-e` - ignores Stingray executable errors and tries to copy the built bundle anyway. You can also enable this parameter by default by setting `ignore_build_errors` in .vmbrc to `true`.
+`--ignore-errors` or `--ignore-build-errors` or `-e` - ignores compiler errors and tries to copy the built bundle anyway. You can also enable this parameter by default by setting `ignore_build_errors` in .vmbrc to `true`.
 
 `--clean` - deletes the temp folder instead of overwriting it (builds slower, use to force building from scratch).
 
@@ -23,6 +23,6 @@ Mods with `sources.txt` are built together with the game's files listed in it. S
 
 `--no-workshop` - this will build the mod even if .cfg file isn't present but will only copy it to the bundle folder but not the workshop folder.
 
-`--copy-source-code` or `--source` - this will copy the source code of the mod into `<bundle_folder>/source`. This includes all files inside the mod folder, except .cfg and item preview files, and excluding bundle folders. Before building, all previously copied source code folders of a mod will be deleted to prevent Stingray from creating extraneous bundles. You can also enable this by default by setting `copy_source_code` in .vmbrc to `true`.
+`--copy-source-code` or `--source` - this will copy the source code of the mod into `<bundle_folder>/source`. This includes all files inside the mod folder, except .cfg and item preview files, and excluding bundle folders. Before building, all previously copied source code folders of a mod will be deleted to prevent the compiler from creating extraneous bundles. You can also enable this by default by setting `copy_source_code` in .vmbrc to `true`.
 
-`--core` - the mod will build using the `core/` folder inside the mod's source files instead of using the `core/` folder inside the SDK install folder. If no `core/` folder is found, building will fail.
+`--core` - the mod will build using the `core/` folder inside the mod's source files instead of using the `core/` folder inside the Modding Tools install folder. If no `core/` folder is found, building will fail.
