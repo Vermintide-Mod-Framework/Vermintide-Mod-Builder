@@ -35,6 +35,8 @@ test('-g 2 is deprecated, and the command still runs', async t => {
     const { exitCode, printed } = await run(['help', '-g', '2'], t);
 
     assert.equal(exitCode, 0);
-    assert.deepEqual(printed.warn, ['-g and --game are deprecated: vmb only makes Vermintide 2 mods. Leave them out.']);
+    assert.deepEqual(printed.warn, [
+        '-g and --game are deprecated: vmb only supports Vermintide 2 since v2.0.0. Leave them out.'
+    ]);
     assert.match(printed.log.join('\n'), /^Usage:/);
 });

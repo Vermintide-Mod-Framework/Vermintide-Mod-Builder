@@ -54,11 +54,11 @@ export async function vmb(argv, configData) {
     const game = cl.get('game');
     if (game !== undefined) {
         if (String(game).trim() === '1') {
-            print.error(`vmb 2 only makes Vermintide 2 mods. For Vermintide 1, use vmb 1.9.1: ${VMB1_URL}`);
+            print.error(`vmb only supports Vermintide 2 since v2.0.0. For Vermintide 1, use vmb 1.9.1: ${VMB1_URL}`);
             return 1;
         }
 
-        print.warn('-g and --game are deprecated: vmb only makes Vermintide 2 mods. Leave them out.');
+        print.warn('-g and --game are deprecated: vmb only supports Vermintide 2 since v2.0.0. Leave them out.');
     }
 
     const isHelp = cl.get('help') || !taskName || taskName === 'help';
