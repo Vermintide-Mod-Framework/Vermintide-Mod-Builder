@@ -723,6 +723,10 @@ user asked (2026-12-06) for staging to write the file and for the templates to l
 `bundle_stripping.sjson` with the mod's `.package` files as roots. `root_packages` in the mod's `config.json` replaces
 them, and `false` builds everything. The mod's own `bundle_stripping.sjson` isn't staged.
 
+A build deleted the old files in the bundle folder and the Workshop folder before it copied anything. When the
+Workshop folder's old bundle was locked (EBUSY), the build stopped with the bundle folder already empty. The user asked
+(2026-12-06) for each folder to be cleaned and filled in turn: the bundle folder first, then the Workshop folder.
+
 Building a mod without a `sources.txt` from the staging folder was tried with the SDK on a copy of an old mod. It
 crashed in the compiler because of the mod's old `core/physx_metadata` folder, the same as before this change. With
 that folder removed, it built.

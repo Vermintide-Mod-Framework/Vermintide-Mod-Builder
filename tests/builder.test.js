@@ -2,6 +2,8 @@ import childProcess from 'node:child_process';
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import fsPromises from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 
 import * as cl from '../src/modules/cl.js';
 import * as cfg from '../src/modules/cfg.js';
@@ -65,6 +67,46 @@ test('a build with --source copies the source next to the bundles', async t => {
 
     assert.ok(exists(modDir, 'bundleV2/0123abcd.mod_bundle'));
     assert.ok(exists(modDir, 'bundleV2/source/scripts/mods/my_mod/my_mod.lua'));
+});
+
+test("the bundle folder gets the new build even when the Workshop folder's old files can't be deleted", async t => {
+    cl.init(['build']);
+    await config.readData({
+        mods_dir: dir,
+        template_dir: dir,
+        use_fallback: true,
+        fallback_steamapps_dir: `${dir}/steamapps/`
+    });
+    await config.parseData();
+    cfg.init();
+    writeFiles(modDir, { 'my_mod.mod': 'mod', 'bundleV2/old.mod_bundle': 'old' });
+
+    // The Workshop folder's old bundle is open in another program, so deleting it fails
+    writeFiles(dir, { 'steamapps/workshop/content/552500/123/locked.mod_bundle': 'old' });
+    const unlink = fsPromises.unlink;
+    t.mock.method(fsPromises, 'unlink', file =>
+        String(file).endsWith('locked.mod_bundle')
+            ? Promise.reject(
+                  Object.assign(new Error(`EBUSY: resource busy or locked, unlink '${file}'`), { code: 'EBUSY' })
+              )
+            : unlink(file)
+    );
+    syncBuiltinESMExports();
+    t.after(() => {
+        t.mock.restoreAll();
+        syncBuiltinESMExports();
+    });
+
+    t.mock.method(childProcess, 'spawn', (exe, args) => {
+        const argument = name => args[args.indexOf(name) + 1];
+        writeFiles(argument('--data-dir'), { 'processed_bundles.csv': 'bundle,resource,type,bytes\nabc,r,t,10\n' });
+        writeFiles(argument('--bundle-dir'), { '0123abcd': 'bundle' });
+        return fakeProcess(process => process.emit('close', 0));
+    });
+
+    await assert.rejects(builder.buildMod(`${dir}/sdk`, 'my_mod', { makeWorkshopCopy: true, modId: '123' }));
+
+    assert.deepEqual(fs.readdirSync(`${modDir}/bundleV2`).sort(), ['0123abcd.mod_bundle', 'my_mod.mod']);
 });
 
 test('a mod without sources.txt is built from the staging folder, without its ignored_dirs', async t => {

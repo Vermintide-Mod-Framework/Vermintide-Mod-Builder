@@ -73,17 +73,12 @@ export async function buildMod(toolsDir, modName, params) {
     const stingrayExitCode = await _runStingray(toolsDir, sourceDir, dataDir, buildDir, verbose, useModCore);
     await _processStingrayOutput(modName, dataDir, stingrayExitCode, ignoreBuildErrors);
 
-    // Remove bundle and .mod files from bundle folders
-    await cleanBundleDir(bundleDir);
+    // The bundle folder first, so it has the new build even if the Workshop folder fails
+    await _copyModFiles(modName, buildDir, bundleDir);
 
-    let modWorkshopDir;
     if (makeWorkshopCopy) {
-        modWorkshopDir = await _getModWorkshopDir(modName, modId);
-        await cleanBundleDir(modWorkshopDir);
+        await _copyModFiles(modName, buildDir, await _getModWorkshopDir(modName, modId));
     }
-
-    // Copy bundle and .mod file to bundleDir and optionally modWorkshopDir
-    await _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir);
 
     if (params.copySource) {
         await copySource(modName, bundleDir, bundleDirs, itemPreviews);
@@ -234,9 +229,9 @@ async function _getModWorkshopDir(modName, modId) {
     return path.combine(workshopDir, String(modId));
 }
 
-// Copies the .mod file and bundles to bundleDir and modWorkshopDir. Bundles are named by hash with no extension, so
+// Replaces the .mod file and bundles in targetDir with the new ones. Bundles are named by hash with no extension, so
 // they get the bundle extension. .stream files keep their names.
-async function _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir) {
+async function _copyModFiles(modName, buildDir, targetDir) {
     const modFilePath = modTools.getModFilePath(modName);
     const files = [{ source: modFilePath, name: path.basename(modFilePath) }];
 
@@ -248,13 +243,13 @@ async function _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir) {
         }
     }
 
-    for (const targetDir of [bundleDir, modWorkshopDir].filter(Boolean)) {
-        print.log(`Copying mod files to "${targetDir}"`);
-        await pfs.mkdir(targetDir, { recursive: true });
+    await cleanBundleDir(targetDir);
 
-        for (const { source, name } of files) {
-            await pfs.copyFile(source, path.combine(targetDir, name));
-        }
+    print.log(`Copying mod files to "${targetDir}"`);
+    await pfs.mkdir(targetDir, { recursive: true });
+
+    for (const { source, name } of files) {
+        await pfs.copyFile(source, path.combine(targetDir, name));
     }
 }
 
