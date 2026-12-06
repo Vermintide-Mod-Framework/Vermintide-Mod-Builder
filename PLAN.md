@@ -698,6 +698,10 @@ Then the user asked for the review's cleanup and its untested parts (2026-12-06)
 - An empty `--actions` is an error.
 - `levels.lua` writes each key as `["name"]`, so a level named after a Lua keyword such as `end` works.
 
+The second review (2026-12-06) found that `vmb sync` and `vmb watch` looked for the Content before anything else, so
+they failed for every mod without it. The user asked for that to be fixed. They now look for the Content only when a
+mod has levels in `config.json`. Watch also looks when a level was added while it runs.
+
 Building a mod without a `sources.txt` from the staging folder was tried with the SDK on a copy of an old mod. It
 crashed in the compiler because of the mod's old `core/physx_metadata` folder, the same as before this change. With
 that folder removed, it built.

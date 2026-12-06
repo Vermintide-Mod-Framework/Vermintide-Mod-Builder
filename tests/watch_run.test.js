@@ -103,6 +103,43 @@ test('watch sees changes when the mods folder is inside a folder starting with a
     assert.equal(await buildsAfter(base, useCrate(modDir)), 1);
 });
 
+test('watch runs sync on a mod with no levels when the Content is not installed', async () => {
+    const modDir = `${dir}/mods/${MOD}`;
+    makeMod(modDir, MOD);
+    writeFiles(dir, {
+        '.vmbrc': JSON.stringify({
+            mods_dir: `${dir}/mods`,
+            use_fallback: true,
+            fallback_content_dir: `${dir}/no_content/`
+        })
+    });
+
+    const watch = childProcess.spawn(process.execPath, [
+        VMB,
+        'watch',
+        MOD,
+        '--actions',
+        'sync',
+        '--no-workshop',
+        '--rc',
+        dir
+    ]);
+    let output = '';
+    watch.stdout.on('data', data => (output += data));
+    watch.stderr.on('data', data => (output += data));
+
+    try {
+        for (let waited = 0; !output.includes(`Watching ${MOD}`) && waited < 20000; waited += 200) {
+            await wait(200);
+        }
+
+        assert.ok(output.includes(`Watching ${MOD}`), output);
+        assert.doesNotMatch(output, /Content not found/);
+    } finally {
+        watch.kill();
+    }
+});
+
 test('a vmb resolve run by hand that changes sources.txt makes watch build', async () => {
     const modDir = setUp(dir);
     useCrate(modDir)();

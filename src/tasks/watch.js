@@ -64,8 +64,8 @@ export default async function taskWatch() {
         }
     }
 
-    // Only sync needs the Content
-    if (actions.includes('sync')) {
+    // Only sync needs the Content, and only for mods with levels. A broken config.json is reported further down.
+    if (actions.includes('sync') && modNames.some(modName => _hasLevelsQuietly(modName))) {
         try {
             await modTools.getContentDir();
         } catch (error) {
@@ -106,6 +106,11 @@ export default async function taskWatch() {
             }
 
             case 'sync': {
+                // A level added while watching needs the Content too
+                if (levelAdder.hasLevels(modName)) {
+                    await modTools.getContentDir();
+                }
+
                 levelAdder.syncLevels(modName).done.forEach(line => print.log(line));
                 break;
             }
@@ -252,6 +257,15 @@ function _readQuietly(file) {
         return fs.readFileSync(file, 'utf8');
     } catch {
         return null;
+    }
+}
+
+// Whether config.json lists levels. False if it can't be read.
+function _hasLevelsQuietly(modName) {
+    try {
+        return levelAdder.hasLevels(modName);
+    } catch {
+        return false;
     }
 }
 

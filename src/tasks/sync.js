@@ -17,13 +17,6 @@ export default async function taskSync() {
         return exitCode;
     }
 
-    try {
-        await modTools.getContentDir();
-    } catch (contentError) {
-        print.error(contentError);
-        return 1;
-    }
-
     for (const { modName, error } of await modTools.validateModNames(modNames, false)) {
         if (error) {
             print.error(error);
@@ -32,15 +25,22 @@ export default async function taskSync() {
         }
 
         try {
-            const { levelNames, done } = levelAdder.syncLevels(modName);
-
-            if (levelNames.length === 0) {
+            if (!levelAdder.hasLevels(modName)) {
                 if (named) {
                     print.log(`${modName} has no levels. Add one with vmb add level ${modName} <level_name>.`);
                 }
                 continue;
             }
 
+            // Only mods with levels need the Content
+            try {
+                await modTools.getContentDir();
+            } catch (contentError) {
+                print.error(contentError);
+                return 1;
+            }
+
+            const { done } = levelAdder.syncLevels(modName);
             done.forEach(line => print.log(line));
             print.log(`${modName}: synced`);
         } catch (syncError) {
