@@ -715,6 +715,14 @@ regexes no longer pick values out of the text. `libconfig.stringify` writes the 
 strings, so a `"` in a title or description no longer breaks the file. A broken `.cfg` is now an error that names the file and line. Before, it read as
 missing values.
 
+Every mod built with the new SDK had about 1 MB of the SDK's core packages in it: `renderer.render_config`,
+`generate_luts`, `fallback_resources` and others. The templates' `bundle_stripping.sjson`, copied from the SDK's example
+mods, said `root_packages = false`, so the compiler built every package it saw, and `core` is mapped in. A new empty
+mod built to 11 bundles, about 1.4 MB. With its own package as the only root, it built to one 804-byte bundle. The
+user asked (2026-12-06) for staging to write the file and for the templates to lose it. Staging writes
+`bundle_stripping.sjson` with the mod's `.package` files as roots. `root_packages` in the mod's `config.json` replaces
+them, and `false` builds everything. The mod's own `bundle_stripping.sjson` isn't staged.
+
 Building a mod without a `sources.txt` from the staging folder was tried with the SDK on a copy of an old mod. It
 crashed in the compiler because of the mod's old `core/physx_metadata` folder, the same as before this change. With
 that folder removed, it built.

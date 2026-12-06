@@ -1,5 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 import * as cl from '../src/modules/cl.js';
 import * as cfg from '../src/modules/cfg.js';
@@ -234,4 +235,53 @@ test('without the Content, a mod staged from source_dirs builds, and one that ne
 
     writeFiles(modDir, { 'sources.txt': 'units/enemies/rat/rat.unit\n' });
     await assert.rejects(sources.stage('my_mod', `${dir}/staging`), /the Modding Tools Content wasn't found/);
+});
+
+test("staging writes bundle_stripping.sjson with the mod's packages as roots, in place of the mod's own", async () => {
+    writeFiles(modDir, {
+        'resource_packages/my_mod/my_mod.package': 'lua = []\n',
+        'resource_packages/my_mod/extra.package': 'unit = []\n',
+        'bundle_stripping.sjson': 'root_packages = false\n'
+    });
+
+    await sources.stage('my_mod', `${dir}/staging`);
+
+    assert.match(
+        read(`${dir}/staging`, 'bundle_stripping.sjson'),
+        /\nroot_packages = \[\n\t"resource_packages\/my_mod\/extra"\n\t"resource_packages\/my_mod\/my_mod"\n\]\n$/
+    );
+});
+
+test('root_packages in config.json replaces the roots, and false builds every package', async () => {
+    writeFiles(modDir, {
+        'resource_packages/my_mod/my_mod.package': 'lua = []\n',
+        'config.json': '{ "root_packages": ["resource_packages/other"] }'
+    });
+    await sources.stage('my_mod', `${dir}/staging`);
+    assert.match(
+        read(`${dir}/staging`, 'bundle_stripping.sjson'),
+        /root_packages = \[\n\t"resource_packages\/other"\n\]/
+    );
+
+    writeFiles(modDir, { 'config.json': '{ "root_packages": false }' });
+    await sources.stage('my_mod', `${dir}/staging`);
+    assert.match(read(`${dir}/staging`, 'bundle_stripping.sjson'), /root_packages = false\n$/);
+
+    writeFiles(modDir, { 'config.json': '{ "root_packages": "resource_packages/other" }' });
+    await assert.rejects(
+        sources.stage('my_mod', `${dir}/staging`),
+        /"root_packages" .* must be a list of package names/
+    );
+});
+
+test("bundle_stripping.sjson isn't rewritten when it hasn't changed", async () => {
+    writeFiles(modDir, { 'resource_packages/my_mod/my_mod.package': 'lua = []\n' });
+    await sources.stage('my_mod', `${dir}/staging`);
+
+    const file = `${dir}/staging/bundle_stripping.sjson`;
+    const old = new Date(2000, 0, 1);
+    fs.utimesSync(file, old, old);
+    await sources.stage('my_mod', `${dir}/staging`);
+
+    assert.equal(fs.statSync(file).mtime.getTime(), old.getTime());
 });

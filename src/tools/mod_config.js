@@ -9,7 +9,8 @@ import * as config from '../modules/config.js';
 //   soundbanks: the mod's sound banks, by name
 //   resolve: settings for vmb resolve
 //   ignored_dirs: folders in the mod that build, watch and resolve skip
-// Missing sections (or a missing file) read as empty.
+//   root_packages: the packages the compiler builds, if not the mod's own
+// Missing sections (or a missing file) read as empty. root_packages stays missing.
 
 export const CONFIG_FILE = 'config.json';
 
@@ -37,6 +38,22 @@ export function ignoredDirs(modName) {
     }
 
     return dirs.map(dir => path.combine(config.modDir(modName), dir));
+}
+
+// root_packages for the compiler's bundle_stripping.sjson: a list of package names, or false for every package.
+// Returns null if config.json doesn't set it.
+export function rootPackages(modName) {
+    const roots = read(modName).root_packages;
+
+    if (roots === undefined) {
+        return null;
+    }
+
+    if (roots !== false && (!Array.isArray(roots) || roots.some(root => typeof root !== 'string' || !root))) {
+        throw new Error(`"root_packages" in "${filePath(modName)}" must be a list of package names, or false`);
+    }
+
+    return roots;
 }
 
 export function write(modName, settings) {

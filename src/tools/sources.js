@@ -20,6 +20,9 @@ import * as modConfig from './mod_config.js';
 
 const LIST_FILE = 'sources.txt';
 
+// What the compiler builds. vmb writes it in the staging folder.
+const STRIPPING_FILE = 'bundle_stripping.sjson';
+
 // The compiler only reads top-level files from its source folder, and game units' flow won't compile without these
 const TOP_LEVEL_FILES = ['global.script_flow_nodes'];
 
@@ -193,15 +196,41 @@ export async function stage(modName, stagingDir) {
 
     // Lower-case relative path -> { relative, file }. Windows paths ignore case, so neither does this.
     // The mod's files come last, so they win over game files with the same path.
-    const needed = new Map(
-        [
-            ...gameFiles,
-            ..._modFiles(modDir, skippedDirs).map(file => ({ relative: _relative(modDir, file), file }))
-        ].map(source => [source.relative.toLowerCase(), source])
-    );
+    const modFiles = _modFiles(modDir, skippedDirs).map(file => ({ relative: _relative(modDir, file), file }));
+    const needed = new Map([...gameFiles, ...modFiles].map(source => [source.relative.toLowerCase(), source]));
+
+    // vmb writes its own, so a copy in the mod isn't staged
+    needed.delete(STRIPPING_FILE);
 
     _copyNeeded(needed, stagingDir);
     _removeUnneeded(needed, stagingDir);
+    _writeStrippingFile(modName, modFiles, stagingDir);
+}
+
+// The compiler reads root_packages from bundle_stripping.sjson and builds only those packages and what they use.
+// With false it builds every package it sees, which includes the SDK's core packages, about 1 MB in every mod. So
+// the roots are the mod's own packages, unless config.json sets root_packages.
+function _writeStrippingFile(modName, modFiles, stagingDir) {
+    let roots = modConfig.rootPackages(modName);
+
+    roots ??= modFiles
+        .map(source => source.relative)
+        .filter(relative => path.extname(relative).toLowerCase() === '.package')
+        .map(relative => relative.slice(0, -'.package'.length))
+        .sort();
+
+    const value = roots === false ? 'false' : `[\n${roots.map(root => `\t${JSON.stringify(root)}\n`).join('')}]`;
+    const text =
+        `// Written by vmb. The compiler builds these packages and what they use, or every package if false.\n` +
+        `// Set "root_packages" in the mod's config.json to change them.\n` +
+        `root_packages = ${value}\n`;
+    const file = path.combine(stagingDir, STRIPPING_FILE);
+
+    // Written only when it changes, so the compiler doesn't see a change that isn't there
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) {
+        fs.mkdirSync(stagingDir, { recursive: true });
+        fs.writeFileSync(file, text);
+    }
 }
 
 // Without sources.txt, skippedDirs, and names starting with a dot unless include_dot_files is set
@@ -440,7 +469,9 @@ function _removeUnneeded(needed, stagingDir) {
     }
 
     for (const file of _allFilesIn(stagingDir, [])) {
-        if (!needed.has(_relative(stagingDir, file).toLowerCase())) {
+        const key = _relative(stagingDir, file).toLowerCase();
+
+        if (!needed.has(key) && key !== STRIPPING_FILE) {
             fs.unlinkSync(file);
         }
     }
