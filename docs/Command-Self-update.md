@@ -4,10 +4,14 @@ Update vmb to the newest release.
 
 ### Description
 
-Download the newest release from GitHub and install it in vmb's folder. Without `--pre` it only takes full releases; with it, pre-releases too.
+Download the newest release from GitHub and install it in vmb's folder.
 
-It replaces `vmb.exe`, `.template`, `.template-vmf`, `resources` and `LICENSE`. Changes you made to a template are lost. Your mods are left alone. If anything fails, vmb is left as it was.
+### Parameters
 
-It only works in vmb.exe. To update vmb run from source, use git.
+`--pre` - also update to pre-releases.
 
-Once a day, other commands also check for a new version. While a newer one is out, they say so at the end.
+### Notes
+
+- This replaces `vmb.exe`, `.template`, `.template-vmf`, `resources` and `LICENSE`. Changes you made to a template are lost. Your mods are left alone.
+- If the update fails, vmb is left as it was.
+- Other commands will notify you of new versions being available.

@@ -8,4 +8,4 @@ Export sound banks added with [add](Command-Add) again, after changing them in W
 
 ### Notes
 
-Each bank is exported from the `.bnk` file it was added from. The path to it is kept in the mod's `config.json`.
+- Each bank is exported from the `.bnk` file it was added from. The path to it is kept in the mod's `config.json`.

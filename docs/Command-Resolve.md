@@ -34,6 +34,5 @@ Paths can be given with or without extension. `*` matches any part of a name, `*
 
 ### Notes
 
-To look in other folders besides the Content, add them to `source_dirs` in .vmbrc.
-
-If the Modding Tools Content isn't installed, only `source_dirs` are searched. Files already in `sources.txt` that can't be found there stay listed.
+- To look in other folders besides the Content, add them to `source_dirs` in .vmbrc.
+- If the Modding Tools Content isn't installed, only `source_dirs` are searched. Files already in `sources.txt` that can't be found there stay listed.

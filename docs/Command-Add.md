@@ -73,10 +73,6 @@ Adding a bank that's already in the mod replaces it. After changing banks in Wwi
 
 ### Notes
 
-A new level also gets added to the mod's script, package and localization file. If vmb can't add to the script or the localization file, it leaves the file as it is and prints the lines to add yourself.
-
-Don't edit `scripts/mods/<mod_name>/levels.lua`. vmb rewrites it.
-
-A new level has no occlusion culling, since the editor can't compute it for an empty level. Once the level has geometry, compute occlusion culling in the level editor and run [sync](Command-Sync).
-
-If the level editor was open when you added your first level, restart it. Otherwise its Path Generator fails with `loop or previous error loading module 'scripts/settings/dlcs/morris/morris_buff_settings'`.
+- A new level also gets added to the mod's script, package and localization file. If vmb can't add to the script or the localization file, it leaves the file as it is and prints the lines to add yourself.
+- Don't edit `scripts/mods/<mod_name>/levels.lua`. vmb rewrites it.
+- Saving a new unit to the level's folder (terrain for example) can crash the engine. This doesn't lose any data, so simply wait a second and restart the engine if that happens. If that doesn't help, make sure you are running `vmb watch <mod_name>` or run `vmb sync <mod_name>` manually.
