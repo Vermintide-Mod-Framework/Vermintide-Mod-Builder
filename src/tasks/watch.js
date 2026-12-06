@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 import watch from 'glob-watcher';
 
 import * as print from '../print.js';
@@ -77,6 +79,17 @@ export default async function taskWatch() {
 
     let isRunning = false;
     const queue = [];
+
+    // What resolve and sync last wrote to sources.txt and levels.lua, by file. Watch sees its own writes as changes,
+    // and those mustn't start another run. A change someone else makes to them, like a vmb resolve run by hand, still
+    // does.
+    const ownWrites = new Map();
+    const rememberOwnWrites = modName => {
+        for (const file of [sources.listFile(modName), levelAdder.levelsScriptFile(modName)]) {
+            ownWrites.set(_key(file), _readQuietly(file));
+        }
+    };
+    const isOwnWrite = file => ownWrites.has(file) && ownWrites.get(file) === _readQuietly(file);
     const runAction = async (action, modName) => {
         switch (action) {
             case 'resolve': {
@@ -128,6 +141,8 @@ export default async function taskWatch() {
                     break;
                 }
             }
+
+            rememberOwnWrites(modName);
         }
 
         isRunning = false;
@@ -139,8 +154,6 @@ export default async function taskWatch() {
             exitCode = 1;
             continue;
         }
-
-        print.log(`Watching ${modName}...`);
 
         const bundleDirs = await modTools.getBundleDirs(modName);
 
@@ -154,14 +167,9 @@ export default async function taskWatch() {
         }
 
         const ignoredSrc = [
-            // Ignore temp files stingray creates
-            `${modDir}/*.tmp`,
             ...EDITOR_FILES.map(pattern => `${modDir}/**/${pattern}`),
             ...bundleDirs.map(bundleDir => `${bundleDir}/**`),
-            ...ignoredDirs.map(ignoredDir => `${ignoredDir}/**`),
-            // Written by resolve and sync, so a change to them would start the actions again
-            sources.listFile(modName),
-            levelAdder.levelsScriptFile(modName)
+            ...ignoredDirs.map(ignoredDir => `${ignoredDir}/**`)
         ];
 
         if (cl.get('verbose')) {
@@ -181,6 +189,8 @@ export default async function taskWatch() {
             }
         }
 
+        rememberOwnWrites(modName);
+
         // Ignored through the option, not as !patterns: chokidar runs paths through path.normalize, which on Node 26
         // turns "!E:/..." into ".\!E:\...", so it never sees the ! and ignores nothing.
         // The watch module doesn't ignore dot files by default. Only the path inside the mod counts, so a dot folder
@@ -195,8 +205,18 @@ export default async function taskWatch() {
             awaitWriteFinish: { stabilityThreshold: WRITE_FINISH_TIME, pollInterval: 100 }
         };
 
+        // The files that changed since the last call
+        const changedFiles = new Set();
+
         // glob-watcher debounces changes and queues at most one more call while this one runs
         const watcher = watch(modDir, options, async () => {
+            const changed = [...changedFiles];
+            changedFiles.clear();
+
+            if (changed.length > 0 && changed.every(isOwnWrite)) {
+                return;
+            }
+
             if (!queue.includes(modName)) {
                 queue.push(modName);
             }
@@ -206,6 +226,11 @@ export default async function taskWatch() {
             }
         });
 
+        watcher.on('all', (event, file) => changedFiles.add(_key(file)));
+
+        // Changes made before the watcher has read the mod's folder are missed
+        watcher.on('ready', () => print.log(`Watching ${modName}...`));
+
         watcher.on('error', watchError => {
             print.error(watchError);
             exitCode = 1;
@@ -214,6 +239,20 @@ export default async function taskWatch() {
 
     // The watchers keep vmb running
     return exitCode;
+}
+
+// Windows paths ignore case, and chokidar uses backslashes
+function _key(file) {
+    return path.fix(file).toLowerCase();
+}
+
+// The file's text, or null if it can't be read
+function _readQuietly(file) {
+    try {
+        return fs.readFileSync(file, 'utf8');
+    } catch {
+        return null;
+    }
 }
 
 // --actions, or watch_actions, minus the ones turned off with --no-<action>

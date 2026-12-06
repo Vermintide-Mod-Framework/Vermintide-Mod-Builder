@@ -43,7 +43,7 @@ The compiler only sees the mod's folder and the SDK's `core` folder. To use the 
 
 `vmb resolve <mod_name>` finds the game files the mod references, and the files those reference, and lists them in `sources.txt` in the mod's folder. Commit it with the mod, and run `vmb resolve` again when the mod starts using something new. The game's Lua and packages are never included.
 
-When a mod has `sources.txt`, `vmb build` copies the mod and the listed files to the temp folder and builds from there.
+`vmb build` copies the mod and the listed files to the temp folder and builds from there.
 
 To change what gets included, add a `resolve` section to the mod's `config.json`:
 

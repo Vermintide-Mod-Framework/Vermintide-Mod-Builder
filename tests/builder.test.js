@@ -67,6 +67,34 @@ test('a build with --source copies the source next to the bundles', async t => {
     assert.ok(exists(modDir, 'bundleV2/source/scripts/mods/my_mod/my_mod.lua'));
 });
 
+test('a mod without sources.txt is built from the staging folder, without its ignored_dirs', async t => {
+    cl.init(['build']);
+    await config.readData({ mods_dir: dir, template_dir: dir });
+    await config.parseData();
+    cfg.init();
+    writeFiles(modDir, {
+        'my_mod.mod': 'mod',
+        'config.json': '{ "ignored_dirs": ["art"] }',
+        'scripts/mods/my_mod/my_mod.lua': 'lua',
+        'art/model.blend': 'not built'
+    });
+
+    let compiled;
+    t.mock.method(childProcess, 'spawn', (exe, args) => {
+        const argument = name => args[args.indexOf(name) + 1];
+        compiled = argument('--source-dir');
+        writeFiles(argument('--data-dir'), { 'processed_bundles.csv': 'bundle,resource,type,bytes\nabc,r,t,10\n' });
+        writeFiles(argument('--bundle-dir'), { '0123abcd': 'bundle' });
+        return fakeProcess(process => process.emit('close', 0));
+    });
+
+    await builder.buildMod(`${dir}/sdk`, 'my_mod', {});
+
+    assert.equal(compiled, `${dir}/.temp/my_modV2/source`);
+    assert.ok(exists(compiled, 'scripts/mods/my_mod/my_mod.lua'));
+    assert.ok(!exists(compiled, 'art'));
+});
+
 test('cleanBundleDir removes bundles, .stream and .mod files, and nothing else', async () => {
     writeFiles(dir, {
         'bundleV2/abc.mod_bundle': 'x',

@@ -66,12 +66,9 @@ export async function buildMod(toolsDir, modName, params) {
 
     print.log(`Building ${modName}`);
 
-    // Mods with sources.txt compile from a staging folder that also has the game files they use
-    let sourceDir = modTools.getModDir(modName);
-    if (sources.hasList(modName)) {
-        sourceDir = path.combine(modTempDir, 'source');
-        await sources.stage(modName, sourceDir);
-    }
+    // Mods compile from a staging folder with the mod's files and the game files in sources.txt
+    const sourceDir = path.combine(modTempDir, 'source');
+    await sources.stage(modName, sourceDir);
 
     const stingrayExitCode = await _runStingray(toolsDir, sourceDir, dataDir, buildDir, verbose, useModCore);
     await _processStingrayOutput(modName, dataDir, stingrayExitCode, ignoreBuildErrors);

@@ -418,8 +418,13 @@ build don't run at start: the user ruled that out (2026-12-05), as a build of ev
 - Changes to the editor's working files in a level's folder don't start the actions: `*.level.backup`,
   `*.umbrascene`, `Generator.DataIndex`, `Generator.GenIO`, `*.ClientInput` and `*.processed`. The game's own levels
   don't have them.
-- `resolve` writes `sources.txt` only when the list changed, and `sync` only writes what's missing, so neither makes
-  watch see a change of its own and run again.
+- `resolve` writes `sources.txt` only when the list changed, and `sync` only writes what's missing.
+- After its actions, watch remembers what `sources.txt` and the levels script hold. A change to them is skipped only
+  when they still hold that, so watch doesn't run again on its own writes. The same files changed by hand, or by a
+  `vmb resolve` run by hand, still start the actions (the user asked, 2026-12-06).
+- Folders and files whose name starts with a dot are ignored, at any depth in the mod.
+- `Watching <mod>...` is printed once the watcher has read the mod's folder. It was printed before the start actions,
+  so a change made right after it could be missed.
 - Changes to several files at once queue the mod once.
 - The ignored files go to chokidar's `ignored` option. They were `!` patterns among the watched paths, which chokidar
   runs through `path.normalize`. On Node 26 that turns `!E:/...` into `.\!E:\...`, so chokidar ignored nothing: each
@@ -663,6 +668,28 @@ The user then asked for the review's improvements too:
   Vermintide 1 flags (not run: it needs Steam and makes a Workshop item).
 - New tests: flags and aliases, unknown flags, config defaults and overrides, cfg values, `copySource` and
   `cleanBundleDir`.
+
+## Code review fixes
+
+A review agent read vmb (2026-12-06). The user asked for its bugs to be confirmed with tests first, then fixed:
+
+1. `build --source` didn't copy the source, as the builder never read the flag.
+2. `ignored_dirs` weren't skipped when staging a mod with a `sources.txt`.
+3. create and publish deleted the .cfg, or the whole new mod, after a failure even when the upload had worked, so the
+   Workshop item's ID was lost. They now keep it when the .cfg has an ID.
+4. A change in a folder starting with a dot, deeper than the mod's top folder, started watch's actions.
+5. A watch run with resolve and build ran twice, since resolve's write of `sources.txt` counted as a change.
+
+Every build now compiles from the staging folder, with or without a `sources.txt` (the user asked, 2026-12-06), so
+`ignored_dirs` are skipped the same way and the compiler's source folder is never the mod itself. Watch no longer
+ignores `*.tmp` in the mod's top folder, which it did since vmb 1.
+
+Building a mod without a `sources.txt` from the staging folder was tried with the SDK on a copy of an old mod. It
+crashed in the compiler because of the mod's old `core/physx_metadata` folder, the same as before this change. With
+that folder removed, it built.
+
+Each fix has a test. Watch's are three runs of the real `vmb watch` against a stand-in Content and compiler, about
+12 seconds each.
 
 ## Settings from the config modules, not arguments
 

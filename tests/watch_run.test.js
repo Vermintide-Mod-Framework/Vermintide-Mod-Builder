@@ -52,8 +52,12 @@ function setUp(base) {
     return `${modsDir}/${MOD}`;
 }
 
-// Starts vmb watch, makes the mod use a new game unit, and returns how many times it built after that
-async function buildsAfterOneChange(base, modDir) {
+// The mod starts using a game unit
+const useCrate = modDir => () =>
+    writeFiles(modDir, { [`scripts/mods/${MOD}/crate.lua`]: 'spawn("units/props/crate")\n' });
+
+// Starts vmb watch, makes one change, and returns how many times it built after that
+async function buildsAfter(base, change) {
     const watch = childProcess.spawn(process.execPath, [
         VMB,
         'watch',
@@ -76,7 +80,7 @@ async function buildsAfterOneChange(base, modDir) {
         assert.ok(output.includes(`Watching ${MOD}`), output);
         const before = output.split(`Building ${MOD}`).length;
 
-        writeFiles(modDir, { [`scripts/mods/${MOD}/crate.lua`]: 'spawn("units/props/crate")\n' });
+        change();
         await wait(12000);
 
         return output.split(`Building ${MOD}`).length - before;
@@ -88,7 +92,7 @@ async function buildsAfterOneChange(base, modDir) {
 test('one change runs the actions once, though resolve writes sources.txt in the mod', async () => {
     const modDir = setUp(dir);
 
-    assert.equal(await buildsAfterOneChange(dir, modDir), 1);
+    assert.equal(await buildsAfter(dir, useCrate(modDir)), 1);
     assert.match(fs.readFileSync(`${modDir}/sources.txt`, 'utf8'), /units\/props\/crate\.unit/);
 });
 
@@ -96,5 +100,19 @@ test('watch sees changes when the mods folder is inside a folder starting with a
     const base = `${dir}/.vmb`;
     const modDir = setUp(base);
 
-    assert.equal(await buildsAfterOneChange(base, modDir), 1);
+    assert.equal(await buildsAfter(base, useCrate(modDir)), 1);
+});
+
+test('a vmb resolve run by hand that changes sources.txt makes watch build', async () => {
+    const modDir = setUp(dir);
+    useCrate(modDir)();
+
+    // The game unit appears, as after a game update, and resolve is run by hand
+    const resolveByHand = () => {
+        writeFiles(`${dir}/app/content`, { 'units/props/crate.unit': 'crate\n' });
+        childProcess.execFileSync(process.execPath, [VMB, 'resolve', MOD, '--rc', dir]);
+    };
+    fs.rmSync(`${dir}/app/content/units/props/crate.unit`);
+
+    assert.equal(await buildsAfter(dir, resolveByHand), 1);
 });

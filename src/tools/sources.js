@@ -15,8 +15,8 @@ import * as modConfig from './mod_config.js';
 // shader nodes, units that use another unit's mesh, etc).
 //
 // vmb build copies the mod and everything in sources.txt to a staging folder and compiles that. The compiler builds
-// everything in its source folder, so we can't point it at the whole Content. Mods without sources.txt build from
-// their own folder.
+// everything in its source folder, so we can't point it at the whole Content. Mods without sources.txt are staged
+// too, so every build skips the same files.
 
 const LIST_FILE = 'sources.txt';
 
@@ -180,15 +180,16 @@ function _filesNamed(reference, sourceRoots, listings) {
 // Syncs stagingDir with the mod's files plus everything in sources.txt
 export async function stage(modName, stagingDir) {
     const modDir = config.modDir(modName);
-    const sourceRoots = await _getRoots();
     // resolve doesn't list what the ignored_dirs use, so they can't be compiled
     const skippedDirs = [...(await modTools.getBundleDirs(modName)), ...modConfig.ignoredDirs(modName)];
+    // A mod without sources.txt uses no game files, and needs no Content
+    const gameFiles = hasList(modName) ? _filesListed(_listFile(modName), await _getRoots()) : [];
 
     // Lower-case relative path -> { relative, file }. Windows paths ignore case, so neither does this.
     // The mod's files come last, so they win over game files with the same path.
     const needed = new Map(
         [
-            ..._filesListed(_listFile(modName), sourceRoots),
+            ...gameFiles,
             ..._modFiles(modDir, skippedDirs).map(file => ({ relative: _relative(modDir, file), file }))
         ].map(source => [source.relative.toLowerCase(), source])
     );
