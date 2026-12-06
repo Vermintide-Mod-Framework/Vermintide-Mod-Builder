@@ -513,7 +513,9 @@ the same version.
    files a release dropped don't stay behind. Renaming also works for the running `vmb.exe`, which Windows won't let
    be overwritten. When every one is in, the `.old` ones are deleted. If any step fails, the new ones are removed and
    each `.old` is renamed back, so a failed update leaves vmb as it was.
-7. It prints the old version and the new one.
+7. It prints the old version and the new one, and a link to the changelog (the user asked, 2026-12-06): GitHub's
+   compare page from the old version's tag to the new one's. A release's own notes only hold the "Full Changelog"
+   link from the release before it, so an update that skips releases would miss the changes in between.
 
 A `.old` left from an earlier update is deleted first. If it can't be, because an old `vmb watch` still runs that
 `vmb.exe.old`, the next free name is used instead (`vmb.exe.old2` and so on), since Windows won't rename onto an

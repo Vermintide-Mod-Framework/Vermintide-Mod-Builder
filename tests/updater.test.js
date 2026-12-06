@@ -182,7 +182,11 @@ test('update installs the newest release, and says when vmb is up to date', asyn
     assert.equal(updated, '2.0.0-alpha7');
     assert.equal(read(dir, 'vmb/vmb.exe'), 'new exe');
     assert.deepEqual(fs.readdirSync(`${dir}/vmb`).sort(), ['LICENSE', 'vmb.exe']);
-    assert.deepEqual(lines, ['Downloading vmb 2.0.0-alpha7', 'Updated vmb from 2.0.0-alpha6 to 2.0.0-alpha7']);
+    assert.deepEqual(lines, [
+        'Downloading vmb 2.0.0-alpha7',
+        'Updated vmb from 2.0.0-alpha6 to 2.0.0-alpha7',
+        'Changelog: https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/compare/2.0.0-alpha6...2.0.0-alpha7'
+    ]);
 
     lines.length = 0;
     await updater.update(`${dir}/vmb`, '2.0.0-alpha6', false, line => lines.push(line), fakeGitHub(releases, zipData));
