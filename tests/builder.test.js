@@ -1,10 +1,13 @@
+import childProcess from 'node:child_process';
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
+import * as cl from '../src/modules/cl.js';
+import * as cfg from '../src/modules/cfg.js';
 import * as config from '../src/modules/config.js';
 import * as builder from '../src/tools/builder.js';
-import { makeTempDir, writeFiles, exists, removeTempDir } from './helpers.js';
+import { makeTempDir, writeFiles, exists, removeTempDir, fakeProcess } from './helpers.js';
 
 const IMAGE = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
 
@@ -41,6 +44,27 @@ test('copySource skips bundle folders, ignored_dirs, previews, top-level .cfg fi
     for (const skipped of ['itemV2.cfg', 'item_preview.png', 'art', 'bundleV2', '.git']) {
         assert.ok(!exists(source, skipped), skipped);
     }
+});
+
+test('a build with --source copies the source next to the bundles', async t => {
+    cl.init(['build']);
+    await config.readData({ mods_dir: dir, template_dir: dir });
+    await config.parseData();
+    cfg.init();
+    writeFiles(modDir, { 'my_mod.mod': 'mod', 'scripts/mods/my_mod/my_mod.lua': 'lua' });
+
+    // The compiler writes a bundle and its list of processed bundles
+    t.mock.method(childProcess, 'spawn', (exe, args) => {
+        const argument = name => args[args.indexOf(name) + 1];
+        writeFiles(argument('--data-dir'), { 'processed_bundles.csv': 'bundle,resource,type,bytes\nabc,r,t,10\n' });
+        writeFiles(argument('--bundle-dir'), { '0123abcd': 'bundle' });
+        return fakeProcess(process => process.emit('close', 0));
+    });
+
+    await builder.buildMod(`${dir}/sdk`, 'my_mod', { copySource: true });
+
+    assert.ok(exists(modDir, 'bundleV2/0123abcd.mod_bundle'));
+    assert.ok(exists(modDir, 'bundleV2/source/scripts/mods/my_mod/my_mod.lua'));
 });
 
 test('cleanBundleDir removes bundles, .stream and .mod files, and nothing else', async () => {

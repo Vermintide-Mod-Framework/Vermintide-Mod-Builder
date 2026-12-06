@@ -20,4 +20,4 @@ Each mod has its own settings in `config.json` in its folder.
 - `"levels": {}` - the mod's levels. See [add](Command-Add).
 - `"soundbanks": {}` - the mod's sound banks, each with its `.bnk` file relative to the mod's folder. See [add](Command-Add).
 - `"resolve": {}` - see [resolve](Command-Resolve).
-- `"ignored_dirs": []` - folders in the mod that [watch](Command-Watch), [resolve](Command-Resolve) and `build --source` skip.
+- `"ignored_dirs": []` - folders in the mod that [watch](Command-Watch) and [resolve](Command-Resolve) skip. A mod with `sources.txt` doesn't build them either.

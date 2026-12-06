@@ -61,6 +61,16 @@ export function validModName(modName) {
 }
 
 // Gets workshop item id from .cfg file
+// Whether the mod's .cfg has a Workshop item id. The uploader writes it once it made the item.
+export async function hasModId(modName) {
+    try {
+        await getModId(modName);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export async function getModId(modName) {
     // Read .cfg file
     let cfgData;

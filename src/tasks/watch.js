@@ -2,6 +2,8 @@ import watch from 'glob-watcher';
 
 import * as print from '../print.js';
 
+import * as path from '../lib/path.js';
+
 import * as cl from '../modules/cl.js';
 import * as config from '../modules/config.js';
 
@@ -156,7 +158,10 @@ export default async function taskWatch() {
             `${modDir}/*.tmp`,
             ...EDITOR_FILES.map(pattern => `${modDir}/**/${pattern}`),
             ...bundleDirs.map(bundleDir => `${bundleDir}/**`),
-            ...ignoredDirs.map(ignoredDir => `${ignoredDir}/**`)
+            ...ignoredDirs.map(ignoredDir => `${ignoredDir}/**`),
+            // Written by resolve and sync, so a change to them would start the actions again
+            sources.listFile(modName),
+            levelAdder.levelsScriptFile(modName)
         ];
 
         if (cl.get('verbose')) {
@@ -178,9 +183,15 @@ export default async function taskWatch() {
 
         // Ignored through the option, not as !patterns: chokidar runs paths through path.normalize, which on Node 26
         // turns "!E:/..." into ".\!E:\...", so it never sees the ! and ignores nothing.
-        // The watch module doesn't ignore dot files by default.
+        // The watch module doesn't ignore dot files by default. Only the path inside the mod counts, so a dot folder
+        // above the mods folder doesn't hide everything.
+        const isDotFile = file =>
+            path
+                .relative(modDir, file)
+                .split(/[/\\]/)
+                .some(name => name.startsWith('.'));
         const options = {
-            ignored: config.get('includeDotFiles') ? ignoredSrc : [...ignoredSrc, /(^|[/\\])\../],
+            ignored: config.get('includeDotFiles') ? ignoredSrc : [...ignoredSrc, isDotFile],
             awaitWriteFinish: { stabilityThreshold: WRITE_FINISH_TIME, pollInterval: 100 }
         };
 

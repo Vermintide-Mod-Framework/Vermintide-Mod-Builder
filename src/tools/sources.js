@@ -61,6 +61,8 @@ function _listFile(modName) {
     return path.combine(config.modDir(modName), LIST_FILE);
 }
 
+export { _listFile as listFile };
+
 export function hasList(modName) {
     return fs.existsSync(_listFile(modName));
 }
@@ -179,7 +181,8 @@ function _filesNamed(reference, sourceRoots, listings) {
 export async function stage(modName, stagingDir) {
     const modDir = config.modDir(modName);
     const sourceRoots = await _getRoots();
-    const skippedDirs = await modTools.getBundleDirs(modName);
+    // resolve doesn't list what the ignored_dirs use, so they can't be compiled
+    const skippedDirs = [...(await modTools.getBundleDirs(modName)), ...modConfig.ignoredDirs(modName)];
 
     // Lower-case relative path -> { relative, file }. Windows paths ignore case, so neither does this.
     // The mod's files come last, so they win over game files with the same path.

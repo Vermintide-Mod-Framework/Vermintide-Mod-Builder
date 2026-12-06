@@ -8,7 +8,7 @@ import * as config from '../modules/config.js';
 //   levels: the mod's levels, by name
 //   soundbanks: the mod's sound banks, by name
 //   resolve: settings for vmb resolve
-//   ignored_dirs: folders in the mod that vmb watch, resolve and build --source skip
+//   ignored_dirs: folders in the mod that watch, resolve, build --source and builds with sources.txt skip
 // Missing sections (or a missing file) read as empty.
 
 export const CONFIG_FILE = 'config.json';

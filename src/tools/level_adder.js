@@ -464,6 +464,11 @@ function _levelsScript(modName) {
     return `scripts/mods/${modName}/levels`;
 }
 
+// The levels.lua that sync writes
+export function levelsScriptFile(modName) {
+    return _mod(modName, `${_levelsScript(modName)}.lua`);
+}
+
 function _levelDir(modName, levelName) {
     return `levels/${modName}/${levelName}`;
 }

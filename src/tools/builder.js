@@ -18,7 +18,7 @@ import * as sources from './sources.js';
 export async function buildMod(toolsDir, modName, params) {
     print.log(`\nPreparing to build ${modName}`);
 
-    const { shouldRemoveTemp, makeWorkshopCopy, verbose, ignoreBuildErrors, modId, copySource, useModCore } = params;
+    const { shouldRemoveTemp, makeWorkshopCopy, verbose, ignoreBuildErrors, modId, useModCore } = params;
 
     // Check that modName.mod file exists in the mod folder
     const modFilePath = modTools.getModFilePath(modName);
@@ -88,7 +88,7 @@ export async function buildMod(toolsDir, modName, params) {
     // Copy bundle and .mod file to bundleDir and optionally modWorkshopDir
     await _copyModFiles(modName, buildDir, bundleDir, modWorkshopDir);
 
-    if (copySource) {
+    if (params.copySource) {
         await copySource(modName, bundleDir, bundleDirs, itemPreviews);
     }
 

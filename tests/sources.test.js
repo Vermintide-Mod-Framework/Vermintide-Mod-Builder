@@ -5,7 +5,7 @@ import * as cl from '../src/modules/cl.js';
 import * as cfg from '../src/modules/cfg.js';
 import * as config from '../src/modules/config.js';
 import * as sources from '../src/tools/sources.js';
-import { makeTempDir, writeFiles, read, removeTempDir } from './helpers.js';
+import { makeTempDir, writeFiles, read, exists, removeTempDir } from './helpers.js';
 
 let dir, content, modDir;
 
@@ -127,6 +127,20 @@ test("the mod's own copy of a game file isn't listed, and is the one staged", as
     await sources.stage('my_mod', `${dir}/staging`);
 
     assert.equal(read(`${dir}/staging`, 'units/props/barrel/barrel.unit'), 'mine\n');
+});
+
+test("ignored_dirs aren't staged, since resolve doesn't list what they use", async () => {
+    writeFiles(content, { 'units/art_only/thing.unit': 'thing\n' });
+    writeFiles(modDir, {
+        'config.json': '{ "ignored_dirs": ["art"] }',
+        'art/model.unit': 'type = "units/art_only/thing"\n'
+    });
+    await sources.resolve('my_mod');
+    assert.ok(!listed().includes('units/art_only/thing.unit'));
+
+    await sources.stage('my_mod', `${dir}/staging`);
+
+    assert.ok(!exists(`${dir}/staging`, 'art/model.unit'));
 });
 
 test('single-quoted paths are followed too', async () => {

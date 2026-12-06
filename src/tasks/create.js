@@ -66,6 +66,12 @@ export default async function taskCreate() {
     } catch (createError) {
         print.error(createError);
 
+        // The Workshop item exists, so deleting the folder would lose its id
+        if (await modTools.hasModId(modName)) {
+            print.error(`The upload worked, so "${modDir}" is kept.`);
+            return 1;
+        }
+
         // Cleanup directory if it has been created
         if (await pfs.accessibleDir(modDir)) {
             try {

@@ -65,8 +65,12 @@ export default async function taskPublish() {
         print.log(`Opening url...`);
         await openUrl(uploader.formSteamUrl(modId));
     } catch (error) {
-        // Clean up .cfg file if it was created
-        if (params.cfgCreated) {
+        print.error(error);
+
+        // Clean up .cfg file if it was created. After the upload made the Workshop item, the .cfg has its id.
+        if (params.cfgCreated && (await modTools.hasModId(modName))) {
+            print.error(`The upload worked, so "${cfg.getPath(modName)}" is kept.`);
+        } else if (params.cfgCreated) {
             try {
                 await pfs.unlink(cfg.getPath(modName));
             } catch {
@@ -74,7 +78,6 @@ export default async function taskPublish() {
             }
         }
 
-        print.error(error);
         return 1;
     }
 

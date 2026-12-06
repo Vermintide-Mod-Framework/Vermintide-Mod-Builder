@@ -1,6 +1,19 @@
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import nodePath from 'node:path';
+
+// Stands in for a process from child_process.spawn. finish gets the process once it has started.
+export function fakeProcess(finish) {
+    const fake = new EventEmitter();
+    fake.stdout = new EventEmitter();
+    fake.stderr = new EventEmitter();
+    fake.stdin = { write() {}, end() {} };
+    fake.unref = () => {};
+
+    setImmediate(() => finish(fake));
+    return fake;
+}
 
 // Forward slashes, like vmb
 export function makeTempDir() {
