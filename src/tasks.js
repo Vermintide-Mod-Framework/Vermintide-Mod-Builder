@@ -17,8 +17,7 @@ export const tasks = {
     // Prints all existing commands with params
     help,
 
-    // Sets and/or displayes config file values
-    // Limited to non-object values
+    // Sets .vmbrc values that are text or true/false, then prints them all
     config,
 
     // Creates a copy of the template mod and renames it to the provided name

@@ -8,6 +8,7 @@ import * as config from '../modules/config.js';
 
 import * as levelAdder from './level_adder.js';
 import * as modConfig from './mod_config.js';
+import * as modPaths from './mod_paths.js';
 
 // vmb add soundbank and remove soundbank.
 //
@@ -41,14 +42,14 @@ const METADATA_EXTENSION = '.wwise_metadata';
 const STREAM_EXTENSION = '.wwise_stream';
 const DEP_EXTENSION = '.wwise_dep';
 
-export function checkBankName(bankName) {
+function _checkBankName(bankName) {
     if (!/^[a-z][a-z0-9_]*$/.test(bankName)) {
         throw new Error(`Bank name "${bankName}" must be lower case letters, digits and _, starting with a letter`);
     }
 }
 
 // The bank's name when none is given: the file's name without .bnk
-export function nameFromFile(bankFile) {
+function _nameFromFile(bankFile) {
     return path.basename(bankFile, path.extname(bankFile));
 }
 
@@ -63,16 +64,16 @@ export function banksFromArgs(modName, args) {
     }
 
     if (args.length === 2) {
-        checkBankName(args[0]);
+        _checkBankName(args[0]);
         return [{ bankName: args[0], bankFile: path.absolutify(args[1]) }];
     }
 
     if (args.length === 1 && path.extname(args[0]).toLowerCase() === '.bnk') {
         const bankFile = path.absolutify(args[0]);
-        const bankName = nameFromFile(bankFile);
+        const bankName = _nameFromFile(bankFile);
 
         try {
-            checkBankName(bankName);
+            _checkBankName(bankName);
         } catch (nameError) {
             throw new Error(`${nameError.message}. Give the bank a name before the file.`, { cause: nameError });
         }
@@ -107,10 +108,10 @@ export function banksFromArgs(modName, args) {
 export function addSoundbank(modName, bankName, bankFile, runExporter) {
     const done = [];
 
-    checkBankName(bankName);
+    _checkBankName(bankName);
     _checkBankFile(bankFile);
 
-    const wwiseName = nameFromFile(bankFile);
+    const wwiseName = _nameFromFile(bankFile);
     const exportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vmb-soundbank-'));
 
     try {
@@ -132,7 +133,7 @@ export function addSoundbank(modName, bankName, bankFile, runExporter) {
     }
 
     const resource = _resource(modName, bankName);
-    const modPackage = _modPackage(modName);
+    const modPackage = modPaths.modPackage(modName);
 
     if (!fs.existsSync(modPackage)) {
         done.push(`Left out the mod's package: there is no "${modPackage}"`);
@@ -156,7 +157,7 @@ export function removeSoundbank(modName, bankName) {
         throw new Error(`${modName} has no bank "${bankName}" in its ${modConfig.CONFIG_FILE}`);
     }
 
-    const depFile = _mod(modName, `${_resource(modName, bankName)}${DEP_EXTENSION}`);
+    const depFile = modPaths.modPath(modName, `${_resource(modName, bankName)}${DEP_EXTENSION}`);
 
     if (fs.existsSync(depFile)) {
         const files = _depFiles(modName, depFile);
@@ -167,7 +168,7 @@ export function removeSoundbank(modName, bankName) {
     }
 
     const resource = _resource(modName, bankName);
-    const modPackage = _modPackage(modName);
+    const modPackage = modPaths.modPackage(modName);
 
     if (fs.existsSync(modPackage) && packageFile.removeFromList(modPackage, resource)) {
         done.push(`Removed the bank from "${modPackage}"`);
@@ -279,7 +280,7 @@ function _fix(modName, bankName, wwiseName, { outDir, names }) {
 
 // Copies the files into the mod's wwise/<mod>, then deletes the files the bank used before that no bank uses now
 function _replace(modName, bankName, files, done) {
-    const wwiseDir = _mod(modName, `wwise/${modName}`);
+    const wwiseDir = modPaths.modPath(modName, `wwise/${modName}`);
     const depFile = path.combine(wwiseDir, `${bankName}${DEP_EXTENSION}`);
     const oldFiles = fs.existsSync(depFile) ? _depFiles(modName, depFile) : [];
 
@@ -302,7 +303,7 @@ function _deleteUnused(modName, files, banks, done) {
     const used = new Set();
 
     for (const bankName of banks) {
-        const depFile = _mod(modName, `${_resource(modName, bankName)}${DEP_EXTENSION}`);
+        const depFile = modPaths.modPath(modName, `${_resource(modName, bankName)}${DEP_EXTENSION}`);
 
         if (fs.existsSync(depFile)) {
             _depFiles(modName, depFile).forEach(file => used.add(file.toLowerCase()));
@@ -323,15 +324,15 @@ function _depFiles(modName, depFile) {
     const files = [];
 
     for (const resource of _listEntries(text, 'banks')) {
-        BANK_EXTENSIONS.forEach(extension => files.push(_mod(modName, resource + extension)));
+        BANK_EXTENSIONS.forEach(extension => files.push(modPaths.modPath(modName, resource + extension)));
     }
 
     for (const resource of _listEntries(text, 'streams')) {
-        files.push(_mod(modName, resource + STREAM_EXTENSION));
+        files.push(modPaths.modPath(modName, resource + STREAM_EXTENSION));
     }
 
     for (const match of text.matchAll(/^\s*metadata\s*=\s*"([^"]*)"/gm)) {
-        files.push(_mod(modName, match[1] + METADATA_EXTENSION));
+        files.push(modPaths.modPath(modName, match[1] + METADATA_EXTENSION));
     }
 
     return [...new Set(files)];
@@ -352,13 +353,4 @@ function _listEntries(text, listName) {
 
 function _resource(modName, bankName) {
     return `wwise/${modName}/${bankName}`;
-}
-
-function _modPackage(modName) {
-    return _mod(modName, `resource_packages/${modName}/${modName}.package`);
-}
-
-// Path in the mod's folder
-function _mod(modName, relative = '') {
-    return path.combine(config.modDir(modName), relative);
 }

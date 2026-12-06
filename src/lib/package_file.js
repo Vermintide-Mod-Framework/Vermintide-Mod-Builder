@@ -31,8 +31,7 @@ export function addToList(packageFile, listName, entry) {
 // Removes the first occurrence of an entry. Returns false if it wasn't there.
 export function removeFromList(packageFile, entry) {
     const text = fs.readFileSync(packageFile, 'utf8');
-    const escaped = entry.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const line = new RegExp(`^[ \\t]*"${escaped}"[ \\t]*,?[ \\t]*\\r?\\n`, 'm');
+    const line = new RegExp(`^[ \\t]*"${RegExp.escape(entry)}"[ \\t]*,?[ \\t]*\\r?\\n`, 'm');
 
     if (!line.test(text)) {
         return false;

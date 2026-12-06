@@ -8,6 +8,6 @@ end
 
 return {
 <% levels.forEach(level => { -%>
-	<%- level.name %> = mod.levels:add("<%- level.name %>", mod:dofile("<%- level.dir %>/level")),
+	["<%- level.name %>"] = mod.levels:add("<%- level.name %>", mod:dofile("<%- level.dir %>/level")),
 <% }) -%>
 }

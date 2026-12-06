@@ -266,7 +266,7 @@ export function listedActions(fromCommandLine, fromConfig) {
         return fromConfig;
     }
 
-    if (typeof fromCommandLine !== 'string') {
+    if (typeof fromCommandLine !== 'string' || !fromCommandLine.trim()) {
         throw new Error(`--actions needs a list, like --actions sync,build. The actions are: ${ACTIONS.join(', ')}`);
     }
 

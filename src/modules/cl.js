@@ -30,10 +30,6 @@ export function get(...keys) {
     return undefined;
 }
 
-export function set(key, value) {
-    argv[key] = value;
-}
-
 export function getPlainArgs() {
     return [...plainArgs];
 }

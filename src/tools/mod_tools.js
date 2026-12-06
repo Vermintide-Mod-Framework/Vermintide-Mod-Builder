@@ -20,17 +20,13 @@ export async function validateModNames(modNames, cfgMustExist) {
             continue;
         }
 
-        const modDir = getModDir(modName);
+        const modDir = config.modDir(modName);
 
-        let error = '';
         const cfgPath = cfg.getPath(modName);
         const cfgExists = await pfs.accessibleFile(cfgPath);
 
-        if (!validModName(modName)) {
-            error = `Folder name "${modDir}" is invalid`;
-        } else if (!(await pfs.accessibleDir(modDir))) {
-            error = `Folder "${modDir}" doesn't exist`;
-        } else if (!cfgExists && cfgMustExist) {
+        let error = await modFolderError(modName);
+        if (!error && !cfgExists && cfgMustExist) {
             error = `${cfg.getBase()} not found in "${cfg.getDir(modName)}"`;
         }
 
@@ -42,7 +38,7 @@ export async function validateModNames(modNames, cfgMustExist) {
 
 // Returns an error message, or '' if the mod folder is fine
 export async function modFolderError(modName) {
-    const modDir = getModDir(modName);
+    const modDir = config.modDir(modName);
 
     if (!validModName(modName)) {
         return `Folder name "${modDir}" is invalid`;
@@ -60,7 +56,6 @@ export function validModName(modName) {
     return typeof modName === 'string' && !!modName && /^[0-9a-zA-Z_\- %]+$/.test(modName);
 }
 
-// Gets workshop item id from .cfg file
 // Whether the mod's .cfg has a Workshop item id. The uploader writes it once it made the item.
 export async function hasModId(modName) {
     try {
@@ -297,10 +292,6 @@ export async function getWorkshopDir() {
     return workshopDir;
 }
 
-export function getModDir(modName) {
-    return config.modDir(modName);
-}
-
 // returns tempDir/modNameV2
 export function getTempDir(modName) {
     return path.combine(config.get('tempDir'), `${modName}V2`);
@@ -311,7 +302,7 @@ export async function getBundleDir(modName) {
     const cfgPath = cfg.getPath(modName);
     const cfgData = await cfg.readFile(cfgPath);
     const bundleDir = cfg.getMappedValue(cfgPath, cfgData, 'bundleDir');
-    return path.absolutify(path.fix(bundleDir), getModDir(modName));
+    return path.absolutify(path.fix(bundleDir), config.modDir(modName));
 }
 
 // Bundle folders from all of the mod's .cfg files, or the default one. These aren't compiled.
@@ -330,7 +321,7 @@ export async function getBundleDirs(modName) {
 
 // Returns arrays with bundle dirs and item previews from all .cfg files
 export async function getRelevantCfgParams(modName, targetBundleDir, targetItemPreview) {
-    const modDir = getModDir(modName);
+    const modDir = config.modDir(modName);
     const bundleDirs = targetBundleDir ? [targetBundleDir] : [];
     const itemPreviews = targetItemPreview ? [targetItemPreview] : [];
 
@@ -357,7 +348,7 @@ export async function getRelevantCfgParams(modName, targetBundleDir, targetItemP
 }
 
 export function getParamsFromCfgData(modName, cfgPath, cfgData) {
-    const modDir = getModDir(modName);
+    const modDir = config.modDir(modName);
     let bundleDir, itemPreview, error;
 
     try {
@@ -378,7 +369,7 @@ export function getParamsFromCfgData(modName, cfgPath, cfgData) {
 
 // Returns defaultBundleDir/modName
 export function getDefaultBundleDir(modName) {
-    return path.absolutify(config.get('defaultBundleDir'), getModDir(modName));
+    return path.absolutify(config.get('defaultBundleDir'), config.modDir(modName));
 }
 
 // Returns an object with all create/upload/publish params
@@ -447,5 +438,5 @@ export async function getBuildParams() {
 
 // Returns modsDir/modName/modName.mod
 export function getModFilePath(modName) {
-    return path.combine(getModDir(modName), modName + config.get('modFileExtension'));
+    return path.combine(config.modDir(modName), modName + config.get('modFileExtension'));
 }

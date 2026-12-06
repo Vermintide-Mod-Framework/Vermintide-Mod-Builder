@@ -196,10 +196,13 @@ export function getData() {
     return { ...data };
 }
 
-// Sets local config data based on cl args
+// Sets local config data based on cl args. If a key can't be set, nothing is set and it returns false.
 export function setData() {
+    const changes = [];
+    let allValid = true;
+
     for (const key of Object.keys(defaultData)) {
-        let value = cl.get(key);
+        const value = cl.get(key);
 
         if (value === undefined) {
             continue;
@@ -208,21 +211,27 @@ export function setData() {
         const defaultValue = defaultData[key];
 
         if (value === 'null') {
-            value = defaultValue;
+            changes.push([key, defaultValue]);
         } else if (typeof defaultValue === 'string') {
-            value = String(value);
-        } else if (typeof defaultValue === 'number') {
-            value = Number(value);
+            changes.push([key, String(value)]);
         } else if (typeof defaultValue === 'boolean') {
-            value = value === 'false' ? false : Boolean(value);
+            changes.push([key, value === 'false' ? false : Boolean(value)]);
         } else {
             print.error(`Cannot set key "${key}" because it is an object. Modify ${values.filename} directly.`);
-            continue;
+            allValid = false;
         }
+    }
 
+    if (!allValid) {
+        return false;
+    }
+
+    for (const [key, value] of changes) {
         print.log(`Set "${key}" to "${value}"`);
         data[key] = value;
     }
+
+    return true;
 }
 
 // Writes data to file if it wasn't taken from an object

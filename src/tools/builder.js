@@ -214,7 +214,7 @@ function _outputFailedBundles(data, modName) {
         if (Number(bundle[3]) === 0) {
             const name = bundle[1].replace(/"/g, '');
             const ext = bundle[2].replace(/"/g, '');
-            print.error(`Failed to build ${modTools.getModDir(modName)}/${name}.${ext}`);
+            print.error(`Failed to build ${config.modDir(modName)}/${name}.${ext}`);
         }
     }
 }
@@ -293,7 +293,7 @@ async function _deleteSource(bundleDirs = []) {
 // Copies the mod's source to <targetBundleDir>/source, without bundle folders, the mod's ignored_dirs, item previews,
 // .cfg files in the mod's folder, and dot files unless include_dot_files is set
 export async function copySource(modName, targetBundleDir, bundleDirs = [], itemPreviews = []) {
-    const modDir = modTools.getModDir(modName);
+    const modDir = config.modDir(modName);
     const skipped = [...bundleDirs, ...modConfig.ignoredDirs(modName), ...itemPreviews].map(file =>
         path.fix(file).toLowerCase()
     );

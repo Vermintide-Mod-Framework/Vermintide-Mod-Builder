@@ -15,7 +15,7 @@ import * as templater from '../tools/templater.js';
 export default async function taskCreate() {
     const params = modTools.getWorkshopParams();
     const modName = params.name;
-    const modDir = modTools.getModDir(modName);
+    const modDir = config.modDir(modName);
 
     // Validate modName
     let error = '';

@@ -11,7 +11,9 @@ import * as modTools from './mod_tools.js';
 const EMBEDDED_DIR = path.join(import.meta.dirname, '../../embedded');
 
 // Throws if template folder doesn't exist or doesn't have itemPreview file in it
-export async function validateTemplate(templateDir) {
+export async function validateTemplate() {
+    const templateDir = config.get('templateDir');
+
     if (!(await pfs.accessibleDir(templateDir))) {
         throw new Error(`Template folder "${templateDir}" doesn't exist.`);
     }
@@ -24,11 +26,11 @@ export async function validateTemplate(templateDir) {
 // Copies and renames mod template folder and its contents
 export async function copyTemplate(params) {
     const modName = params.name;
-    const modDir = modTools.getModDir(modName);
+    const modDir = config.modDir(modName);
     const templateDir = config.get('templateDir');
 
     // Check that template is valid
-    await validateTemplate(templateDir);
+    await validateTemplate();
 
     const regexName = new RegExp(config.get('templateName'), 'g');
     const replacements = [
@@ -93,7 +95,7 @@ export async function createPlaceholderModFile(modName, bundleBase) {
 // Creates bundle dir if it doesn't exist, return its path
 async function _setUpBundleDir(modName, bundleBase) {
     const bundleDir = bundleBase
-        ? path.absolutify(path.fix(bundleBase), modTools.getModDir(modName))
+        ? path.absolutify(path.fix(bundleBase), config.modDir(modName))
         : modTools.getDefaultBundleDir(modName);
 
     if (!(await pfs.accessibleDir(bundleDir))) {

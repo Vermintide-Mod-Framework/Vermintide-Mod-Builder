@@ -22,7 +22,7 @@ export default async function taskPublish() {
     try {
         // Validate template - we'll be copying image preview from it.
         // Before _getPublishParams, which may write a new .cfg that would be left behind.
-        await templater.validateTemplate(config.get('templateDir'));
+        await templater.validateTemplate();
 
         params = await _getPublishParams();
     } catch (error) {
@@ -31,7 +31,7 @@ export default async function taskPublish() {
     }
 
     const modName = params.name;
-    const modDir = modTools.getModDir(modName);
+    const modDir = config.modDir(modName);
 
     try {
         // Get path to sdk
@@ -90,16 +90,10 @@ async function _getPublishParams() {
     const params = { ...modTools.getWorkshopParams(), itemPreview: config.get('itemPreview') };
 
     const modName = params.name;
-    const modDir = modTools.getModDir(modName);
+    const folderError = await modTools.modFolderError(modName);
 
-    // Validate mod name
-    if (!modTools.validModName(modName)) {
-        throw new Error(`Folder name "${modDir}" is invalid`);
-    }
-
-    // Make sure mod folder exists
-    if (!(await pfs.accessibleDir(modDir))) {
-        throw new Error(`Folder "${modDir}" doesn't exist`);
+    if (folderError) {
+        throw new Error(folderError);
     }
 
     uploader.checkVisibility(params.visibility, '-v');

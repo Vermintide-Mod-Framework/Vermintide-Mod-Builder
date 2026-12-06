@@ -684,6 +684,20 @@ Every build now compiles from the staging folder, with or without a `sources.txt
 `ignored_dirs` are skipped the same way and the compiler's source folder is never the mod itself. Watch no longer
 ignores `*.tmp` in the mod's top folder, which it did since vmb 1.
 
+Then the user asked for the review's cleanup and its untested parts (2026-12-06):
+
+- One folder check, `modTools.modFolderError`, used by open, publish and `validateModNames`.
+- `RegExp.escape` from Node instead of three hand-written escape functions.
+- `src/tools/mod_paths.js` builds the paths the level, sound bank and Content tools all need: a path in the Content
+  or the mod, the mod's package, a level's folder and its resource.
+- `modTools.getModDir` is gone: code calls `config.modDir`. `templater.validateTemplate` reads the template folder
+  from config itself.
+- Dead code: `cl.set`, five unused `pfs` re-exports, and exports only used in their own file in the updater and
+  sound bank tools.
+- `vmb config` has tests. It now saves nothing and exits with 1 when a setting can't be set.
+- An empty `--actions` is an error.
+- `levels.lua` writes each key as `["name"]`, so a level named after a Lua keyword such as `end` works.
+
 Building a mod without a `sources.txt` from the staging folder was tried with the SDK on a copy of an old mod. It
 crashed in the compiler because of the mod's old `core/physx_metadata` folder, the same as before this change. With
 that folder removed, it built.

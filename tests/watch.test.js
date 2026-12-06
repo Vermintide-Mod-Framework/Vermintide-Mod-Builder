@@ -20,6 +20,7 @@ test('--actions replaces watch_actions, and --no-<action> still applies to it', 
         ['build']
     );
     assert.throws(() => listedActions(true, config), /--actions needs a list/);
+    assert.throws(() => listedActions('', config), /--actions needs a list/);
 });
 
 test('--no-<action> takes an action out', () => {

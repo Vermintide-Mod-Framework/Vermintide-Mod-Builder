@@ -4,19 +4,7 @@ import { access, copyFile, lstat, mkdir, readdir, rmdir, stat, unlink } from 'no
 
 import * as path from './path.js';
 
-export {
-    access,
-    copyFile,
-    cp,
-    lstat,
-    mkdir,
-    readdir,
-    readFile,
-    rmdir,
-    stat,
-    unlink,
-    writeFile
-} from 'node:fs/promises';
+export { copyFile, mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 
 // Returns the names of the files in dir, except the ones in except
 export async function getFileNames(dir, except) {

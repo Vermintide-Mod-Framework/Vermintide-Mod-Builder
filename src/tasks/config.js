@@ -3,8 +3,10 @@ import * as print from '../print.js';
 import * as config from '../modules/config.js';
 
 export default async function taskConfig() {
-    // Set config data based on cl args
-    config.setData();
+    // Set config data based on cl args. Nothing is saved if a key can't be set.
+    if (!config.setData()) {
+        return 1;
+    }
 
     // Write config data to file
     try {

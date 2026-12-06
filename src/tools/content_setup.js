@@ -4,8 +4,7 @@ import * as path from '../lib/path.js';
 import * as packageFile from '../lib/package_file.js';
 import { newlineOf } from '../lib/str.js';
 
-import * as config from '../modules/config.js';
-
+import * as modPaths from './mod_paths.js';
 import * as templates from './templates.js';
 
 // Sets vmb's levels up in the Modding Tools Content so ToolCenter and the level editor can run them.
@@ -36,14 +35,6 @@ const BOOT_ASSETS_FILE = 'resource_packages/boot_assets.package';
 const VMB_PACKAGE_RESOURCE = 'resource_packages/dlcs/vmb';
 const EDITOR_REQUIRES = 'editor_requires.lua';
 
-function _content(relative = '') {
-    return path.combine(config.get('contentDir'), relative);
-}
-
-function _levelDir(modName, levelName) {
-    return `levels/${modName}/${levelName}`;
-}
-
 function _packageResource(modName, levelName) {
     return `resource_packages/levels/${modName}/${levelName}`;
 }
@@ -55,7 +46,7 @@ function _terrorEventsResource(levelName) {
 // The levels in vmb_levels.lua: [{ name, mod }]
 function _readLevels() {
     return Array.from(
-        _readIfExists(_content(VMB_LEVELS)).matchAll(/\{ name = "([a-z0-9_]+)", mod = "([^"]+)" \}/g),
+        _readIfExists(modPaths.contentPath(VMB_LEVELS)).matchAll(/\{ name = "([a-z0-9_]+)", mod = "([^"]+)" \}/g),
         ([, name, mod]) => ({ name, mod })
     );
 }
@@ -79,18 +70,18 @@ export function checkLevelKeyFree(modName, levelName) {
 // level_settings in dlc_settings.lua. Some DLCs name theirs in a settings file of their own, listed there as
 // additional_settings.level. Weave levels are left out: their names are put together while the game runs.
 function _levelSettingsFiles() {
-    const dlcSettings = _readIfExists(_content(DLC_SETTINGS_FILE));
-    const files = [_content('scripts/settings/level_settings.lua')];
+    const dlcSettings = _readIfExists(modPaths.contentPath(DLC_SETTINGS_FILE));
+    const files = [modPaths.contentPath('scripts/settings/level_settings.lua')];
 
     for (const [, resource] of dlcSettings.matchAll(/\blevel_settings = "([^"]+)"/g)) {
-        files.push(_content(`${resource}.lua`));
+        files.push(modPaths.contentPath(`${resource}.lua`));
     }
 
     for (const [, dlcFile] of dlcSettings.matchAll(/\blevel = "([^"]+)"/g)) {
-        for (const [, resource] of _readIfExists(_content(`${dlcFile}.lua`)).matchAll(
+        for (const [, resource] of _readIfExists(modPaths.contentPath(`${dlcFile}.lua`)).matchAll(
             /\blevel_settings = "([^"]+)"/g
         )) {
-            files.push(_content(`${resource}.lua`));
+            files.push(modPaths.contentPath(`${resource}.lua`));
         }
     }
 
@@ -101,17 +92,17 @@ function _levelSettingsFiles() {
 export function register(modName, levelName, done) {
     const levels = _readLevels();
 
-    const levelDir = _levelDir(modName, levelName);
+    const levelDir = modPaths.levelDir(modName, levelName);
     const levelResource = `${levelDir}/world`;
 
-    const levelPackage = _content(`${_packageResource(modName, levelName)}.package`);
+    const levelPackage = modPaths.contentPath(`${_packageResource(modName, levelName)}.package`);
     if (!fs.existsSync(levelPackage)) {
         fs.mkdirSync(path.dirname(levelPackage), { recursive: true });
         fs.writeFileSync(levelPackage, templates.render('content/level.package', { levelResource, levelDir }));
         done.push(`Made "${levelPackage}"`);
     }
 
-    const terrorEventsFile = _content(`${_terrorEventsResource(levelName)}.lua`);
+    const terrorEventsFile = modPaths.contentPath(`${_terrorEventsResource(levelName)}.lua`);
     if (!fs.existsSync(terrorEventsFile)) {
         fs.mkdirSync(path.dirname(terrorEventsFile), { recursive: true });
         fs.writeFileSync(terrorEventsFile, templates.render('content/terror_events.lua', { levelName, levelDir }));
@@ -132,7 +123,7 @@ export function unregister(modName, levelName, done) {
         `${_packageResource(modName, levelName)}.package`,
         `${_terrorEventsResource(levelName)}.lua`
     ]) {
-        const file = _content(relative);
+        const file = modPaths.contentPath(relative);
 
         if (fs.existsSync(file)) {
             fs.unlinkSync(file);
@@ -149,7 +140,7 @@ export function unregister(modName, levelName, done) {
 // The Content doesn't ship editor_requires.lua, and without it the level editor's Path Generator fails.
 // A file that's already there is kept.
 export function addEditorRequires(done) {
-    const file = _content(EDITOR_REQUIRES);
+    const file = modPaths.contentPath(EDITOR_REQUIRES);
 
     if (!fs.existsSync(file)) {
         fs.writeFileSync(file, templates.render('content/editor_requires.lua'));
@@ -162,29 +153,31 @@ export function missingSetup(modName, levelName) {
     const missing = [];
     const levels = _readLevels();
 
-    if (!fs.existsSync(_content(`${_packageResource(modName, levelName)}.package`))) {
+    if (!fs.existsSync(modPaths.contentPath(`${_packageResource(modName, levelName)}.package`))) {
         missing.push('level package');
     }
 
-    if (!fs.existsSync(_content(`${_terrorEventsResource(levelName)}.lua`))) {
+    if (!fs.existsSync(modPaths.contentPath(`${_terrorEventsResource(levelName)}.lua`))) {
         missing.push('terror events file');
     }
 
     if (!levels.some(level => level.name === levelName && level.mod === modName)) {
         missing.push('entry in vmb_levels.lua');
-    } else if (Object.entries(_vmbFiles(levels)).some(([file, text]) => _readIfExists(_content(file)) !== text)) {
+    } else if (
+        Object.entries(_vmbFiles(levels)).some(([file, text]) => _readIfExists(modPaths.contentPath(file)) !== text)
+    ) {
         missing.push("vmb's other files");
     }
 
-    if (!_readIfExists(_content(DLC_SETTINGS_FILE)).includes(VMB_DLC_ENTRY_START)) {
+    if (!_readIfExists(modPaths.contentPath(DLC_SETTINGS_FILE)).includes(VMB_DLC_ENTRY_START)) {
         missing.push('DLCSettings.vmb entry');
     }
 
-    if (!_readIfExists(_content(BOOT_ASSETS_FILE)).includes(`"${VMB_PACKAGE_RESOURCE}"`)) {
+    if (!_readIfExists(modPaths.contentPath(BOOT_ASSETS_FILE)).includes(`"${VMB_PACKAGE_RESOURCE}"`)) {
         missing.push('entry in boot_assets.package');
     }
 
-    if (!fs.existsSync(_content(EDITOR_REQUIRES))) {
+    if (!fs.existsSync(modPaths.contentPath(EDITOR_REQUIRES))) {
         missing.push(EDITOR_REQUIRES);
     }
 
@@ -196,7 +189,7 @@ function _vmbFiles(levels) {
     const sorted = [...levels].sort((a, b) => a.name.localeCompare(b.name));
     const packageLevels = sorted.map(({ name, mod }) => ({
         name,
-        dir: _levelDir(mod, name),
+        dir: modPaths.levelDir(mod, name),
         packageResource: _packageResource(mod, name)
     }));
 
@@ -210,7 +203,7 @@ function _vmbFiles(levels) {
 
 function _writeVmbFiles(levels, done) {
     for (const [relative, text] of Object.entries(_vmbFiles(levels))) {
-        const file = _content(relative);
+        const file = modPaths.contentPath(relative);
 
         if (_readIfExists(file) !== text) {
             fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -221,7 +214,7 @@ function _writeVmbFiles(levels, done) {
 }
 
 function _addVmbDlcEntry(done) {
-    const file = _content(DLC_SETTINGS_FILE);
+    const file = modPaths.contentPath(DLC_SETTINGS_FILE);
     const text = fs.readFileSync(file, 'utf8');
 
     if (text.includes(VMB_DLC_ENTRY_START)) {
@@ -234,7 +227,7 @@ function _addVmbDlcEntry(done) {
 }
 
 function _addToBootAssets(done) {
-    const file = _content(BOOT_ASSETS_FILE);
+    const file = modPaths.contentPath(BOOT_ASSETS_FILE);
 
     if (packageFile.addToList(file, 'package', VMB_PACKAGE_RESOURCE)) {
         done.push(`Listed vmb's package in "${file}"`);

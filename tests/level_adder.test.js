@@ -59,7 +59,10 @@ test("add level writes levels.lua and adds the level to the mod's script, packag
 
     const levels = read(modDir, `scripts/mods/${MOD}/levels.lua`);
     assert.match(levels, /`Test Mod` mod must be lower than Custom Missions Support/);
-    assert.match(levels, /my_level = mod\.levels:add\("my_level", mod:dofile\("levels\/test_mod\/my_level\/level"\)\)/);
+    assert.match(
+        levels,
+        /\["my_level"\] = mod\.levels:add\("my_level", mod:dofile\("levels\/test_mod\/my_level\/level"\)\)/
+    );
 
     assert.match(
         read(modDir, `scripts/mods/${MOD}/${MOD}.lua`),
@@ -347,6 +350,12 @@ test('remove level only names the kept files that are there', () => {
 
 test("removing a level the mod doesn't have is an error", () => {
     assert.throws(() => levelAdder.removeLevel(MOD, LEVEL), /test_mod has no level "my_level" in its config\.json/);
+});
+
+test('a level named after a Lua keyword gets a quoted key in levels.lua', () => {
+    addLevel('end');
+
+    assert.match(read(modDir, `scripts/mods/${MOD}/levels.lua`), /\t\["end"\] = mod\.levels:add\("end", /);
 });
 
 test('sync makes the links again without listing them, so ToolCenter notices changes', () => {

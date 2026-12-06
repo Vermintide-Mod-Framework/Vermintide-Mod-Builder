@@ -24,7 +24,7 @@ test('levels.lua lists every level, and none without levels', () => {
     assert.match(text, /`My Mod` mod must be lower than Custom Missions Support/);
     assert.match(
         text,
-        /return \{\n\ta = mod\.levels:add\("a", mod:dofile\("levels\/my_mod\/a\/level"\)\),\n\tb = .*\n\}\n$/
+        /return \{\n\t\["a"\] = mod\.levels:add\("a", mod:dofile\("levels\/my_mod\/a\/level"\)\),\n\t\["b"\] = .*\n\}\n$/
     );
 
     const empty = templates.render('mod/levels.lua', { ...data, levels: [] });

@@ -13,7 +13,7 @@ export const REPOSITORY = 'Vermintide-Mod-Framework/Vermintide-Mod-Builder';
 const RELEASES_URL = `https://api.github.com/repos/${REPOSITORY}/releases`;
 
 // Files and folders that an update replaces in the vmb folder. The mods folder is not listed, so the user's mods stay.
-export const REPLACED = ['vmb.exe', '.template', '.template-vmf', 'resources', 'LICENSE'];
+const REPLACED = ['vmb.exe', '.template', '.template-vmf', 'resources', 'LICENSE'];
 
 // File in the user's home folder that stores the date of the last update check
 const CHECK_FILE = '.vmb-update-check';
@@ -100,7 +100,7 @@ export function newestRelease(releases, currentVersion, includePre) {
     return newest?.release ?? null;
 }
 
-export async function fetchReleases(fetchFn = fetch, signal = undefined) {
+async function _fetchReleases(fetchFn = fetch, signal = undefined) {
     const response = await fetchFn(RELEASES_URL, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'vmb' },
         signal
@@ -178,7 +178,7 @@ export function extract(zipData, stagingDir) {
     }
 }
 
-export function checkWritable(exeDir) {
+function _checkWritable(exeDir) {
     const probe = path.combine(exeDir, `.vmb-write-check-${process.pid}`);
 
     try {
@@ -252,7 +252,7 @@ export function removeAsideFiles(exeDir) {
     }
 
     for (const name of names) {
-        if (REPLACED.some(replaced => new RegExp(`^${_escape(replaced)}\\.old\\d*$`).test(name))) {
+        if (REPLACED.some(replaced => new RegExp(`^${RegExp.escape(replaced)}\\.old\\d*$`).test(name))) {
             _removeQuietly(path.combine(exeDir, name));
         }
     }
@@ -260,9 +260,9 @@ export function removeAsideFiles(exeDir) {
 
 // Updates vmb in exeDir to the newest release and reports progress through log
 export async function update(exeDir, currentVersion, includePre, log, fetchFn = fetch) {
-    checkWritable(exeDir);
+    _checkWritable(exeDir);
 
-    const releases = await fetchReleases(fetchFn);
+    const releases = await _fetchReleases(fetchFn);
     const release = newestRelease(releases, currentVersion, includePre);
 
     if (!release) {
@@ -317,7 +317,7 @@ export function startCheck(currentVersion, { homeDir = os.homedir(), today = _to
 
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(CHECK_TIME_LIMIT)]);
 
-    check.done = fetchReleases(fetchFn, signal)
+    check.done = _fetchReleases(fetchFn, signal)
         .then(releases => {
             // Saves the date only after a successful check, so a day offline doesn't skip the notice
             fs.writeFileSync(checkFile, today + '\n');
@@ -375,10 +375,6 @@ function _removeQuietly(file) {
     } catch {
         // Ignores errors, such as a file that is still in use
     }
-}
-
-function _escape(text) {
-    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 // Returns today's local date, like 2026-12-06

@@ -131,12 +131,8 @@ function _resolveSettings(modName) {
 
 // Case-insensitive, like Windows paths
 function _patternRegExp(pattern) {
-    const parts = pattern.split('**').map(part => part.split('*').map(_escapeRegExp).join('[^/]*'));
+    const parts = pattern.split('**').map(part => part.split('*').map(RegExp.escape).join('[^/]*'));
     return new RegExp(`^${parts.join('.*')}$`, 'i');
-}
-
-function _escapeRegExp(text) {
-    return text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
 }
 
 // Matches with or without the extension

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 import * as cl from '../src/modules/cl.js';
 import * as config from '../src/modules/config.js';
+import taskConfig from '../src/tasks/config.js';
 import { makeTempDir, removeTempDir } from './helpers.js';
 
 let dir;
@@ -99,4 +100,39 @@ test('a setting vmb 2 already wrote wins over its vmb 1 key', () => {
 
 test("a mods folder that doesn't exist is an error", async () => {
     await assert.rejects(load({ mods_dir: `${dir}/nope` }), /doesn't exist/);
+});
+
+// Runs vmb config with a .vmbrc in the test folder and returns its exit code and the file afterwards
+async function runConfig(rcData, args) {
+    fs.writeFileSync(`${dir}/.vmbrc`, JSON.stringify(rcData));
+    cl.init(['config', '--rc', dir, ...args]);
+    await config.readData();
+
+    const exitCode = await taskConfig();
+
+    return { exitCode, saved: JSON.parse(fs.readFileSync(`${dir}/.vmbrc`, 'utf8')) };
+}
+
+test('vmb config saves text and true/false settings, and null puts back the default', async () => {
+    const { exitCode, saved } = await runConfig({ mods_dir: 'old', template_dir: 'my_template', use_fallback: true }, [
+        '--mods_dir=new',
+        '--use_fallback=false',
+        '--copy_source_code',
+        '--template_dir=null',
+        '--game_id=123'
+    ]);
+
+    assert.equal(exitCode, 0);
+    assert.equal(saved.mods_dir, 'new');
+    assert.equal(saved.use_fallback, false);
+    assert.equal(saved.copy_source_code, true);
+    assert.equal(saved.template_dir, '.template-vmf');
+    assert.equal(saved.game_id, '123');
+});
+
+test("vmb config saves nothing and fails when a setting is a list it can't set", async () => {
+    const { exitCode, saved } = await runConfig({ mods_dir: 'old' }, ['--mods_dir=new', '--source_dirs=x']);
+
+    assert.equal(exitCode, 1);
+    assert.equal(saved.mods_dir, 'old');
 });
