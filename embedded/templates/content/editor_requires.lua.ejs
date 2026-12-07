@@ -1,9 +1,57 @@
 <%# The level editor loads this on startup, before its plugins (sdk/core/editor_slave/level_editor/boot.lua). -%>
--- Added by vmb. The level editor loads this on startup, before its plugins. It loads what the game's own boot
--- normally loads first: DLCUtils, which the DLC settings need, and printf, fassert, table.tostring and table.dump,
--- which the Path Generator uses. Without it, path generation fails while loading the morris DLC settings.
-pcall(require, "scripts/settings/dlc_settings")
-require "scripts/helpers/dlc_utils"
-require "foundation/scripts/util/misc_util"
-require "foundation/scripts/util/error"
+Script = Script or {
+	new_map = function() return {} end,
+}
+
 require "foundation/scripts/util/table"
+
+
+if table.unpack then
+	unpack = table.unpack
+end
+
+require "foundation/scripts/util/string"
+require "scripts/helpers/dlc_utils"
+
+
+if not printf then
+	function printf(f, ...)
+		print(string.format(f, ...))
+	end
+end
+
+
+if not Development then
+	Development = {setting=function() end, parameter=function() end}
+end
+
+
+script_data = script_data or {}
+
+
+local_require = require
+
+
+if not Matrix4x4 then
+	Matrix4x4 = {
+		from_translation = function() end,
+	}
+	function Vector3() 
+	end
+	function Matrix4x4Box()
+	end
+end
+
+if pcall(require, "scripts/settings/dlc_settings") then
+	DLCUtils.require_list("additional_settings")
+else
+	print("[editor_requires] WARNING: Could not require scripts/settings/dlc_settings")
+end
+
+require "scripts/settings/unit_variation_settings"
+require "scripts/settings/unit_gib_settings"
+require "scripts/flow/flow_callbacks_enemy"
+require "flow_callbacks_ai_editor" -- Hotfix 1.
+require "flow_callbacks_editor"
+require "scripts/settings/attachment_node_linking"
+require "scripts/flow/flow_callbacks_foundation"
