@@ -19,7 +19,7 @@ Made in [Node.js](https://nodejs.org/en/). Compiled with [pkg](https://github.co
 
 ## Quickstart Guide
 
-1. Download and extract **[the latest release](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/latest)**.
+1. Download and extract **[the latest release](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/releases/tag/2.0.0-alpha16)**.
 2. Run `vmb create <mod_name>` to create a new mod in the `mods` folder and then open its steam workshop page.
 3. Subscribe to the mod in order for the game to recognize it, then enable it in the launcher.
 4. The main functionality of your mod should be added to `<mod_name>/scripts/mods/<mod_name>/<mod_name>.lua`.

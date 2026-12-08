@@ -133,6 +133,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 - A release only comes from a pushed version tag that matches `package.json`. A version with a `-` part is a
   pre-release.
+- GitHub's `releases/latest` link skips pre-releases. While vmb 2 is in alpha, the README's download link names the
+  newest alpha's tag. Change it in the commit that sets the version.
 - `vmb self-update` only runs from the exe. It checks the zip's digest, then replaces `vmb.exe`, the templates,
   `resources` and `LICENSE` in vmb's folder, renaming each aside first so a failure restores them. Template edits are
   lost.
