@@ -131,7 +131,7 @@ export function packageName(modName) {
 // also returns the packages in config.json that the game doesn't have.
 // What the mod's own package lists is left out. That's how a modder keeps a level out of levels.package, or adds a
 // resource the scan missed.
-export async function write(modName, externalize) {
+export async function write(modName, externalize, cache = sources.newScanCache()) {
     const levels = _levels(modName);
     const entries = modConfig.levelsPackageEntries(modName);
     const file = modPaths.levelsPackage(modName);
@@ -139,9 +139,9 @@ export async function write(modName, externalize) {
     let result = {};
 
     if (externalize) {
-        ({ lists, ...result } = await _externalized(modName, levels, entries));
+        ({ lists, ...result } = await _externalized(modName, levels, entries, cache));
     } else {
-        lists = await _withDependencies(modName, levels, entries);
+        lists = await _withDependencies(modName, levels, entries, cache);
     }
 
     const text = _text(modName, externalize, lists);
@@ -169,7 +169,7 @@ export function remove(modName) {
 
 // The levels and their tomes, the banks they play sounds from, and levels_package's entries. Each brings what it uses.
 // Banks are listed because a level names its sounds' events, not their banks.
-async function _withDependencies(modName, levels, entries) {
+async function _withDependencies(modName, levels, entries, cache) {
     const modDir = config.modDir(modName);
     const modPackage = _readLists(modPaths.modPackage(modName));
     const roots = await sources.availableRoots();
@@ -178,12 +178,12 @@ async function _withDependencies(modName, levels, entries) {
         tome: levels.filter(
             level => fs.existsSync(path.combine(modDir, `${level}.tome`)) && !modPackage.tome?.includes(level)
         ),
-        wwise_dep: [...sources.resourcesUsed(modName, levels, roots).values()]
+        wwise_dep: [...sources.resourcesUsed(modName, levels, roots, cache).values()]
             .filter(({ type, name }) => type === 'wwise_dep' && !modPackage.wwise_dep?.includes(name))
             .map(({ name }) => name)
     };
 
-    for (const { type, name } of sources.resourcesNamed(modName, entries, roots).values()) {
+    for (const { type, name } of sources.resourcesNamed(modName, entries, roots, cache).values()) {
         if (!modPackage[type]?.includes(name) && !lists[type]?.includes(name)) {
             (lists[type] ??= []).push(name);
         }
@@ -193,20 +193,20 @@ async function _withDependencies(modName, levels, entries) {
 }
 
 // The resources the levels and levels_package's entries use that the game hasn't loaded when they load, by type
-async function _externalized(modName, levels, entries) {
+async function _externalized(modName, levels, entries, cache) {
     const roots = [...(await sources.sourceRoots()), path.combine(await modTools.getModToolsDir(), 'sdk')];
 
     // Throws for an entry that names nothing
-    sources.resourcesNamed(modName, entries, roots);
+    sources.resourcesNamed(modName, entries, roots, cache);
 
-    const used = sources.resourcesUsed(modName, [...levels, ...entries], roots);
+    const used = sources.resourcesUsed(modName, [...levels, ...entries], roots, cache);
 
     // The mod's own package is loaded too
     const modPackage = _readLists(modPaths.modPackage(modName));
     const modNames = Object.entries(modPackage)
         .filter(([type]) => !NO_DEPENDENCIES.includes(type))
         .flatMap(([, names]) => names);
-    const inModPackage = sources.resourcesUsed(modName, modNames, roots);
+    const inModPackage = sources.resourcesUsed(modName, modNames, roots, cache);
 
     // The game packages config.json lists load with the levels package
     const modPackages = modConfig.packages(modName);

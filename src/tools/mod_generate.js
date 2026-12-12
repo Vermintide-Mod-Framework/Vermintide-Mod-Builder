@@ -14,12 +14,13 @@ import * as sources from './sources.js';
 export async function generateMod(modName) {
     print.log(`\nGenerating ${modName}`);
     const start = Date.now();
+    const cache = sources.newScanCache();
     const hasContent = !!(await modTools.findContentDir());
     const { levelNames, done } = levelAdder.generateLevels(modName, hasContent);
 
     if (levelNames.length > 0) {
         const externalize = externalizeFlag() ?? modConfig.externalizeDependencies(modName);
-        const result = await levelsPackage.write(modName, externalize);
+        const result = await levelsPackage.write(modName, externalize, cache);
 
         if (result.changed) {
             done.push(`Updated "${result.file}"`);
@@ -32,7 +33,7 @@ export async function generateMod(modName) {
         done.push(`Deleted "${modPaths.levelsPackage(modName)}"`);
     }
 
-    const { listFile, count, changed, unchecked } = await sources.write(modName);
+    const { listFile, count, changed, unchecked } = await sources.write(modName, cache);
 
     if (changed) {
         done.push(`Listed ${count} ${count === 1 ? 'file' : 'files'} from the game's sources in "${listFile}"`);

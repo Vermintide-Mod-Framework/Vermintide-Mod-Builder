@@ -86,6 +86,12 @@ const WORD_PATTERN = /(["'])([A-Za-z_][A-Za-z0-9_]*)\1/g;
 // Each .wwise_metadata file's sound events, by file, and the time the file was changed
 const metadataCache = new Map();
 
+// What one generate learns about the files, shared by its scans so each file is read and each folder listed once:
+// the names in each file, each folder's file names, and the sound events' banks
+export function newScanCache() {
+    return { strings: new Map(), listings: new Map(), eventBanks: null };
+}
+
 // A resource path in double or single quotes, e.g. "units/props/barrel_01" or 'units/props/inn/*'
 const REFERENCE_PATTERN = /(["'])([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.*-]+)+)\1/g;
 
@@ -117,7 +123,7 @@ export function listedCount(modName) {
 }
 
 // Writes sources.txt, but only if it changed, so vmb watch doesn't see a change that isn't there
-export async function write(modName) {
+export async function write(modName, cache = newScanCache()) {
     const modDir = config.modDir(modName);
     const listFile = _listFile(modName);
     const { hasContent, sourceRoots } = await _getRoots();
@@ -131,7 +137,7 @@ export async function write(modName) {
     );
     // The mod's ignored_dirs aren't compiled, so what they reference isn't needed
     const skippedDirs = [...(await modTools.getBundleDirs(modName)), ...modConfig.ignoredDirs(modName)];
-    const used = _filesUsed(_modFiles(modDir, skippedDirs), sourceRoots, new Map(), modDir, settings);
+    const used = _filesUsed(modName, _modFiles(modDir, skippedDirs), sourceRoots, cache, settings);
 
     // Lower-case relative path -> relative path
     const otherFiles = new Map([...used.values()].map(source => [source.relative.toLowerCase(), source.relative]));
@@ -162,13 +168,13 @@ export async function write(modName) {
 // files that "ignore" in config.json names. A sound event name leads to the banks that have the event.
 // Some files aren't followed. The editors' own files, like .particle_editor, name preview files the game never loads.
 // A .texture names its source image, which can share its name with another texture.
-export function resourcesUsed(modName, names, sourceRoots) {
+export function resourcesUsed(modName, names, sourceRoots, cache = newScanCache()) {
     const roots = [config.modDir(modName), ...sourceRoots];
     const settings = _generateSettings(modName);
-    const listings = new Map();
+    const { listings } = cache;
     const found = new Map();
     const queue = [];
-    const eventBanks = _eventBanks(roots);
+    const eventBanks = _eventBanks(modName, sourceRoots, cache);
 
     const use = source => {
         const key = source.relative.toLowerCase();
@@ -191,7 +197,7 @@ export function resourcesUsed(modName, names, sourceRoots) {
     }
 
     while (queue.length > 0) {
-        const { references, words } = _stringsIn(queue.pop());
+        const { references, words } = _stringsIn(queue.pop(), cache);
 
         for (const reference of [...references, ..._banksFor(words, eventBanks)]) {
             _filesNamed(reference, roots, listings).forEach(use);
@@ -202,9 +208,9 @@ export function resourcesUsed(modName, names, sourceRoots) {
 }
 
 // The resources with these names alone, without what they use. Throws for a name that matches no resource.
-export function resourcesNamed(modName, names, sourceRoots) {
+export function resourcesNamed(modName, names, sourceRoots, cache = newScanCache()) {
     const roots = [config.modDir(modName), ...sourceRoots];
-    const listings = new Map();
+    const { listings } = cache;
     const resources = new Map();
 
     for (const name of names) {
@@ -391,7 +397,9 @@ function _modFiles(modDir, skippedDirs) {
 // Follows references recursively. Returns a map of lower-case relative path -> { relative, file }.
 // Skips the mod's own files, which the Content can reach through the levels junction, and game files the mod has
 // its own copy of.
-function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
+function _filesUsed(modName, modFiles, sourceRoots, cache, settings) {
+    const modDir = config.modDir(modName);
+    const { listings } = cache;
     const used = new Map();
     const queue = modFiles.filter(_isScanned);
     const modRealDir = _realPath(modDir);
@@ -421,11 +429,11 @@ function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
     }
 
     // The mod's own banks are the mod's files, but their events can lead to it
-    const eventBanks = _eventBanks([modDir, ...sourceRoots]);
+    const eventBanks = _eventBanks(modName, sourceRoots, cache);
 
     while (queue.length > 0) {
         const file = queue.pop();
-        const { references, words } = _stringsIn(file);
+        const { references, words } = _stringsIn(file, cache);
 
         // A Lua file can name an event it never plays, and its banks needn't be compiled
         const events = path.extname(file).toLowerCase() === '.lua' ? [] : words;
@@ -505,20 +513,24 @@ function _isSkipped(file) {
     return SKIPPED_EXTENSIONS.includes(path.extname(file).toLowerCase());
 }
 
-// The resource paths and the other quoted names in a file
-function _stringsIn(file) {
-    let text;
+// The resource paths and the other quoted names in a file. Read once per scan cache.
+function _stringsIn(file, cache) {
+    if (!cache.strings.has(file)) {
+        let text = '';
 
-    try {
-        text = fs.readFileSync(file, 'latin1');
-    } catch {
-        return { references: [], words: [] };
+        try {
+            text = fs.readFileSync(file, 'latin1');
+        } catch {
+            // A file that can't be read names nothing
+        }
+
+        cache.strings.set(file, {
+            references: new Set(Array.from(text.matchAll(REFERENCE_PATTERN), match => match[2])),
+            words: new Set(Array.from(text.matchAll(WORD_PATTERN), match => match[2]))
+        });
     }
 
-    return {
-        references: new Set(Array.from(text.matchAll(REFERENCE_PATTERN), match => match[2])),
-        words: new Set(Array.from(text.matchAll(WORD_PATTERN), match => match[2]))
-    };
+    return cache.strings.get(file);
 }
 
 // The banks that have these sound events
@@ -534,29 +546,32 @@ function _banksFor(words, eventBanks) {
     return banks;
 }
 
-// Sound event name -> the banks that have it, as resource paths. Read from every .wwise_metadata under wwise in the
-// roots, like the Content's wwise/project.wwise_metadata, which lists each bank's events.
-function _eventBanks(roots) {
+// Sound event name -> the banks that have it, as resource paths. Read from the .wwise_metadata files, which list each
+// bank's events: those at the top of each source folder's wwise folder, like the Content's
+// wwise/project.wwise_metadata, and the mod's own in wwise/<mod>. Worked out once per scan cache.
+function _eventBanks(modName, sourceRoots, cache) {
+    if (cache.eventBanks) {
+        return cache.eventBanks;
+    }
+
     const eventBanks = new Map();
     const seen = new Set();
+    const folders = [
+        { root: config.modDir(modName), dir: `wwise/${modName}` },
+        ...sourceRoots.map(root => ({ root, dir: 'wwise' }))
+    ];
 
-    for (const root of roots) {
-        const wwiseDir = path.combine(root, 'wwise');
+    for (const { root, dir } of folders) {
+        for (const fileName of _listing(path.combine(root, dir), cache.listings)) {
+            const relative = `${dir}/${fileName}`;
 
-        if (!fs.existsSync(wwiseDir)) {
-            continue;
-        }
-
-        for (const file of _allFilesIn(wwiseDir, [])) {
-            const relative = _relative(root, file);
-
-            if (path.extname(relative).toLowerCase() !== '.wwise_metadata' || seen.has(relative.toLowerCase())) {
+            if (path.extname(fileName).toLowerCase() !== '.wwise_metadata' || seen.has(relative.toLowerCase())) {
                 continue;
             }
 
             seen.add(relative.toLowerCase());
 
-            for (const [event, bank] of _metadataEvents(file, path.dirname(relative))) {
+            for (const [event, bank] of _metadataEvents(path.combine(root, relative), dir)) {
                 if (!eventBanks.has(event)) {
                     eventBanks.set(event, new Set());
                 }
@@ -566,6 +581,7 @@ function _eventBanks(roots) {
         }
     }
 
+    cache.eventBanks = eventBanks;
     return eventBanks;
 }
 
