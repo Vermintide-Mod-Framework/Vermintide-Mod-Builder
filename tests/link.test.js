@@ -59,6 +59,13 @@ test('vmb link links only the named mods, and a named mod without levels is fine
     assert.equal(linkId(MOD), before);
 });
 
+test('vmb link does nothing when one of the names has no mod folder', async () => {
+    const before = linkId(MOD);
+
+    assert.equal(await runLink([MOD, 'not_a_mod']), 1);
+    assert.equal(linkId(MOD), before);
+});
+
 test('vmb link fails without the Content', async () => {
     assert.equal(await runLink([MOD], `${dir}/no_content/`), 1);
 });

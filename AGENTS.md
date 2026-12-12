@@ -42,6 +42,8 @@ tests for new behaviour in `tests/`.
 - Output goes through `src/print.js`: `print.log`, `print.warn` and `print.error`, never `console` directly.
 - A task returns its exit code. vmb never calls `process.exit`: Node exits once nothing is left running, so a command
   must not leave a process, timer or watcher open. `vmb watch` keeps running through its watchers.
+- A command that takes mod names checks them all with `modTools.validateModNames` before any work. One bad name stops
+  it, so a typo never leaves a command half done.
 
 ## A new command or flag
 

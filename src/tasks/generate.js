@@ -14,20 +14,16 @@ export default async function taskGenerate() {
         return exitCode;
     }
 
+    let mods;
     try {
+        mods = await modTools.validateModNames(modNames, false);
         modGenerate.externalizeFlag();
     } catch (error) {
         print.error(error);
         return 1;
     }
 
-    for (const { modName, error } of await modTools.validateModNames(modNames, false)) {
-        if (error) {
-            print.error(error);
-            exitCode = 1;
-            continue;
-        }
-
+    for (const { modName } of mods) {
         try {
             (await modGenerate.generateMod(modName)).forEach(line => print.log(line));
         } catch (generateError) {

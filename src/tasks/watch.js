@@ -44,8 +44,9 @@ export default async function taskWatch() {
         return exitCode;
     }
 
-    let actions;
+    let mods, actions;
     try {
+        mods = await modTools.validateModNames(modNames, makeWorkshopCopy && !modId);
         actions = _getActions();
         modGenerate.externalizeFlag();
     } catch (error) {
@@ -138,13 +139,7 @@ export default async function taskWatch() {
         isRunning = false;
     };
 
-    for (const { modName, modDir, error } of await modTools.validateModNames(modNames, makeWorkshopCopy && !modId)) {
-        if (error) {
-            print.error(error);
-            exitCode = 1;
-            continue;
-        }
-
+    for (const { modName, modDir } of mods) {
         const bundleDirs = await modTools.getBundleDirs(modName);
 
         let ignoredDirs;

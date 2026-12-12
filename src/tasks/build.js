@@ -20,23 +20,16 @@ export default async function taskBuild() {
         return exitCode;
     }
 
-    // Find where the Modding Tools are
-    let toolsDir;
+    let mods, toolsDir;
     try {
+        mods = await modTools.validateModNames(modNames, false);
         toolsDir = await modTools.getModToolsDir();
     } catch (error) {
         print.error(error);
         return 1;
     }
 
-    // Batch build mods
-    for (const { modName, error } of await modTools.validateModNames(modNames, false)) {
-        if (error) {
-            print.error(`\n${error}`);
-            exitCode = 1;
-            continue;
-        }
-
+    for (const { modName } of mods) {
         try {
             await builder.buildMod(toolsDir, modName, {
                 shouldRemoveTemp,

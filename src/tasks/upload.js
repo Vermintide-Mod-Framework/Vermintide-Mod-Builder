@@ -34,22 +34,16 @@ export default async function taskUpload() {
     const shouldOpen = cl.get('open');
     const skip = cl.get('skip');
 
-    // Get path to the Modding Tools
-    let modToolsDir;
+    let mods, modToolsDir;
     try {
+        mods = await modTools.validateModNames(modNames, true);
         modToolsDir = await modTools.getModToolsDir();
     } catch (error) {
         print.error(error);
         return 1;
     }
 
-    for (const { modName, error } of await modTools.validateModNames(modNames, true)) {
-        if (error) {
-            print.error(`\n${error}`);
-            exitCode = 1;
-            continue;
-        }
-
+    for (const { modName } of mods) {
         try {
             print.log(`\nUploading ${modName}`);
 

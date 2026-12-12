@@ -10,10 +10,12 @@ import * as config from '../modules/config.js';
 import * as cfg from '../modules/cfg.js';
 import * as cl from '../modules/cl.js';
 
-// Checks an array of mod names, returns a new array
-// that contains modName, modDir, whether mod has .cfg file and an error message
+// Checks every mod's folder, and its .cfg file if cfgMustExist is set. Returns each mod's modName, modDir and whether
+// it has a .cfg file. Throws with all the problems at once, so a mistyped name stops the command before it does
+// anything.
 export async function validateModNames(modNames, cfgMustExist) {
     const modInfo = [];
+    const errors = [];
 
     for (const modName of modNames) {
         if (!modName) {
@@ -30,7 +32,15 @@ export async function validateModNames(modNames, cfgMustExist) {
             error = `${cfg.getBase()} not found in "${cfg.getDir(modName)}"`;
         }
 
-        modInfo.push({ modName, modDir, cfgExists, error });
+        if (error) {
+            errors.push(error);
+        }
+
+        modInfo.push({ modName, modDir, cfgExists });
+    }
+
+    if (errors.length > 0) {
+        throw new Error(errors.join('\n'));
     }
 
     return modInfo;

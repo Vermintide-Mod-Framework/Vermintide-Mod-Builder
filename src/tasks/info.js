@@ -32,13 +32,15 @@ export default async function taskInfo() {
         return exitCode;
     }
 
-    for (const { modName, modDir, cfgExists, error } of await modTools.validateModNames(modNames, false)) {
-        if (error) {
-            print.error(`\n${error}`);
-            exitCode = 1;
-            continue;
-        }
+    let mods;
+    try {
+        mods = await modTools.validateModNames(modNames, false);
+    } catch (error) {
+        print.error(error);
+        return 1;
+    }
 
+    for (const { modName, modDir, cfgExists } of mods) {
         const cfgDir = cfg.getDir(modName);
         const cfgBase = cfg.getBase();
 
