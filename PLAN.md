@@ -5,8 +5,8 @@ game resources the game has loaded by then. The Red Moon Inn goes from 427 MB to
 
 ## How it works
 
-- `resource_packages/<mod>/levels.package` is vmb's, like `levels.lua`. vmb writes it whole, with a "generated, don't
-  edit" header. `add`, `sync` and `resolve` all write it the same way.
+- `resource_packages/<mod>/levels.package` is vmb's, like `levels.lua`. Only `vmb resolve` writes it, whole, with a
+  "generated, don't edit" header. `vmb add level` already runs resolve. `vmb sync` doesn't touch it.
 - It lists every `.level` under `levels/<mod>/` and its tome, if there is one. The mod's own package no longer lists
   levels or tomes. It keeps the levels' Lua files and pictures, which the game needs before the levels load.
 - `levels.lua` gives each level the levels package. Custom Missions Support loads it after the game's packages for the
@@ -18,7 +18,8 @@ game resources the game has loaded by then. The Red Moon Inn goes from 427 MB to
   `levels.package`, minus what is loaded by then: the game's always-loaded packages, the game packages every level
   lists, and the mod's own package.
 - With it off, `levels.package` only lists the levels and tomes, which bring everything they use.
-- `vmb build` compiles the mod as it is.
+- `vmb build` compiles the mod as it is. A mod with levels but no `levels.package` stops the build with a message to
+  run `vmb resolve`.
 - `vmb watch` passes `--externalize` and `--no-externalize` to resolve, and skips vmb's writes to `levels.package`.
 - `vmb info` lists the game packages that would leave out the most.
 
@@ -36,7 +37,7 @@ game resources the game has loaded by then. The Red Moon Inn goes from 427 MB to
 
 - [x] Custom Missions Support loads and unloads a level's `package`.
 - [x] Reading the game's bundles (`src/lib/bundles.js`).
-- [ ] One writer for `levels.package`, called by `add`, `sync` and `resolve`.
+- [ ] `resolve` writes `levels.package`. `sync` stops listing tomes in the mod's package.
 - [ ] `add` stops listing the level and tome in the mod's package.
 - [ ] `resolve` reads `externalize_dependencies` and the flags.
 - [ ] `build` without `--optimize`.
