@@ -64,12 +64,6 @@ export default async function taskWatch() {
         }
     }
 
-    if (actions.includes('sync') && !(await modTools.findContentDir())) {
-        print.log(
-            'Modding Tools Content not found. Sync only searches source_dirs and sets up no levels for the level editor.'
-        );
-    }
-
     print.log();
     print.log(`On changes: ${actions.join(', ')}`);
 

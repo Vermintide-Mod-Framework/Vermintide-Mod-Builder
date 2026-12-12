@@ -142,7 +142,7 @@ export async function resolve(modName) {
         fs.writeFileSync(listFile, text);
     }
 
-    return { listFile, count: lines.length, changed };
+    return { listFile, count: lines.length, changed, unchecked: unchecked.length };
 }
 
 // The resources with the given names, and every resource they use, as a map of "type:name" -> { type, name }. Follows

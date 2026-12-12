@@ -25,10 +25,18 @@ export async function syncMod(modName) {
         }
     }
 
-    const { listFile, count, changed } = await sources.resolve(modName);
+    const { listFile, count, changed, unchecked } = await sources.resolve(modName);
 
     if (changed) {
         done.push(`Listed ${count} files from the game's sources in "${listFile}"`);
+    }
+
+    if (!hasContent && levelNames.length > 0) {
+        done.push(`Install the Modding Tools Content from Steam to edit ${modName}'s levels.`);
+    }
+
+    if (unchecked > 0) {
+        done.push(`Install the Modding Tools Content from Steam to check the game files in "${listFile}".`);
     }
 
     return done;

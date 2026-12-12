@@ -135,7 +135,7 @@ test("watch runs without the Content, and sync still writes the mod's files", as
         }
 
         assert.ok(output.includes(`Watching ${MOD}`), output);
-        assert.match(output, /Modding Tools Content not found/);
+        assert.match(output, /Install the Modding Tools Content from Steam to edit test_mod's levels/);
         assert.doesNotMatch(output, /Stopped/);
         assert.ok(fs.existsSync(`${modDir}/resource_packages/${MOD}/levels.package`));
         assert.ok(fs.existsSync(`${modDir}/scripts/mods/${MOD}/levels.lua`));

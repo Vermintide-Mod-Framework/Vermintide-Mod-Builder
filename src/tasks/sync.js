@@ -21,13 +21,6 @@ export default async function taskSync() {
         return 1;
     }
 
-    if (!(await modTools.findContentDir())) {
-        print.log(
-            'Modding Tools Content not found. Sync only searches source_dirs and sets up no levels for the level editor. ' +
-                "Files in sources.txt that aren't in source_dirs stay listed."
-        );
-    }
-
     for (const { modName, error } of await modTools.validateModNames(modNames, false)) {
         if (error) {
             print.error(error);
