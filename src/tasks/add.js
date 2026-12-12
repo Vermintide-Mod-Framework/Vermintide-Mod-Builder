@@ -5,7 +5,7 @@ import * as cl from '../modules/cl.js';
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
 import * as soundbank from '../tools/soundbank.js';
-import * as sources from '../tools/sources.js';
+import * as modSync from '../tools/mod_sync.js';
 
 // Each kind takes the plain arguments after the mod's name
 const KINDS = {
@@ -57,11 +57,10 @@ async function addLevel(modName, args) {
         print.log(line);
     }
 
-    // The new level uses the game's skydome and environment, so it won't build without sources.txt
-    const { listFile, count, changed } = await sources.resolve(modName);
-
-    if (changed) {
-        print.log(`Listed ${count} files from the game's sources in "${listFile}"`);
+    // Sync lists the new level in levels.package. The level uses the game's skydome and environment, so it needs
+    // sources.txt too.
+    for (const line of await modSync.syncMod(modName)) {
+        print.log(line);
     }
 
     print.log(

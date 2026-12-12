@@ -13,13 +13,12 @@ import * as modTools from '../tools/mod_tools.js';
 import * as builder from '../tools/builder.js';
 import * as levelAdder from '../tools/level_adder.js';
 import * as modConfig from '../tools/mod_config.js';
+import * as modPaths from '../tools/mod_paths.js';
+import * as modSync from '../tools/mod_sync.js';
 import * as sources from '../tools/sources.js';
 
-// In run order. sync goes first since it writes levels.lua and the package, which resolve and build read.
-const ACTIONS = ['sync', 'resolve', 'build'];
-
-// Run once per mod when vmb watch starts. It's quick; resolve and build wait for the first change.
-const START_ACTIONS = ['sync'];
+// In run order. sync goes first since it writes files that build reads.
+const ACTIONS = ['sync', 'build'];
 
 // Files the level editor writes that shouldn't trigger a rebuild: backups, the culling scene, navmesh generator files
 const EDITOR_FILES = [
@@ -48,6 +47,7 @@ export default async function taskWatch() {
     let actions;
     try {
         actions = _getActions();
+        modSync.externalizeFlag();
     } catch (error) {
         print.error(error);
         return 1;
@@ -64,9 +64,10 @@ export default async function taskWatch() {
         }
     }
 
-    // Sync sets up the Content, so without it sync does nothing
     if (actions.includes('sync') && !(await modTools.findContentDir())) {
-        print.log('Modding Tools Content not found, so sync does nothing');
+        print.log(
+            'Modding Tools Content not found. Sync only searches source_dirs and sets up no levels for the level editor.'
+        );
     }
 
     print.log();
@@ -75,40 +76,25 @@ export default async function taskWatch() {
     let isRunning = false;
     const queue = [];
 
-    // What resolve and sync last wrote to sources.txt and levels.lua, by file. Watch sees its own writes as changes,
-    // and those mustn't start another run. A change someone else makes to them, like a vmb resolve run by hand, still
+    // What sync last wrote to sources.txt, levels.lua and levels.package, by file. Watch sees its own writes as changes,
+    // and those mustn't start another run. A change someone else makes to them, like a vmb sync run by hand, still
     // does.
     const ownWrites = new Map();
     const rememberOwnWrites = modName => {
-        for (const file of [sources.listFile(modName), levelAdder.levelsScriptFile(modName)]) {
+        for (const file of [
+            sources.listFile(modName),
+            levelAdder.levelsScriptFile(modName),
+            modPaths.levelsPackage(modName)
+        ]) {
             ownWrites.set(_key(file), _readQuietly(file));
         }
     };
     const isOwnWrite = file => ownWrites.has(file) && ownWrites.get(file) === _readQuietly(file);
     const runAction = async (action, modName) => {
         switch (action) {
-            case 'resolve': {
-                if (!sources.hasList(modName)) {
-                    break;
-                }
-
-                const { listFile, count, changed } = await sources.resolve(modName);
-
-                if (changed) {
-                    print.log(`${modName}: ${count} files from the game's sources, listed in "${listFile}"`);
-                }
+            case 'sync':
+                (await modSync.syncMod(modName)).forEach(line => print.log(line));
                 break;
-            }
-
-            case 'sync': {
-                // Looked up on each run, so a Content installed while watching is used
-                if (!(await modTools.findContentDir())) {
-                    break;
-                }
-
-                levelAdder.syncLevels(modName).done.forEach(line => print.log(line));
-                break;
-            }
 
             case 'build':
                 await builder.buildMod(toolsDir, modName, {
@@ -178,7 +164,7 @@ export default async function taskWatch() {
 
         // Catch up on what changed while vmb watch wasn't running, like a Steam update or a level saved in the editor.
         // Before the watcher starts, so these don't count as changes.
-        for (const action of actions.filter(action => START_ACTIONS.includes(action))) {
+        for (const action of actions) {
             try {
                 await runAction(action, modName);
             } catch (startError) {

@@ -7,9 +7,10 @@ import * as config from '../modules/config.js';
 // A mod's config.json:
 //   levels: the mod's levels, by name
 //   soundbanks: the mod's sound banks, by name
-//   resolve: settings for vmb resolve
-//   ignored_dirs: folders in the mod that build, watch and resolve skip
+//   resolve: what vmb sync lists in sources.txt
+//   ignored_dirs: folders in the mod that build, watch and sync skip
 //   root_packages: the packages the compiler builds, if not the mod's own
+//   externalize_dependencies: whether vmb sync lists what the levels use in levels.package
 // Missing sections (or a missing file) read as empty. root_packages stays missing.
 
 export const CONFIG_FILE = 'config.json';
@@ -54,6 +55,17 @@ export function rootPackages(modName) {
     }
 
     return roots;
+}
+
+// false if config.json doesn't set it
+export function externalizeDependencies(modName) {
+    const value = read(modName).externalize_dependencies ?? false;
+
+    if (typeof value !== 'boolean') {
+        throw new Error(`"externalize_dependencies" in "${filePath(modName)}" must be true or false`);
+    }
+
+    return value;
 }
 
 export function write(modName, settings) {

@@ -44,11 +44,11 @@ const defaultData = {
 
     ignored_dirs: [],
 
-    // Extra folders for vmb resolve to look in, besides the Content. Resource paths are relative to them.
+    // Extra folders for vmb sync to look in, besides the Content. Resource paths are relative to them.
     source_dirs: [],
 
     // Always run in this order, whatever order they're listed in
-    watch_actions: ['sync', 'resolve', 'build'],
+    watch_actions: ['sync', 'build'],
 
     ignore_build_errors: false
 };

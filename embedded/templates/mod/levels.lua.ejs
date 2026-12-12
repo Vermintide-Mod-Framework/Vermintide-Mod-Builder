@@ -6,8 +6,14 @@ if not mod.levels then
 	return nil
 end
 
+-- Each level gets the mod's levels package. Custom Missions Support loads it after the game's packages for the level.
+local function with_levels_package(definition)
+	definition.package = "<%- levelsPackage %>"
+	return definition
+end
+
 return {
 <% levels.forEach(level => { -%>
-	["<%- level.name %>"] = mod.levels:add("<%- level.name %>", mod:dofile("<%- level.dir %>/level")),
+	["<%- level.name %>"] = mod.levels:add("<%- level.name %>", with_levels_package(mod:dofile("<%- level.dir %>/level"))),
 <% }) -%>
 }

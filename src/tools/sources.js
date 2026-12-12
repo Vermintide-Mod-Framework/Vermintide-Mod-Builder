@@ -9,7 +9,7 @@ import * as modConfig from './mod_config.js';
 
 // Lets mods use game resources from the Modding Tools Content and the folders in source_dirs.
 //
-// vmb resolve scans the mod's files for resource paths like "units/props/barrel_01", finds them in the source
+// vmb sync scans the mod's files for resource paths like "units/props/barrel_01", finds them in the source
 // folders, scans those in turn, and writes the result to sources.txt. We can't use the compiler's
 // dependency_database.db for this: it lists what the game loads, not what the compiler reads (texture categories,
 // shader nodes, units that use another unit's mesh, etc).
@@ -52,6 +52,31 @@ const SCANNED_EXTENSIONS = [
     '.texture',
     '.unit',
     '.wwise_dep'
+];
+
+// The resource types a package can list, by file extension. Other files, like a unit's .bsi or a texture's .dds, are
+// compiled into these.
+const RESOURCE_TYPES = [
+    'animation',
+    'bones',
+    'flow',
+    'font',
+    'ivf',
+    'level',
+    'material',
+    'mouse_cursor',
+    'navdata',
+    'particles',
+    'shading_environment',
+    'state_machine',
+    'texture',
+    'tome',
+    'unit',
+    'vector_field',
+    'wwise_bank',
+    'wwise_dep',
+    'wwise_metadata',
+    'wwise_stream'
 ];
 
 // A resource path in double or single quotes, e.g. "units/props/barrel_01" or 'units/props/inn/*'
@@ -118,6 +143,73 @@ export async function resolve(modName) {
     }
 
     return { listFile, count: lines.length, changed };
+}
+
+// The resources with the given names, and every resource they use, as a map of "type:name" -> { type, name }. Follows
+// references the way sources.txt is made, but looks in the mod's own folder first, then in sourceRoots. Stops at the
+// files that "ignore" in config.json names.
+// Some files aren't followed. The editors' own files, like .particle_editor, name preview files the game never loads.
+// A .texture names its source image, which can share its name with another texture.
+export function resourcesUsed(modName, names, sourceRoots) {
+    const roots = [config.modDir(modName), ...sourceRoots];
+    const settings = _resolveSettings(modName);
+    const listings = new Map();
+    const found = new Map();
+    const queue = [];
+
+    const use = source => {
+        const key = source.relative.toLowerCase();
+
+        if (found.has(key) || settings.isIgnored(source.relative)) {
+            return;
+        }
+
+        found.set(key, source);
+
+        const extension = path.extname(source.file).toLowerCase();
+
+        if (_isScanned(source.file) && extension !== '.texture' && !extension.endsWith('_editor')) {
+            queue.push(source.file);
+        }
+    };
+
+    for (const name of names) {
+        _filesNamed(name, roots, listings).forEach(use);
+    }
+
+    while (queue.length > 0) {
+        for (const reference of _referencesIn(queue.pop())) {
+            _filesNamed(reference, roots, listings).forEach(use);
+        }
+    }
+
+    const resources = new Map();
+
+    for (const { relative } of found.values()) {
+        const extension = path.extname(relative);
+        const type = extension.slice(1).toLowerCase();
+        const name = relative.slice(0, -extension.length);
+
+        // A unit's .flow is compiled into the unit
+        const isUnitFlow = type === 'flow' && found.has(`${name.toLowerCase()}.unit`);
+
+        if (RESOURCE_TYPES.includes(type) && !isUnitFlow) {
+            resources.set(`${type}:${name}`, { type, name });
+        }
+    }
+
+    return resources;
+}
+
+// The Content and source_dirs, for resourcesUsed. Throws without the Content.
+export async function sourceRoots() {
+    const { hasContent, sourceRoots: roots } = await _getRoots();
+
+    if (!hasContent) {
+        throw new Error('Install the Modding Tools Content. externalize_dependencies looks up resources there.');
+    }
+
+    return roots;
 }
 
 // "resolve": { "ignore": [...], "include": [...] } in config.json.
@@ -192,7 +284,7 @@ function _filesNamed(reference, sourceRoots, listings) {
 // Syncs stagingDir with the mod's files plus everything in sources.txt
 export async function stage(modName, stagingDir) {
     const modDir = config.modDir(modName);
-    // resolve doesn't list what the ignored_dirs use, so they can't be compiled
+    // sync doesn't list what the ignored_dirs use, so they can't be compiled
     const skippedDirs = [...(await modTools.getBundleDirs(modName)), ...modConfig.ignoredDirs(modName)];
     const gameFiles = hasList(modName) ? _filesListed(_listFile(modName), await _getRoots()) : [];
 
@@ -309,7 +401,7 @@ function _filesListed(listFile, { hasContent, sourceRoots }) {
         }
 
         if (!root) {
-            throw new Error(`"${relative}" in "${listFile}" is in none of the source folders. Run vmb resolve again.`);
+            throw new Error(`"${relative}" in "${listFile}" is in none of the source folders. Run vmb sync again.`);
         }
 
         listed.push({ relative, file: path.combine(root, relative) });

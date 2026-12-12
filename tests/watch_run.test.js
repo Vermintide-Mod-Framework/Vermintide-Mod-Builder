@@ -63,7 +63,7 @@ async function buildsAfter(base, change) {
         'watch',
         MOD,
         '--actions',
-        'sync,resolve,build',
+        'sync,build',
         '--no-workshop',
         '--rc',
         base
@@ -89,7 +89,7 @@ async function buildsAfter(base, change) {
     }
 }
 
-test('one change runs the actions once, though resolve writes sources.txt in the mod', async () => {
+test('one change runs the actions once, though sync writes sources.txt in the mod', async () => {
     const modDir = setUp(dir);
 
     assert.equal(await buildsAfter(dir, useCrate(modDir)), 1);
@@ -103,7 +103,7 @@ test('watch sees changes when the mods folder is inside a folder starting with a
     assert.equal(await buildsAfter(base, useCrate(modDir)), 1);
 });
 
-test('watch runs without the Content, and sync does nothing', async () => {
+test("watch runs without the Content, and sync still writes the mod's files", async () => {
     const modDir = `${dir}/mods/${MOD}`;
     makeMod(modDir, MOD);
     writeFiles(modDir, { 'config.json': JSON.stringify({ levels: { my_level: {} } }) });
@@ -120,7 +120,7 @@ test('watch runs without the Content, and sync does nothing', async () => {
         'watch',
         MOD,
         '--actions',
-        'sync,resolve',
+        'sync',
         '--no-workshop',
         '--rc',
         dir
@@ -135,23 +135,45 @@ test('watch runs without the Content, and sync does nothing', async () => {
         }
 
         assert.ok(output.includes(`Watching ${MOD}`), output);
-        assert.match(output, /Modding Tools Content not found, so sync does nothing/);
+        assert.match(output, /Modding Tools Content not found/);
         assert.doesNotMatch(output, /Stopped/);
+        assert.ok(fs.existsSync(`${modDir}/resource_packages/${MOD}/levels.package`));
+        assert.ok(fs.existsSync(`${modDir}/scripts/mods/${MOD}/levels.lua`));
     } finally {
         watch.kill();
     }
 });
 
-test('a vmb resolve run by hand that changes sources.txt makes watch build', async () => {
+test('a vmb sync run by hand that changes sources.txt makes watch build', async () => {
     const modDir = setUp(dir);
     useCrate(modDir)();
 
-    // The game unit appears, as after a game update, and resolve is run by hand
-    const resolveByHand = () => {
+    // The game unit appears, as after a game update, and sync is run by hand
+    const syncByHand = () => {
         writeFiles(`${dir}/app/content`, { 'units/props/crate.unit': 'crate\n' });
-        childProcess.execFileSync(process.execPath, [VMB, 'resolve', MOD, '--rc', dir]);
+        childProcess.execFileSync(process.execPath, [VMB, 'sync', MOD, '--rc', dir]);
     };
     fs.rmSync(`${dir}/app/content/units/props/crate.unit`);
 
-    assert.equal(await buildsAfter(dir, resolveByHand), 1);
+    assert.equal(await buildsAfter(dir, syncByHand), 1);
+});
+
+test('watch builds once at start', async () => {
+    const modDir = setUp(dir);
+
+    const watch = childProcess.spawn(process.execPath, [VMB, 'watch', MOD, '--no-workshop', '--rc', dir]);
+    let output = '';
+    watch.stdout.on('data', data => (output += data));
+    watch.stderr.on('data', data => (output += data));
+
+    try {
+        for (let waited = 0; !output.includes(`Watching ${MOD}`) && waited < 20000; waited += 200) {
+            await wait(200);
+        }
+
+        assert.equal(output.split(`Building ${MOD}`).length - 1, 1, output);
+        assert.ok(fs.existsSync(`${modDir}/resource_packages/${MOD}/levels.package`));
+    } finally {
+        watch.kill();
+    }
 });

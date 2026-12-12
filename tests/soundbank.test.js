@@ -193,7 +193,7 @@ test('sync and add level list the banks from config.json in the level packages',
     assert.match(read(content, LEVEL_PACKAGE), /"wwise\/test_mod\/beeps"/);
 
     fs.writeFileSync(content + '/' + LEVEL_PACKAGE, read(content, LEVEL_PACKAGE).replace(/wwise_dep = \[[^\]]*\]/, ''));
-    levelAdder.syncLevels(MOD);
+    levelAdder.syncLevels(MOD, true);
     assert.match(read(content, LEVEL_PACKAGE), /"wwise\/test_mod\/beeps"/);
     assert.doesNotMatch(read(content, LEVEL_PACKAGE), /other/);
 });

@@ -6,7 +6,6 @@ import upload from './tasks/upload.js';
 import open from './tasks/open.js';
 import build from './tasks/build.js';
 import watch from './tasks/watch.js';
-import resolve from './tasks/resolve.js';
 import info from './tasks/info.js';
 import add from './tasks/add.js';
 import remove from './tasks/remove.js';
@@ -40,9 +39,6 @@ export const tasks = {
     // Watches for changes in specified mods and runs its actions whenever they occur
     watch,
 
-    // Lists the game files each mod uses in its sources.txt
-    resolve,
-
     // Lists information about mods (folder, last built, published status, cfg file)
     info,
 
@@ -55,8 +51,7 @@ export const tasks = {
     // Exports a mod's sound banks again from their files in config.json
     update,
 
-    // Rewrites levels.lua, makes the links again so Toolcenter picks up changes, and re-adds the mod's levels to the
-    // Content
+    // Writes each mod's sources.txt, levels.lua and levels.package, and sets up its levels in the Content
     sync,
 
     // Replaces vmb with the newest release from GitHub

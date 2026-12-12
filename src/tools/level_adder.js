@@ -5,6 +5,7 @@ import * as packageFile from '../lib/package_file.js';
 import { newlineOf } from '../lib/str.js';
 
 import * as contentSetup from './content_setup.js';
+import * as levelsPackage from './levels_package.js';
 import * as modConfig from './mod_config.js';
 import * as modPaths from './mod_paths.js';
 import * as templates from './templates.js';
@@ -85,26 +86,33 @@ export function removeSoundbankFromLevels(modName, bankResource, done) {
     }
 }
 
-// Rewrites levels.lua, makes the links again, and re-adds anything missing in the Content for every level in
-// config.json. Returns the level names and messages.
-export function syncLevels(modName) {
+// Rewrites levels.lua for every level in config.json. With the Content, also makes the links again and re-adds anything
+// missing there. Returns the level names and messages.
+export function syncLevels(modName, hasContent) {
     const done = [];
     const levelNames = Object.keys(modConfig.read(modName).levels);
 
-    for (const levelName of levelNames) {
-        contentSetup.checkLevelKeyFree(modName, levelName);
+    if (hasContent) {
+        for (const levelName of levelNames) {
+            contentSetup.checkLevelKeyFree(modName, levelName);
+        }
     }
 
-    if (levelNames.length > 0) {
-        _writeLevelsScript(modName, levelNames, done);
+    if (levelNames.length === 0) {
+        return { levelNames, done };
+    }
+
+    _writeLevelsScript(modName, levelNames, done);
+
+    if (hasContent) {
         _linkLevels(modName, done);
         contentSetup.addEditorRequires(done);
-    }
 
-    for (const levelName of levelNames) {
-        contentSetup.register(modName, levelName, done);
-        _addTome(modName, levelName, done);
-        _addSoundbanks(modName, levelName, done);
+        for (const levelName of levelNames) {
+            contentSetup.register(modName, levelName, done);
+            _addTome(modName, levelName, done);
+            _addSoundbanks(modName, levelName, done);
+        }
     }
 
     return { levelNames, done };
@@ -161,8 +169,8 @@ export function missingSetup(modName, levelName) {
     return [...(linked ? [] : [`link to ${folder}`]), ...contentSetup.missingSetup(modName, levelName)];
 }
 
-// Adds the level's tome to the mod's package and the Content's level package once the level editor has made it.
-// A package that lists a missing tome won't build.
+// Adds the level's tome to the Content's level package once the level editor has made it. A package that lists a
+// missing tome won't build.
 function _addTome(modName, levelName, done) {
     const levelResource = modPaths.levelResource(modName, levelName);
 
@@ -170,15 +178,10 @@ function _addTome(modName, levelName, done) {
         return;
     }
 
-    const packageFiles = [
-        modPaths.modPackage(modName),
-        modPaths.contentPath(`resource_packages/levels/${modName}/${levelName}.package`)
-    ];
+    const file = modPaths.contentPath(`resource_packages/levels/${modName}/${levelName}.package`);
 
-    for (const file of packageFiles) {
-        if (fs.existsSync(file) && packageFile.addToList(file, 'tome', levelResource)) {
-            done.push(`Listed the level's tome in "${file}"`);
-        }
+    if (fs.existsSync(file) && packageFile.addToList(file, 'tome', levelResource)) {
+        done.push(`Listed the level's tome in "${file}"`);
     }
 }
 
@@ -291,19 +294,20 @@ function _pictures(modName, levelName) {
     ];
 }
 
-// Adds the level to the mod's package, the levels.lua dofile to the mod's script, and the level's name and
-// description to the localization. Skips anything that's already there and any file the mod doesn't have.
+// Adds the level's Lua files and pictures to the mod's package, the levels.lua dofile to the mod's script, and the
+// level's name and description to the localization. Skips anything that's already there and any file the mod doesn't
+// have. The level itself goes in the levels package, which vmb sync writes.
 function _addToMod(modName, levelName, done) {
     const levelResource = modPaths.levelResource(modName, levelName);
     const displayName = `level_${levelName}`;
     const descriptionText = `level_${levelName}_description`;
 
-    // The level, plus the Lua files the editor's bake tools write next to it
+    // The level's Lua files, including the ones the editor's bake tools write next to it, and its pictures. The game
+    // needs them before the levels package loads.
     const modPackage = modPaths.modPackage(modName);
     if (!fs.existsSync(modPackage)) {
         done.push(`Left out the mod's package: there is no "${modPackage}"`);
     } else {
-        const addedLevel = packageFile.addToList(modPackage, 'level', levelResource);
         const addedLua = packageFile.addToList(modPackage, 'lua', `${path.dirname(levelResource)}/*`);
         let addedPictures = false;
 
@@ -311,8 +315,8 @@ function _addToMod(modName, levelName, done) {
             addedPictures = packageFile.addToList(modPackage, 'material', material) || addedPictures;
         }
 
-        if (addedLevel || addedLua) {
-            done.push(`Listed the level in "${modPackage}"`);
+        if (addedLua) {
+            done.push(`Listed the level's Lua files in "${modPackage}"`);
         }
 
         if (addedPictures) {
@@ -460,12 +464,13 @@ function _titleOf(levelName) {
         .join(' ');
 }
 
-// levels.lua is generated, never edited by hand
+// levels.lua is generated, never edited by hand. It gives every level the levels package.
 function _writeLevelsScript(modName, levelNames, done) {
     const file = modPaths.modPath(modName, `${_levelsScript(modName)}.lua`);
     const text = templates.render('mod/levels.lua', {
         modName,
         readableName: _readableName(modName),
+        levelsPackage: levelsPackage.packageName(modName),
         levels: levelNames.map(levelName => ({ name: levelName, dir: modPaths.levelDir(modName, levelName) }))
     });
 

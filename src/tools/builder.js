@@ -12,6 +12,8 @@ import * as cfg from '../modules/cfg.js';
 
 import * as modTools from './mod_tools.js';
 import * as modConfig from './mod_config.js';
+import * as modPaths from './mod_paths.js';
+import * as levelsPackage from './levels_package.js';
 import * as sources from './sources.js';
 
 // Builds modName, optionally deleting its temp folder, and copies it to the bundle and workshop dirs
@@ -24,6 +26,12 @@ export async function buildMod(toolsDir, modName, params) {
     const modFilePath = modTools.getModFilePath(modName);
     if (!(await pfs.accessibleFile(modFilePath))) {
         throw new Error(`File "${modFilePath}" not found`);
+    }
+
+    // levels.lua gives the levels the levels package, so the levels wouldn't load without it
+    const levelsPackageFile = modPaths.levelsPackage(modName);
+    if (levelsPackage.hasLevels(modName) && !fs.existsSync(levelsPackageFile)) {
+        throw new Error(`Run vmb sync ${modName} to write "${levelsPackageFile}". The mod's levels need it.`);
     }
 
     // Print if temp folder exists, optionally remove it

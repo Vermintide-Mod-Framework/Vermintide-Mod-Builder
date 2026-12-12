@@ -1,15 +1,12 @@
 import * as print from '../print.js';
 
-import * as cl from '../modules/cl.js';
-
 import * as modTools from '../tools/mod_tools.js';
-import * as levelAdder from '../tools/level_adder.js';
+import * as modSync from '../tools/mod_sync.js';
 
-// Rewrites levels.lua, makes the links again and re-adds anything missing in the Content.
-// Without mod names, syncs every mod that has levels.
+// Writes each mod's sources.txt, levels.lua and levels.package, and sets up its levels in the Content.
+// Without mod names, syncs every mod.
 export default async function taskSync() {
     let exitCode = 0;
-    const named = cl.getPlainArgs().length > 0;
 
     const modNames = await modTools.getModNames();
     if (modNames.length === 0) {
@@ -17,10 +14,18 @@ export default async function taskSync() {
         return exitCode;
     }
 
-    // Sync sets up the Content, so without it there's nothing to do
+    try {
+        modSync.externalizeFlag();
+    } catch (error) {
+        print.error(error);
+        return 1;
+    }
+
     if (!(await modTools.findContentDir())) {
-        print.log('Modding Tools Content not found, so there is nothing to sync');
-        return exitCode;
+        print.log(
+            'Modding Tools Content not found. Sync only searches source_dirs and sets up no levels for the level editor. ' +
+                "Files in sources.txt that aren't in source_dirs stay listed."
+        );
     }
 
     for (const { modName, error } of await modTools.validateModNames(modNames, false)) {
@@ -31,16 +36,7 @@ export default async function taskSync() {
         }
 
         try {
-            const { levelNames, done } = levelAdder.syncLevels(modName);
-
-            if (levelNames.length === 0) {
-                if (named) {
-                    print.log(`${modName} has no levels. Add one with vmb add level ${modName} <level_name>.`);
-                }
-                continue;
-            }
-
-            done.forEach(line => print.log(line));
+            (await modSync.syncMod(modName)).forEach(line => print.log(line));
             print.log(`${modName}: synced`);
         } catch (syncError) {
             print.error(syncError);

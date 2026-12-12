@@ -51,12 +51,12 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### Mods
 
-- A mod's `config.json` lists its levels and sound banks, and holds `ignored_dirs`, `root_packages` and resolve's
-  `include` and `ignore`. vmb goes by it to know what a mod has, never by the mod's files. A missing section, or a
-  missing file, reads as empty.
-- vmb owns `scripts/mods/<mod>/levels.lua` and rewrites it from `config.json`. Everything else in a mod is the mod's.
-  vmb makes a file only when it's missing and never edits one that exists, apart from adding entries to the mod's
-  script, package and localization.
+- A mod's `config.json` lists its levels and sound banks, and holds `ignored_dirs`, `root_packages`,
+  `externalize_dependencies` and the `resolve` section's `include` and `ignore`. vmb goes by it to know what a mod
+  has, never by the mod's files. A missing section, or a missing file, reads as empty.
+- vmb owns `scripts/mods/<mod>/levels.lua`, `resource_packages/<mod>/levels.package` and `sources.txt`. Sync writes
+  them whole. Everything else in a mod is the mod's. vmb makes a file only when it's missing and never edits one that
+  exists, apart from adding entries to the mod's script, package and localization.
 - `vmb create` always uploads a new Workshop item. It can't reuse an existing one.
 - The visibility isn't checked. The uploader leaves the Workshop visibility as it is for any value but `public`,
   `friends` and `private`, and modders rely on that to keep a mod Unlisted. `keep_as_is` is the documented value.
@@ -65,9 +65,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### Building
 
-- `vmb resolve` is its own step. Don't fold it into build or sync. It lists the game files a mod uses in
-  `sources.txt`, from the Content and `source_dirs`. It only reads the engine's source types that name resources and
-  the mod's Lua, since a script or a note in a mod can name paths the mod doesn't use.
+- `vmb sync` writes every file vmb keeps in a mod. Build only compiles the mod as it is and never writes to it.
+- Sync lists the game files a mod uses in `sources.txt`, from the Content and `source_dirs`. It only reads the engine's
+  source types that name resources and the mod's Lua, since a script or a note in a mod can name paths the mod doesn't
+  use.
 - Every build compiles a staged copy of the mod and its `sources.txt` files in the temp folder. The copy leaves out the
   bundle folders, `ignored_dirs`, and dot files unless `include_dot_files` is set.
 - Staging writes `bundle_stripping.sjson` with the mod's `.package` files as `root_packages`, or `config.json`'s
@@ -93,12 +94,21 @@ covers the area. Add a decision below when it isn't obvious from the code.
   from, DLCs included, not from every Lua file.
 - Every level needs its own occlusion culling tome. A package can't list one before the editor computes it, so sync
   lists it once `world.tome` exists.
+- A mod's levels and tomes go in `levels.package`, not the mod's own package. It loads with the levels, after the game's
+  packages for the level. One package serves all the mod's levels, so shared resources aren't bundled twice.
+- With `externalize_dependencies`, `levels.package` has `IGNORE_DEPENDENCIES` and lists what the levels use, minus
+  what's loaded by then. The engine only loads a package once everything it uses is loaded, so this can't work in a
+  package that loads at game start. It's off by default, since a game update can break such a mod until it's synced and
+  built again.
+- That list comes from the same scan as `sources.txt`, plus the mod's own files and the Modding Tools' `core`. It
+  doesn't follow `.texture` files, which name their source image, or the editors' own files, which name preview files.
+  A unit's `.flow` isn't listed, since it's compiled into the unit.
 - `vmb remove` goes by `config.json` and updates it last, so a failed remove can be run again. It keeps the level's
   folder and the Content's link to it. `add` and `sync` don't clean up stale levels.
 
 ### The Content
 
-- The Content is only needed for levels and sound banks. Without it, sync does nothing, and resolve only searches
+- The Content is only needed for levels and sound banks. Without it, sync sets up nothing there. It only searches
   `source_dirs` and keeps the files `sources.txt` lists that it can't check.
 - Toolcenter's compiler only sees changes in a linked folder when the link is made again, so sync always makes the
   links again.
@@ -124,10 +134,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### Watch
 
-- `vmb watch` runs sync, resolve and build, in that order, on a changed mod. `watch_actions`, `--actions` and
-  `--no-<action>` choose them. Sync runs once at start. Resolve only runs for mods with a `sources.txt`.
-- It skips its own writes to `sources.txt` and `levels.lua`, the editor's working files and dot files, and waits until
-  a changed file stops changing.
+- `vmb watch` runs sync and build, in that order, at start and on a changed mod. `watch_actions`, `--actions` and
+  `--no-<action>` choose them.
+- It skips its own writes to `sources.txt`, `levels.lua` and `levels.package`, the editor's working files and dot
+  files. It waits until a changed file stops changing.
 
 ### Releases and updates
 

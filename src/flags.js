@@ -34,6 +34,11 @@ const BUILD_FLAGS = {
     core: {}
 };
 
+const SYNC_FLAGS = {
+    externalize: {},
+    'no-externalize': {}
+};
+
 // null: any flag, for vmb config's .vmbrc keys
 const COMMAND_FLAGS = {
     help: {},
@@ -52,17 +57,16 @@ const COMMAND_FLAGS = {
         ...BUILD_FLAGS,
         id: { value: true },
         'no-workshop': {},
+        ...SYNC_FLAGS,
         actions: { value: true },
         'no-sync': {},
-        'no-resolve': {},
         'no-build': {}
     },
-    resolve: {},
     info: { 'show-cfg': {} },
     add: {},
     remove: {},
     update: {},
-    sync: {},
+    sync: SYNC_FLAGS,
     'self-update': { pre: {} }
 };
 

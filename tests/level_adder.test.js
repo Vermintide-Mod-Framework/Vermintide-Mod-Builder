@@ -55,14 +55,15 @@ test("add level makes the level's files and lists it in config.json", () => {
     assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
 });
 
-test("add level writes levels.lua and adds the level to the mod's script, package and localization", () => {
+test("add level writes levels.lua and adds the level's Lua files, script and localization to the mod", () => {
     addLevel();
 
     const levels = read(modDir, `scripts/mods/${MOD}/levels.lua`);
     assert.match(levels, /`Test Mod` mod must be lower than Custom Missions Support/);
+    assert.match(levels, /definition\.package = "resource_packages\/test_mod\/levels"/);
     assert.match(
         levels,
-        /\["my_level"\] = mod\.levels:add\("my_level", mod:dofile\("levels\/test_mod\/my_level\/level"\)\)/
+        /\["my_level"\] = mod\.levels:add\("my_level", with_levels_package\(mod:dofile\("levels\/test_mod\/my_level\/level"\)\)\)/
     );
 
     assert.equal(
@@ -73,8 +74,9 @@ test("add level writes levels.lua and adds the level to the mod's script, packag
             'if not levels then\n\treturn\nend\n'
     );
 
+    // The level itself goes in levels.package, which sync writes
     const modPackage = read(modDir, `resource_packages/${MOD}/${MOD}.package`);
-    assert.match(modPackage, /level = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/);
+    assert.doesNotMatch(modPackage, /level = \[/);
     assert.match(modPackage, /"levels\/test_mod\/my_level\/\*"/);
 
     const localization = read(modDir, `scripts/mods/${MOD}/${MOD}_localization.lua`);
@@ -219,12 +221,12 @@ test('add level and sync add editor_requires.lua to the Content, but keep one th
     assert.match(read(content, 'editor_requires.lua'), /\nrequire "scripts\/helpers\/dlc_utils"\n/);
 
     fs.unlinkSync(content + '/editor_requires.lua');
-    levelAdder.syncLevels(MOD);
+    levelAdder.syncLevels(MOD, true);
     assert.ok(exists(content, 'editor_requires.lua'));
 
     writeFiles(content, { 'editor_requires.lua': '-- mine\n' });
     addLevel('other_level');
-    levelAdder.syncLevels(MOD);
+    levelAdder.syncLevels(MOD, true);
     assert.equal(read(content, 'editor_requires.lua'), '-- mine\n');
 });
 
@@ -284,18 +286,25 @@ test('a level name only compared with == somewhere is free', () => {
     addLevel();
 });
 
-test('sync lists the tome once there is one', () => {
+test("sync lists the tome in the Content's level package once there is one, and not in the mod's package", () => {
     addLevel();
-    assert.doesNotMatch(read(modDir, `resource_packages/${MOD}/${MOD}.package`), /tome = /);
+    assert.doesNotMatch(read(content, `resource_packages/levels/${MOD}/${LEVEL}.package`), /tome = /);
 
     writeFiles(modDir, { [`${LEVEL_DIR}/world.tome`]: 'tome' });
-    levelAdder.syncLevels(MOD);
+    levelAdder.syncLevels(MOD, true);
 
-    assert.match(
-        read(modDir, `resource_packages/${MOD}/${MOD}.package`),
-        /tome = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/
-    );
     assert.match(read(content, `resource_packages/levels/${MOD}/${LEVEL}.package`), /tome = \[/);
+    assert.doesNotMatch(read(modDir, `resource_packages/${MOD}/${MOD}.package`), /tome = /);
+});
+
+test('without the Content, sync only writes levels.lua', () => {
+    modConfig.write(MOD, { levels: { [LEVEL]: {} } });
+
+    const { done } = levelAdder.syncLevels(MOD, false);
+
+    assert.ok(exists(modDir, `scripts/mods/${MOD}/levels.lua`));
+    assert.ok(!exists(content, `levels/${MOD}`));
+    assert.equal(done.length, 1);
 });
 
 test('sync makes again what the Content lost', () => {
@@ -303,7 +312,7 @@ test('sync makes again what the Content lost', () => {
     fs.unlinkSync(content + `/scripts/settings/terror_events/terror_events_${LEVEL}.lua`);
     fs.rmdirSync(content + `/levels/${MOD}`);
 
-    const { done } = levelAdder.syncLevels(MOD);
+    const { done } = levelAdder.syncLevels(MOD, true);
 
     assert.ok(exists(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`));
     assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
@@ -384,7 +393,7 @@ test('sync makes the links again without listing them, so Toolcenter notices cha
     const linkId = () => fs.lstatSync(`${content}/levels/${MOD}`, { bigint: true }).ino;
     const before = linkId();
 
-    const { done } = levelAdder.syncLevels(MOD);
+    const { done } = levelAdder.syncLevels(MOD, true);
 
     assert.notEqual(linkId(), before);
     assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
@@ -405,7 +414,7 @@ test('missingSetup is empty after add level, and names what sync would add back'
         'editor_requires.lua'
     ]);
 
-    levelAdder.syncLevels(MOD);
+    levelAdder.syncLevels(MOD, true);
     assert.deepEqual(levelAdder.missingSetup(MOD, LEVEL), []);
 });
 
@@ -428,7 +437,7 @@ test('sync links the Content to the mod again after the mod moves', () => {
     fs.renameSync(modDir, movedDir);
     config.set('modsDir', dir + '/moved');
 
-    levelAdder.syncLevels(MOD);
+    levelAdder.syncLevels(MOD, true);
 
     assert.equal(linkTarget(`levels/${MOD}`), `${movedDir}/levels/${MOD}`.toLowerCase());
 });
@@ -440,7 +449,7 @@ test("sync won't replace a link to another folder that exists", () => {
     config.set('modsDir', dir + '/other');
     modConfig.write(MOD, { levels: { [LEVEL]: {} }, resolve: {} });
 
-    assert.throws(() => levelAdder.syncLevels(MOD), /already exists and links to/);
+    assert.throws(() => levelAdder.syncLevels(MOD, true), /already exists and links to/);
 });
 
 test('remove level can be retried after it fails in the Content', () => {
@@ -518,10 +527,10 @@ test("remove level tells the modder to remove the texts it can't cut out", () =>
 
 test("add level and sync don't make a toolcenter.lua, and keep the modder's", () => {
     addLevel();
-    levelAdder.syncLevels(MOD);
+    levelAdder.syncLevels(MOD, true);
     assert.ok(!exists(modDir, `${LEVEL_DIR}/toolcenter.lua`));
 
     writeFiles(modDir, { [`${LEVEL_DIR}/toolcenter.lua`]: 'return {}\n' });
-    levelAdder.syncLevels(MOD);
+    levelAdder.syncLevels(MOD, true);
     assert.equal(read(modDir, `${LEVEL_DIR}/toolcenter.lua`), 'return {}\n');
 });

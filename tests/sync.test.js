@@ -34,12 +34,24 @@ async function runSync(args = []) {
     return taskSync();
 }
 
-test('vmb sync does nothing without the Content, and succeeds', async () => {
+test("without the Content, vmb sync writes the mod's files and succeeds", async () => {
     assert.equal(await runSync([MOD]), 0);
     assert.equal(await runSync(), 0);
+    assert.ok(fs.existsSync(`${dir}/mods/${MOD}/sources.txt`));
 
-    writeFiles(`${dir}/mods/${MOD}`, { 'config.json': JSON.stringify({ levels: { my_level: {} } }) });
+    writeFiles(`${dir}/mods/${MOD}`, {
+        'config.json': JSON.stringify({ levels: { my_level: {} } }),
+        [`levels/${MOD}/my_level/world.level`]: ''
+    });
 
     assert.equal(await runSync([MOD]), 0);
-    assert.ok(!fs.existsSync(levelAdder.levelsScriptFile(MOD)));
+    assert.ok(fs.existsSync(levelAdder.levelsScriptFile(MOD)));
+    assert.match(
+        fs.readFileSync(`${dir}/mods/${MOD}/resource_packages/${MOD}/levels.package`, 'utf8'),
+        /level = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/
+    );
+});
+
+test('vmb sync refuses both --externalize and --no-externalize', async () => {
+    assert.equal(await runSync([MOD, '--externalize', '--no-externalize']), 1);
 });

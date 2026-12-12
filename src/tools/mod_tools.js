@@ -221,7 +221,7 @@ export async function getModToolsDir() {
 }
 
 // Returns the Content's "content" folder, from Steam or the fallback path. Throws if it isn't installed. Once found,
-// it's kept in config, where the level and resolve code reads it.
+// it's kept in config, where the level and sync code reads it.
 export async function getContentDir() {
     if (config.has('contentDir')) {
         return config.get('contentDir');
@@ -317,6 +317,29 @@ export async function getWorkshopDir() {
     const workshopDir = path.combine(steamAppsDir, 'workshop/content', gameId);
     print.log(`Workshop folder "${workshopDir}"`);
     return workshopDir;
+}
+
+// The game's bundle folder. Uses the fallback SteamApps folder if Steam can't find the game.
+export async function getGameBundleDir() {
+    let gameDir;
+
+    if (!config.get('useFallback')) {
+        try {
+            gameDir = await getAppDir(config.get('gameId'));
+        } catch (error) {
+            print.error(error);
+        }
+    }
+
+    gameDir ||= path.combine(config.get('fallbackSteamAppsDir'), 'common/Warhammer Vermintide 2');
+
+    const bundleDir = path.combine(gameDir, 'bundle');
+
+    if (!(await pfs.accessibleFile(path.combine(bundleDir, 'compression.dictionary')))) {
+        throw new Error(`Vermintide 2's bundles not found in "${bundleDir}"`);
+    }
+
+    return bundleDir;
 }
 
 // returns tempDir/modNameV2

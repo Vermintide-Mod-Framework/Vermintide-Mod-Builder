@@ -1,0 +1,47 @@
+import * as cl from '../modules/cl.js';
+
+import * as levelAdder from './level_adder.js';
+import * as levelsPackage from './levels_package.js';
+import * as modConfig from './mod_config.js';
+import * as modTools from './mod_tools.js';
+import * as sources from './sources.js';
+
+// vmb sync for one mod. Writes levels.lua, levels.package and sources.txt when they change. Sets up the levels in the
+// Content if it's installed. Returns a list of messages.
+export async function syncMod(modName) {
+    const hasContent = !!(await modTools.findContentDir());
+    const { levelNames, done } = levelAdder.syncLevels(modName, hasContent);
+
+    if (levelNames.length > 0) {
+        const externalize = externalizeFlag() ?? modConfig.externalizeDependencies(modName);
+        const result = await levelsPackage.write(modName, externalize);
+
+        if (result.changed) {
+            done.push(`Updated "${result.file}"`);
+        }
+
+        for (const name of result.missingPackages ?? []) {
+            done.push(`The game has no package "${name}". Fix its name in the levels' level_settings.lua.`);
+        }
+    }
+
+    const { listFile, count, changed } = await sources.resolve(modName);
+
+    if (changed) {
+        done.push(`Listed ${count} files from the game's sources in "${listFile}"`);
+    }
+
+    return done;
+}
+
+// true with --externalize, false with --no-externalize, undefined without either
+export function externalizeFlag() {
+    const on = cl.get('externalize');
+    const off = cl.get('no-externalize');
+
+    if (on && off) {
+        throw new Error('Give either --externalize or --no-externalize.');
+    }
+
+    return on ? true : off ? false : undefined;
+}

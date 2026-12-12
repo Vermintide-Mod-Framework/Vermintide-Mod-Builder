@@ -19,6 +19,11 @@ export function modPackage(modName) {
     return modPath(modName, `resource_packages/${modName}/${modName}.package`);
 }
 
+// The package file with the mod's levels
+export function levelsPackage(modName) {
+    return modPath(modName, `resource_packages/${modName}/levels.package`);
+}
+
 // A level's folder, the same in the mod and in the Content
 export function levelDir(modName, levelName) {
     return `levels/${modName}/${levelName}`;

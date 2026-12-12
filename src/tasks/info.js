@@ -11,6 +11,7 @@ import * as cfg from '../modules/cfg.js';
 import * as modTools from '../tools/mod_tools.js';
 import * as modConfig from '../tools/mod_config.js';
 import * as levelAdder from '../tools/level_adder.js';
+import * as levelsPackage from '../tools/levels_package.js';
 import * as sources from '../tools/sources.js';
 import * as uploader from '../tools/uploader.js';
 
@@ -139,9 +140,34 @@ export default async function taskInfo() {
         }
 
         levelLines(modName, levelNames).forEach(line => print.log(line));
+        (await packageLines(modName)).forEach(line => print.log(line));
     }
 
     return exitCode;
+}
+
+// For a mod with externalize_dependencies on. The game packages that have the most of what levels.package lists.
+async function packageLines(modName) {
+    let suggestions;
+
+    try {
+        suggestions = await levelsPackage.suggestPackages(modName);
+    } catch (error) {
+        return [`Can't check the game's packages: ${error.message}`];
+    }
+
+    if (!suggestions || suggestions.packages.length === 0) {
+        return [];
+    }
+
+    return [
+        `levels.package lists ${suggestions.listed} resources. These game packages have the most of them.`,
+        ...suggestions.packages.map(
+            ({ name, count, size }) => `  ${name} (${count} resources, ${Math.round(size / 1e6)} MB)`
+        ),
+        'To leave one out of levels.package, add it to "packages" in every level\'s level_settings.lua and run vmb sync. ' +
+            'The game then loads the whole package with the levels.'
+    ];
 }
 
 // Without the Content in config, the levels are listed without the Content check

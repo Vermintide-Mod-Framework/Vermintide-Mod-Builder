@@ -46,12 +46,12 @@ game resources the game has loaded by then. One converted level mod goes from 42
 
 - [x] Custom Missions Support loads and unloads a level's `package`.
 - [x] Reading the game's bundles (`src/lib/bundles.js`).
-- [ ] `sync` does what `resolve` did; `resolve` goes away; `add` runs sync.
-- [ ] `watch` runs sync and build at start.
-- [ ] `sync` writes `levels.package`, and stops listing levels and tomes in the mod's package. So does `add`.
-- [ ] `sync` reads `externalize_dependencies` and the flags.
-- [ ] `build` without `--optimize`.
-- [ ] `watch` passes the flags and skips vmb's writes.
-- [ ] `info` suggestions.
-- [ ] Tests and docs.
-- [ ] The four level mods: take the levels and tomes out of their packages by hand.
+- [x] `sync` does what `resolve` did; `resolve` goes away; `add` runs sync.
+- [x] `watch` runs sync and build at start.
+- [x] `sync` writes `levels.package`, and stops listing levels and tomes in the mod's package. So does `add`.
+- [x] `sync` reads `externalize_dependencies` and the flags.
+- [x] `build` without `--optimize`.
+- [x] `watch` passes the flags and skips vmb's writes.
+- [x] `info` suggestions.
+- [x] Tests and docs.
+- [x] The four level mods: take the levels and tomes out of their packages by hand.

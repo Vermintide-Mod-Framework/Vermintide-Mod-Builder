@@ -9,8 +9,8 @@ The program reads configuration file .vmbrc every time it starts. Some of these 
 - `"template_dir": ".template-vmf"`, `"template_preview_image": "item_preview.png"`, `"template_core_files": [ "core/**" ]` - see [Mod Templates](Mod-Templates).
 - `"include_dot_files": false` - set to `true` to not skip mods, files and folders whose names start with a dot.
 - `"ignored_dirs": []` - folders in `<mods_dir>` that will be ignored when building/watching all mods.
-- `"source_dirs": []` - extra folders for [resolve](Command-Resolve) to look in.
-- `"watch_actions": [ "sync", "resolve", "build" ]` - see [watch](Command-Watch).
+- `"source_dirs": []` - extra folders for [sync](Command-Sync) to look in.
+- `"watch_actions": [ "sync", "build" ]` - see [watch](Command-Watch).
 - `"ignore_build_errors": false` - set to `true` to ignore compiler errors during the build process.
 
 ### A mod's config.json
@@ -19,6 +19,7 @@ Each mod has its own settings in `config.json` in its folder.
 
 - `"levels": {}` - the mod's levels. See [add](Command-Add).
 - `"soundbanks": {}` - the mod's sound banks, each with its `.bnk` file relative to the mod's folder. See [add](Command-Add).
-- `"resolve": {}` - see [resolve](Command-Resolve).
-- `"ignored_dirs": []` - folders in the mod that [build](Command-Build), [watch](Command-Watch) and [resolve](Command-Resolve) skip.
+- `"resolve": {}` - what goes in `sources.txt`. See [sync](Command-Sync).
+- `"externalize_dependencies": false` - set to `true` to leave the game's loaded resources out of the levels package. See [sync](Command-Sync).
+- `"ignored_dirs": []` - folders in the mod that [build](Command-Build), [watch](Command-Watch) and [sync](Command-Sync) skip.
 - `"root_packages"` - the packages the compiler builds, along with what they use, like `["resource_packages/my_mod/my_mod"]`. `false` builds every package, including the core packages of the Modding Tools. Without it, the roots are the mod's own `.package` files. vmb writes them to `bundle_stripping.sjson` when it builds, so a `bundle_stripping.sjson` in the mod is ignored.
