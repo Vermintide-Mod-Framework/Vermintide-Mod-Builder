@@ -131,6 +131,23 @@ test('the levels package lists every level and tome under the levels folder', as
     assert.equal((await levelsPackage.write(MOD, false)).changed, false);
 });
 
+test("the levels package leaves out the levels and tomes that the mod's own package lists", async () => {
+    writeFiles(modDir, {
+        [`${WORLD_B}.tome`]: 'tome',
+        [MOD_PACKAGE]: `level = [\n\t"${WORLD_B}"\n]\n\ntome = [\n\t"${WORLD_B}"\n]\n`
+    });
+
+    await levelsPackage.write(MOD, false);
+
+    assert.equal(
+        read(modDir, LEVELS_PACKAGE),
+        `${HEADER}\npackage = [\n\t"${PACKAGE}"\n]\n\nlevel = [\n\t"${WORLD_A}"\n\t"${ROOM}"\n]\n`
+    );
+
+    await levelsPackage.write(MOD, true);
+    assert.doesNotMatch(read(modDir, LEVELS_PACKAGE), new RegExp(WORLD_B));
+});
+
 test("an externalized levels package lists what the levels use, minus what's loaded when they load", async () => {
     levelSettings('level_a', ['resource_packages/levels/x', 'resource_packages/levels/y']);
     levelSettings('level_b', ['resource_packages/levels/x']);

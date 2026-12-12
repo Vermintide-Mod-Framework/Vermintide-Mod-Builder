@@ -128,6 +128,8 @@ export function packageName(modName) {
 
 // Writes levels.package only if it changed, so vmb watch doesn't see a change that isn't there. With externalize, it
 // also returns the levels' packages that the game doesn't have.
+// What the mod's own package lists is left out. That's how a modder keeps a level out of levels.package, or adds a
+// resource the scan missed.
 export async function write(modName, externalize) {
     const levels = _levels(modName);
     const file = modPaths.levelsPackage(modName);
@@ -138,9 +140,12 @@ export async function write(modName, externalize) {
         ({ lists, ...result } = await _externalized(modName, levels));
     } else {
         const modDir = config.modDir(modName);
+        const modPackage = _readLists(modPaths.modPackage(modName));
         lists = {
-            level: levels,
-            tome: levels.filter(level => fs.existsSync(path.combine(modDir, `${level}.tome`)))
+            level: levels.filter(level => !modPackage.level?.includes(level)),
+            tome: levels.filter(
+                level => fs.existsSync(path.combine(modDir, `${level}.tome`)) && !modPackage.tome?.includes(level)
+            )
         };
     }
 

@@ -64,6 +64,11 @@ Only what's listed goes in the bundle. This can make the mod much smaller. [info
 
 Run sync and build again after each game update. Until then, the mod can crash the game, because a game package may have changed.
 
+Whatever the mod's own package lists stays out of `levels.package`. Use it when the levels package gets something wrong:
+
+- To keep a level out of the levels package, list it and its tome in the mod's own package. Do this for a level that isn't played through Custom Missions, since the levels package only loads with the mod's Custom Missions levels.
+- If the game crashes with "Resource not loaded" for a resource the levels use, list that resource in the mod's own package. It then loads when the game starts, with everything it uses.
+
 ### Parameters
 
 `--externalize` - externalize the levels' dependencies for this run, whatever `config.json` says.
