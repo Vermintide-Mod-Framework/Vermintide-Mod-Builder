@@ -3,6 +3,7 @@ Automatically build all or specified mods from current directory on changes.
     vmb watch [<mod_name1> <mod_name2>...] [--ignore-errors] [--verbose] [--clean] [--id <item_id>]
                                            [--no-workshop] [--source] [--core]
                                            [--externalize] [--no-externalize] [--no-sync] [--no-build]
+                                           [--no-initial-sync] [--no-initial-build]
 
 ### Description
 
@@ -16,6 +17,8 @@ It also runs them once for each mod when it starts, to catch up on changes made 
 ### Parameters
 
 `--no-sync`, `--no-build` - skip an action.
+
+`--no-initial-sync`, `--no-initial-build` - skip an action when watch starts. It still runs on changes.
 
 `--externalize`, `--no-externalize` - see [sync](Command-Sync).
 

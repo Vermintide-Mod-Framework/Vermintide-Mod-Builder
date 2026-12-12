@@ -37,7 +37,8 @@ async function runSync(args = []) {
 test("without the Content, vmb sync writes the mod's files and succeeds", async () => {
     assert.equal(await runSync([MOD]), 0);
     assert.equal(await runSync(), 0);
-    assert.ok(fs.existsSync(`${dir}/mods/${MOD}/sources.txt`));
+    // The mod uses no game files
+    assert.ok(!fs.existsSync(`${dir}/mods/${MOD}/sources.txt`));
 
     writeFiles(`${dir}/mods/${MOD}`, {
         'config.json': JSON.stringify({ levels: { my_level: {} } }),

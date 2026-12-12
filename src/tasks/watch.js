@@ -155,7 +155,7 @@ export default async function taskWatch() {
 
         // Catch up on what changed while vmb watch wasn't running, like a Steam update or a level saved in the editor.
         // Before the watcher starts, so these don't count as changes.
-        for (const action of actions) {
+        for (const action of startActions(actions, action => cl.get('no-initial-' + action))) {
             try {
                 await runAction(action, modName);
             } catch (startError) {
@@ -205,13 +205,15 @@ export default async function taskWatch() {
 
         watcher.on('all', (event, file) => changedFiles.add(_key(file)));
 
-        // Changes made before the watcher has read the mod's folder are missed
-        watcher.on('ready', () => print.log(`Watching ${modName}...`));
-
         watcher.on('error', watchError => {
             print.error(watchError);
             exitCode = 1;
         });
+
+        // Changes made before the watcher has read the mod's folder are missed. The next mod waits, so each mod's
+        // output stays together.
+        await new Promise(resolve => watcher.once('ready', resolve));
+        print.log(`Watching ${modName}...`);
     }
 
     // The watchers keep vmb running
@@ -235,6 +237,11 @@ function _readQuietly(file) {
 // sync and build, minus the ones turned off with --no-sync and --no-build
 function _getActions() {
     return pickActions(action => cl.get('no-' + action));
+}
+
+// The actions to run when watch starts: the ones that aren't turned off with --no-initial-sync and --no-initial-build
+export function startActions(actions, isTurnedOff) {
+    return actions.filter(action => !isTurnedOff(action));
 }
 
 // Returns the actions that aren't turned off, in run order

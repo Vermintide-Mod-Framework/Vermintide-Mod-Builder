@@ -59,7 +59,9 @@ const COMMAND_FLAGS = {
         'no-workshop': {},
         ...SYNC_FLAGS,
         'no-sync': {},
-        'no-build': {}
+        'no-build': {},
+        'no-initial-sync': {},
+        'no-initial-build': {}
     },
     info: { 'show-cfg': {} },
     add: {},

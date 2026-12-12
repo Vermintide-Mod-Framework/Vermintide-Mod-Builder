@@ -32,7 +32,7 @@ export async function syncMod(modName) {
     const { listFile, count, changed, unchecked } = await sources.resolve(modName);
 
     if (changed) {
-        done.push(`Listed ${count} files from the game's sources in "${listFile}"`);
+        done.push(`Listed ${count} ${count === 1 ? 'file' : 'files'} from the game's sources in "${listFile}"`);
     }
 
     if (!hasContent && levelNames.length > 0) {

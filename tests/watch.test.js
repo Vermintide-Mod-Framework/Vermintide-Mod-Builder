@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { pickActions } from '../src/tasks/watch.js';
+import { pickActions, startActions } from '../src/tasks/watch.js';
 
 test('watch syncs, then builds', () => {
     assert.deepEqual(
@@ -23,4 +23,15 @@ test('--no-sync and --no-build take an action out', () => {
 
 test('both turned off is an error', () => {
     assert.throws(() => pickActions(() => true), /Leave out --no-sync or --no-build/);
+});
+
+test('--no-initial-sync and --no-initial-build skip an action when watch starts', () => {
+    assert.deepEqual(
+        startActions(['sync', 'build'], action => action === 'build'),
+        ['sync']
+    );
+    assert.deepEqual(
+        startActions(['build'], action => action === 'sync'),
+        ['build']
+    );
 });

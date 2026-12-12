@@ -141,6 +141,11 @@ export async function resolve(modName) {
         }
     }
 
+    // A mod that uses no game files gets no sources.txt. The top-level files are only needed with the game's files.
+    if (otherFiles.size === 0 && !hasList(modName)) {
+        return { listFile, count: 0, changed: false, unchecked: 0 };
+    }
+
     const lines = [...topLevelFiles, ...[...otherFiles.values()].sort()];
     const text = lines.join('\n') + '\n';
     const changed = !fs.existsSync(listFile) || fs.readFileSync(listFile, 'utf8') !== text;
