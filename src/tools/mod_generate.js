@@ -9,21 +9,21 @@ import * as modPaths from './mod_paths.js';
 import * as modTools from './mod_tools.js';
 import * as sources from './sources.js';
 
-// Writes a mod's levels.lua and levels.package when they change, and sources.txt if bundle_dependencies is on. Deletes a
+// Writes a mod's levels.lua and levels.package when they change, and sources.txt if dependencies.bundle is on. Deletes a
 // levels.package left from levels that are gone. Sets up the levels in the Content if it's installed. Returns a list of
 // messages.
 export async function generateMod(modName) {
     print.log(`\nGenerating ${modName}`);
     const start = Date.now();
     const cache = sources.newScanCache();
-    const bundle = modConfig.bundleDependencies(modName);
-    const externalize = externalizeFlag() ?? modConfig.externalizeDependencies(modName);
+    const bundle = modConfig.bundle(modName);
+    const externalize = externalizeFlag() ?? modConfig.externalize(modName);
 
     // The externalized levels package lists game files, which only get compiled when they're bundled
     if (externalize && !bundle) {
         throw new Error(
-            `Set "bundle_dependencies": true in the generate section of "${modConfig.filePath(modName)}". ` +
-                'externalize_dependencies needs it.'
+            `Set "bundle": true in the dependencies section of "${modConfig.filePath(modName)}". ` +
+                '"externalize" needs it.'
         );
     }
 

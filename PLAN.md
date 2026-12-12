@@ -19,9 +19,20 @@ game files it doesn't need. A weapon mod without levels, whose units use game ma
 - The mods by hand: the four level mods get `"bundle_dependencies": true`. Unreal Tournament's new `sources.txt`, made
   by the guess, is deleted.
 
+## The dependencies section
+
+`config.json`'s `generate` section is `dependencies`, with one name per setting:
+
+- `bundle` (was `bundle_dependencies`) and `externalize` (was `externalize_dependencies`).
+- `include` (unchanged): extra entries for `sources.txt`.
+- `include_with_levels` (was `levels_package`): extra entries for the levels package.
+- `exclude` (was `ignore`): entries to keep out of `sources.txt`, with what they'd pull in.
+- `packages` (unchanged): game packages that load with the levels package.
+
 ## Status
 
 - [x] `bundle_dependencies` in `config.json`, read by generate, set by `vmb add level`.
 - [x] The check with `externalize_dependencies`.
 - [x] Tests and docs.
 - [x] The mods: the four level mods turned on, Unreal Tournament's `sources.txt` deleted.
+- [x] The dependencies section, in vmb and the mods.

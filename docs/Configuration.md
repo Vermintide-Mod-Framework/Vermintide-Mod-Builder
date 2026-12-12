@@ -18,12 +18,12 @@ Each mod has its own settings in `config.json` in its folder.
 
 - `"levels": {}` - the mod's levels. See [add](Command-Add).
 - `"soundbanks": {}` - the mod's sound banks, each with its `.bnk` file relative to the mod's folder. See [add](Command-Add).
-- `"generate": {}` - what [generate](Command-Generate) puts in `sources.txt` and `levels.package`:
-  - `"include": []` - game files the mod uses that nothing names.
-  - `"ignore": []` - game files to leave out, along with what they use.
+- `"dependencies": {}` - the game files the mod uses. See [generate](Command-Generate).
+  - `"bundle": false` - set to `true` to write `sources.txt`, so the game files the mod uses are bundled with it.
+  - `"externalize": false` - set to `true` to leave the game's loaded resources out of the levels package. It needs `bundle`.
+  - `"include": []` - extra entries for `sources.txt`.
+  - `"include_with_levels": []` - extra entries for the levels package.
+  - `"exclude": []` - entries to keep out of `sources.txt`, along with what they use.
   - `"packages": []` - game packages to load with the mod's levels.
-  - `"levels_package": []` - resources to load with the mod's levels that generate can't find.
-  - `"externalize_dependencies": false` - set to `true` to leave the game's loaded resources out of the levels package. It needs `bundle_dependencies`.
-  - `"bundle_dependencies": false` - set to `true` to write `sources.txt`, so the game files the mod uses are bundled with it.
 - `"ignored_dirs": []` - folders in the mod that [build](Command-Build), [watch](Command-Watch) and [generate](Command-Generate) skip.
 - `"root_packages"` - the packages the compiler builds, along with what they use, like `["resource_packages/my_mod/my_mod"]`. `false` builds every package, including the core packages of the Modding Tools. Without it, the roots are the mod's own `.package` files. vmb writes them to `bundle_stripping.sjson` when it builds, so a `bundle_stripping.sjson` in the mod is ignored.

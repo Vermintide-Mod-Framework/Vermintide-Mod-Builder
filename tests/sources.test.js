@@ -48,8 +48,8 @@ function listed() {
     return read(modDir, 'sources.txt').trim().split('\n');
 }
 
-function setSync(settings) {
-    writeFiles(modDir, { 'config.json': JSON.stringify({ levels: {}, generate: settings }) });
+function setDependencies(settings) {
+    writeFiles(modDir, { 'config.json': JSON.stringify({ levels: {}, dependencies: settings }) });
 }
 
 test('lists what the mod refers to and what that refers to, and never game Lua or packages', async () => {
@@ -74,8 +74,8 @@ test('writes the list only when it changes', async () => {
     assert.equal((await sources.write('my_mod')).changed, false);
 });
 
-test('ignore leaves out what matches, and what only it refers to', async () => {
-    setSync({ ignore: ['units/enemies/**', 'units/props/barrel/barrel_mat'] });
+test('exclude leaves out what matches, and what only it refers to', async () => {
+    setDependencies({ exclude: ['units/enemies/**', 'units/props/barrel/barrel_mat'] });
     await sources.write('my_mod');
 
     assert.deepEqual(listed(), [
@@ -86,7 +86,7 @@ test('ignore leaves out what matches, and what only it refers to', async () => {
 });
 
 test('include takes what matches and follows it, with * for part of a name', async () => {
-    setSync({ include: ['units/extra/*.unit'] });
+    setDependencies({ include: ['units/extra/*.unit'] });
     await sources.write('my_mod');
 
     const files = listed();
@@ -96,13 +96,13 @@ test('include takes what matches and follows it, with * for part of a name', asy
 });
 
 test('include stops on a name that matches nothing', async () => {
-    setSync({ include: ['units/extra/crate', 'units/misspelled'] });
+    setDependencies({ include: ['units/extra/crate', 'units/misspelled'] });
 
     await assert.rejects(sources.write('my_mod'), /Nothing in the game is named "units\/misspelled"/);
 });
 
 test('include without a wildcard takes the resource with every extension', async () => {
-    setSync({ include: ['units/extra/crate'] });
+    setDependencies({ include: ['units/extra/crate'] });
     await sources.write('my_mod');
 
     const files = listed();
@@ -110,17 +110,17 @@ test('include without a wildcard takes the resource with every extension', async
     assert.ok(files.includes('units/extra/crate.bsi'));
 });
 
-test('ignore wins over include', async () => {
-    setSync({ include: ['units/extra/crate'], ignore: ['units/extra/**'] });
+test('exclude wins over include', async () => {
+    setDependencies({ include: ['units/extra/crate'], exclude: ['units/extra/**'] });
     await sources.write('my_mod');
 
     assert.ok(!listed().some(file => file.startsWith('units/extra/')));
 });
 
 test("a setting that isn't a list of paths is an error", async () => {
-    setSync({ ignore: 'units/**' });
+    setDependencies({ exclude: 'units/**' });
 
-    await assert.rejects(sources.write('my_mod'), /"generate\.ignore" .* must be a list of resource paths/);
+    await assert.rejects(sources.write('my_mod'), /"dependencies\.exclude" .* must be a list of resource paths/);
 });
 
 test("the mod's own copy of a game file isn't listed, and is the one staged", async () => {
@@ -327,9 +327,9 @@ test("a sound event in the mod's level lists the game bank that has it, but one 
     assert.ok(!listed().some(file => file.startsWith('wwise/level_y')));
 });
 
-test('levels_package entries are listed and followed', async () => {
+test('include_with_levels entries are listed and followed', async () => {
     writeFiles(modDir, {
-        'config.json': JSON.stringify({ levels: {}, generate: { levels_package: ['units/extra/crate'] } })
+        'config.json': JSON.stringify({ levels: {}, dependencies: { include_with_levels: ['units/extra/crate'] } })
     });
 
     await sources.write('my_mod');

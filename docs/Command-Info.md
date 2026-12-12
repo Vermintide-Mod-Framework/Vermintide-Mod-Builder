@@ -8,7 +8,7 @@ Show the full path to the mod's folder, whether the mod has been published, when
 
 For each level, it lists anything missing in the Modding Tools Content, and whether [link](Command-Link) or [generate](Command-Generate) adds it back.
 
-For a mod with `externalize_dependencies`, it shows the game packages that have the most of what `levels.package` lists. See [generate](Command-Generate).
+For a mod with `externalize` on in its `dependencies`, it shows the game packages that have the most of what `levels.package` lists. See [generate](Command-Generate).
 
 ### Parameters
 

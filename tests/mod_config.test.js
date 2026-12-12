@@ -20,13 +20,13 @@ test('a mod without config.json has empty sections', () => {
         levels: {},
         soundbanks: {},
         ignored_dirs: [],
-        generate: {
+        dependencies: {
+            bundle: false,
+            externalize: false,
             include: [],
-            ignore: [],
-            packages: [],
-            levels_package: [],
-            externalize_dependencies: false,
-            bundle_dependencies: false
+            include_with_levels: [],
+            exclude: [],
+            packages: []
         }
     });
 });
@@ -38,13 +38,13 @@ test('missing sections are read as empty, and the others as they are', () => {
         levels: { my_level: {} },
         soundbanks: {},
         ignored_dirs: [],
-        generate: {
+        dependencies: {
+            bundle: false,
+            externalize: false,
             include: [],
-            ignore: [],
-            packages: [],
-            levels_package: [],
-            externalize_dependencies: false,
-            bundle_dependencies: false
+            include_with_levels: [],
+            exclude: [],
+            packages: []
         }
     });
 });
@@ -53,9 +53,9 @@ test('create writes the empty sections once', () => {
     assert.equal(modConfig.create('my_mod'), true);
     assert.equal(
         read(modDir, 'config.json'),
-        '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"ignored_dirs": [],\n\t"generate": {\n\t\t"include": [],\n' +
-            '\t\t"ignore": [],\n\t\t"packages": [],\n\t\t"levels_package": [],\n\t\t"externalize_dependencies": false,\n' +
-            '\t\t"bundle_dependencies": false\n\t}\n}\n'
+        '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"ignored_dirs": [],\n\t"dependencies": {\n\t\t"bundle": false,\n' +
+            '\t\t"externalize": false,\n\t\t"include": [],\n\t\t"include_with_levels": [],\n\t\t"exclude": [],\n' +
+            '\t\t"packages": []\n\t}\n}\n'
     );
 
     writeFiles(modDir, { 'config.json': '{ "levels": { "kept": {} } }' });
@@ -68,13 +68,13 @@ test('write and read give back the same config', () => {
         levels: { a: {}, b: {} },
         soundbanks: { beeps: {} },
         ignored_dirs: ['art'],
-        generate: {
+        dependencies: {
+            bundle: true,
+            externalize: true,
             include: [],
-            ignore: ['units/**'],
-            packages: ['resource_packages/levels/inn'],
-            levels_package: ['units/props/barrel_01'],
-            externalize_dependencies: true,
-            bundle_dependencies: true
+            include_with_levels: ['units/props/barrel_01'],
+            exclude: ['units/**'],
+            packages: ['resource_packages/levels/inn']
         }
     };
 

@@ -146,7 +146,7 @@ export default async function taskInfo() {
     return exitCode;
 }
 
-// For a mod with externalize_dependencies on. The game packages that have the most of what levels.package lists.
+// For a mod with dependencies.externalize on. The game packages that have the most of what levels.package lists.
 async function packageLines(modName) {
     let suggestions;
 
@@ -165,7 +165,7 @@ async function packageLines(modName) {
         ...suggestions.packages.map(
             ({ name, count, size }) => `  ${name} (${count} resources, ${Math.round(size / 1e6)} MB)`
         ),
-        'To leave one out of levels.package, add it to "packages" in the generate section of config.json and run vmb generate. ' +
+        'To leave one out of levels.package, add it to "packages" in the dependencies section of config.json and run vmb generate. ' +
             'The game then loads the whole package with the levels.'
     ];
 }

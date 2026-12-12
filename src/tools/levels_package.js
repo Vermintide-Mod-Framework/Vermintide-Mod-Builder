@@ -3,7 +3,7 @@
 // The mod's own package loads when the game starts. The levels package loads later, with any of the mod's levels.
 // levels.lua gives each level the package. Custom Missions Support loads it after the game's packages for the level.
 //
-// It lists every .level under levels/<mod>/ and their tomes. With externalize_dependencies on, it also lists what they
+// It lists every .level under levels/<mod>/ and their tomes. With dependencies.externalize on, it also lists what they
 // use that the game hasn't loaded yet. IGNORE_DEPENDENCIES then makes the compiler bundle only what it lists. This only
 // works in a package that loads late. The game crashes when a package uses a resource that isn't loaded.
 
@@ -133,7 +133,7 @@ export function packageName(modName) {
 // resource the scan missed.
 export async function write(modName, externalize, cache = sources.newScanCache()) {
     const levels = _levels(modName);
-    const entries = modConfig.levelsPackageEntries(modName);
+    const entries = modConfig.includeWithLevels(modName);
     const file = modPaths.levelsPackage(modName);
     let lists;
     let result = {};
@@ -167,7 +167,7 @@ export function remove(modName) {
     return true;
 }
 
-// The levels and their tomes, the banks they play sounds from, and levels_package's entries. Each brings what it uses.
+// The levels and their tomes, the banks they play sounds from, and include_with_levels. Each brings what it uses.
 // Banks are listed because a level names its sounds' events, not their banks.
 async function _withDependencies(modName, levels, entries, cache) {
     const modDir = config.modDir(modName);
@@ -192,7 +192,7 @@ async function _withDependencies(modName, levels, entries, cache) {
     return lists;
 }
 
-// The resources the levels and levels_package's entries use that the game hasn't loaded when they load, by type
+// The resources the levels and include_with_levels use that the game hasn't loaded when they load, by type
 async function _externalized(modName, levels, entries, cache) {
     const roots = [...(await sources.sourceRoots()), path.combine(await modTools.getModToolsDir(), 'sdk')];
 

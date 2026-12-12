@@ -9,14 +9,14 @@ import * as config from '../modules/config.js';
 //   soundbanks: the mod's sound banks, by name
 //   ignored_dirs: folders in the mod that build, watch and generate skip
 //   root_packages: the packages the compiler builds, if not the mod's own
-//   generate: what vmb generate puts in sources.txt and levels.package
-//     include: game files the mod uses that nothing names
-//     ignore: game files to leave out, with what they use
+//   dependencies: the game files the mod uses
+//     bundle: whether generate writes sources.txt, so build compiles them into the mod
+//     externalize: whether the levels package leaves out what the game has loaded when the levels load
+//     include: extra entries for sources.txt
+//     include_with_levels: extra entries for the levels package
+//     exclude: entries to keep out of sources.txt, with what they'd pull in
 //     packages: game packages to load with the levels package
-//     levels_package: resources to add to the levels package that generate can't find
-//     externalize_dependencies: whether the levels package lists what the levels use
-//     bundle_dependencies: whether generate writes sources.txt, so build compiles the game files the mod uses
-// Missing settings (or a missing file) read as empty, and externalize_dependencies as false. root_packages stays
+// Missing settings (or a missing file) read as empty, and bundle and externalize as false. root_packages stays
 // missing.
 
 export const CONFIG_FILE = 'config.json';
@@ -32,22 +32,22 @@ export function read(modName) {
     settings.levels ??= {};
     settings.soundbanks ??= {};
     settings.ignored_dirs ??= [];
-    settings.generate ??= {};
-    settings.generate.include ??= [];
-    settings.generate.ignore ??= [];
-    settings.generate.packages ??= [];
-    settings.generate.levels_package ??= [];
-    settings.generate.externalize_dependencies ??= false;
-    settings.generate.bundle_dependencies ??= false;
+    settings.dependencies ??= {};
+    settings.dependencies.bundle ??= false;
+    settings.dependencies.externalize ??= false;
+    settings.dependencies.include ??= [];
+    settings.dependencies.include_with_levels ??= [];
+    settings.dependencies.exclude ??= [];
+    settings.dependencies.packages ??= [];
     return settings;
 }
 
-// A list of strings from the generate section, or an error that names it
-export function generateList(modName, name, what) {
-    const list = read(modName).generate[name];
+// A list of strings from the dependencies section, or an error that names it
+export function dependencyList(modName, name, what) {
+    const list = read(modName).dependencies[name];
 
     if (!Array.isArray(list) || list.some(entry => typeof entry !== 'string' || !entry)) {
-        throw new Error(`"generate.${name}" in "${filePath(modName)}" must be a list of ${what}`);
+        throw new Error(`"dependencies.${name}" in "${filePath(modName)}" must be a list of ${what}`);
     }
 
     return list;
@@ -82,31 +82,29 @@ export function rootPackages(modName) {
 
 // The game packages to load with the mod's levels package. Empty if config.json lists none.
 export function packages(modName) {
-    return generateList(modName, 'packages', 'package names');
+    return dependencyList(modName, 'packages', 'package names');
 }
 
 // Resources to add to the levels package that generate can't find on its own. Empty if config.json lists none.
-export function levelsPackageEntries(modName) {
-    return generateList(modName, 'levels_package', 'resource paths');
+export function includeWithLevels(modName) {
+    return dependencyList(modName, 'include_with_levels', 'resource paths');
 }
 
-// false if config.json doesn't set it
-export function bundleDependencies(modName) {
-    const value = read(modName).generate.bundle_dependencies;
-
-    if (typeof value !== 'boolean') {
-        throw new Error(`"generate.bundle_dependencies" in "${filePath(modName)}" must be true or false`);
-    }
-
-    return value;
+// Whether generate writes sources.txt. false if config.json doesn't set it.
+export function bundle(modName) {
+    return _dependencySwitch(modName, 'bundle');
 }
 
-// false if config.json doesn't set it
-export function externalizeDependencies(modName) {
-    const value = read(modName).generate.externalize_dependencies;
+// Whether the levels package leaves out what the game has loaded. false if config.json doesn't set it.
+export function externalize(modName) {
+    return _dependencySwitch(modName, 'externalize');
+}
+
+function _dependencySwitch(modName, name) {
+    const value = read(modName).dependencies[name];
 
     if (typeof value !== 'boolean') {
-        throw new Error(`"generate.externalize_dependencies" in "${filePath(modName)}" must be true or false`);
+        throw new Error(`"dependencies.${name}" in "${filePath(modName)}" must be true or false`);
     }
 
     return value;

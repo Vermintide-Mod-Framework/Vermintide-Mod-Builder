@@ -171,7 +171,7 @@ export async function write(modName, cache = newScanCache()) {
 
 // The resources with the given names, and every resource they use, as a map of "type:name" -> { type, name }. Follows
 // references the way sources.txt is made, but looks in the mod's own folder first, then in sourceRoots. Stops at the
-// files that "ignore" in config.json names. A sound event name leads to the banks that have the event.
+// files that "exclude" in config.json names. A sound event name leads to the banks that have the event.
 // Some files aren't followed. The editors' own files, like .particle_editor, name preview files the game never loads.
 // A .texture names its source image, which can share its name with another texture.
 export function resourcesUsed(modName, names, sourceRoots, cache = newScanCache()) {
@@ -185,7 +185,7 @@ export function resourcesUsed(modName, names, sourceRoots, cache = newScanCache(
     const use = source => {
         const key = source.relative.toLowerCase();
 
-        if (found.has(key) || settings.isIgnored(source.relative)) {
+        if (found.has(key) || settings.isExcluded(source.relative)) {
             return;
         }
 
@@ -267,27 +267,27 @@ export async function sourceRoots() {
     const { hasContent, sourceRoots: roots } = await _getRoots();
 
     if (!hasContent) {
-        throw new Error('Install the Modding Tools Content. externalize_dependencies looks up resources there.');
+        throw new Error('Install the Modding Tools Content. dependencies.externalize looks up resources there.');
     }
 
     return roots;
 }
 
-// "ignore" and "include" in config.json's generate section.
+// "exclude" and "include" in config.json's dependencies section.
 // ignore: files to skip, along with everything they reference. For resources the mod loads from game packages.
 // include: files to add even though nothing references them, like a path the mod's Lua builds at runtime.
 // Patterns are resource paths with an optional extension. * matches within a name, ** matches any number of
 // folders. ignore beats include.
 function _generateSettings(modName) {
     const settings = {
-        ignore: modConfig.generateList(modName, 'ignore', 'resource paths'),
-        include: modConfig.generateList(modName, 'include', 'resource paths')
+        exclude: modConfig.dependencyList(modName, 'exclude', 'resource paths'),
+        include: modConfig.dependencyList(modName, 'include', 'resource paths')
     };
 
-    settings.levelsPackage = modConfig.levelsPackageEntries(modName);
+    settings.includeWithLevels = modConfig.includeWithLevels(modName);
 
-    const ignorePatterns = settings.ignore.map(_patternRegExp);
-    settings.isIgnored = relative => ignorePatterns.some(pattern => _matches(pattern, relative));
+    const excludePatterns = settings.exclude.map(_patternRegExp);
+    settings.isExcluded = relative => excludePatterns.some(pattern => _matches(pattern, relative));
 
     return settings;
 }
@@ -416,7 +416,7 @@ function _filesUsed(modName, modFiles, sourceRoots, cache, settings) {
 
         if (
             used.has(key) ||
-            settings.isIgnored(source.relative) ||
+            settings.isExcluded(source.relative) ||
             _isInside(_realDir(source.file, realDirs), modRealDir) ||
             fs.existsSync(path.combine(modDir, source.relative))
         ) {
@@ -430,7 +430,7 @@ function _filesUsed(modName, modFiles, sourceRoots, cache, settings) {
         }
     };
 
-    for (const pattern of [...settings.include, ...settings.levelsPackage]) {
+    for (const pattern of [...settings.include, ...settings.includeWithLevels]) {
         _filesNamed(pattern, sourceRoots, listings).forEach(use);
     }
 

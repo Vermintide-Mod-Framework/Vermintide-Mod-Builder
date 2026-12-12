@@ -76,6 +76,6 @@ Adding a bank that's already in the mod replaces it. After changing banks in Wwi
 ### Notes
 
 - A new level also gets added to the mod's script, package and localization file. [generate](Command-Generate) puts the level itself in `levels.package`. If vmb can't add to the script or the localization file, it leaves the file as it is and prints the lines to add yourself.
-- A new level turns on `bundle_dependencies` in the mod's `config.json`, since the level uses the game's skydome and environment. See [generate](Command-Generate).
+- A new level turns on `bundle` in the `dependencies` section of the mod's `config.json`, since the level uses the game's skydome and environment. See [generate](Command-Generate).
 - Don't edit `scripts/mods/<mod_name>/levels.lua`. vmb rewrites it.
 - Saving a new unit to the level's folder (terrain for example) can crash the engine. This doesn't lose any data, so simply wait a second and restart the engine if that happens. If that doesn't help, make sure you are running `vmb watch <mod_name>` or run `vmb link <mod_name>` manually.

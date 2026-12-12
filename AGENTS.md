@@ -52,9 +52,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### Mods
 
-- A mod's `config.json` lists its levels and sound banks, and holds `ignored_dirs`, `root_packages` and the `generate`
-  section: `include`, `ignore`, `packages`, `levels_package` and `externalize_dependencies`. vmb goes by it to know
-  what a mod has, never by the mod's files. A missing setting, or a missing file, reads as empty.
+- A mod's `config.json` lists its levels and sound banks, and holds `ignored_dirs`, `root_packages` and the
+  `dependencies` section: `bundle`, `externalize`, `include`, `include_with_levels`, `exclude` and `packages`. vmb goes
+  by it to know what a mod has, never by the mod's files. A missing setting, or a missing file, reads as empty.
 - vmb owns `scripts/mods/<mod>/levels.lua`, `resource_packages/<mod>/levels.package` and `sources.txt`. Generate writes
   them whole. Everything else in a mod is the mod's. vmb makes a file only when it's missing and never edits one that
   exists, apart from adding entries to the mod's script, package and localization.
@@ -71,7 +71,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
   folder, the bundle folders and the Workshop folder. When build needs something the mod doesn't have, like
   `levels.package`, it stops and says to run generate.
 - Generate lists the game files a mod uses in `sources.txt`, from the Content and `source_dirs`, only when the mod has
-  `bundle_dependencies` on. Whether a mod bundles the game's files or uses them from the game's packages is the
+  `dependencies.bundle` on. Whether a mod bundles the game's files or uses them from the game's packages is the
   modder's choice, not something vmb guesses. `add level` turns it on. It only reads the engine's source types that name
   resources and the mod's Lua, since a script or a note in a mod can name paths the mod doesn't use.
 - Every build compiles a staged copy of the mod and its `sources.txt` files in the temp folder. The copy leaves out the
@@ -92,9 +92,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - `level_settings.lua` is read in the game and in Toolcenter test runs, so it can't use the mod or read the game's
   `LevelSettings`: test runs load it before the game defines its own levels. `packages` goes there. Test runs add them
   to the level's Content package instead of replacing it. A `packages` field in `level.lua` only reaches the game.
-- `generate.packages` in `config.json` is one list for the whole mod: game packages that load with the levels package.
-  vmb adds it to every level's packages, which Custom Missions joins with the level's own. Generate never reads the
-  level's Lua.
+- `dependencies.packages` in `config.json` is one list for the whole mod: game packages that load with the levels
+  package. vmb adds it to every level's packages, which Custom Missions joins with the level's own. Generate never reads
+  the level's Lua.
 - A new level gets question mark pictures in its folder. vmb copies them as they are, and the modder overwrites the
   PNGs. Their names include the mod's name, since level names only have to be unique within a mod.
 - A level name the game or another mod already uses is refused. The game's names come from the files it loads levels
@@ -103,7 +103,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
   lists it once `world.tome` exists.
 - A mod's levels and tomes go in `levels.package`, not the mod's own package. It loads with the levels, after the game's
   packages for the level. One package serves all the mod's levels, so shared resources aren't bundled twice.
-- With `externalize_dependencies`, `levels.package` has `IGNORE_DEPENDENCIES` and lists what the levels use, minus
+- With `dependencies.externalize`, `levels.package` has `IGNORE_DEPENDENCIES` and lists what the levels use, minus
   what's loaded by then. The engine only loads a package once everything it uses is loaded, so this can't work in a
   package that loads at game start. It's off by default, since a game update can break such a mod until generate and
   build run again.
@@ -144,8 +144,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
   each bank's events, and follow them to the bank. Events only Lua names aren't followed.
 - A mod with levels gets its banks in `levels.package` that way. `add soundbank` only lists a bank in the mod's own
   package for a mod without levels.
-- `generate.levels_package` in `config.json` adds what the scan can't find to `levels.package`. The mod's own package is
-  for what loads at game start.
+- `dependencies.include_with_levels` in `config.json` adds what the scan can't find to `levels.package`. The mod's own
+  package is for what loads at game start.
 
 ### Watch
 

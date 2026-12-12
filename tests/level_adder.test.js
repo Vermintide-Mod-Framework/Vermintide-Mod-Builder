@@ -53,7 +53,7 @@ test("add level makes the level's files and lists it in config.json", () => {
     assert.match(read(modDir, `${LEVEL_DIR}/world.level`), /^editor_metadata = \{/);
     assert.match(read(modDir, `${LEVEL_DIR}/level.lua`), /level_name = "levels\/test_mod\/my_level\/world"/);
     assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
-    assert.equal(modConfig.read(MOD).generate.bundle_dependencies, true);
+    assert.equal(modConfig.read(MOD).dependencies.bundle, true);
 });
 
 test("add level writes levels.lua and adds the level's Lua files, script and localization to the mod", () => {
@@ -565,7 +565,7 @@ test("generate writes vmb_levels.lua once for all the mod's levels", () => {
     addLevel('other_level');
     addLevel();
     const settings = modConfig.read(MOD);
-    settings.generate.packages = ['resource_packages/x'];
+    settings.dependencies.packages = ['resource_packages/x'];
     modConfig.write(MOD, settings);
 
     const { done } = levelAdder.generateLevels(MOD, true);
