@@ -117,11 +117,11 @@ export function listedCount(modName) {
 }
 
 // Writes sources.txt, but only if it changed, so vmb watch doesn't see a change that isn't there
-export async function resolve(modName) {
+export async function write(modName) {
     const modDir = config.modDir(modName);
     const listFile = _listFile(modName);
     const { hasContent, sourceRoots } = await _getRoots();
-    const settings = _resolveSettings(modName);
+    const settings = _generateSettings(modName);
 
     // Without the Content, the files sources.txt lists from it can't be checked, so they stay listed
     const unchecked = hasContent || !hasList(modName) ? [] : _listedNowhere(listFile, sourceRoots);
@@ -164,7 +164,7 @@ export async function resolve(modName) {
 // A .texture names its source image, which can share its name with another texture.
 export function resourcesUsed(modName, names, sourceRoots) {
     const roots = [config.modDir(modName), ...sourceRoots];
-    const settings = _resolveSettings(modName);
+    const settings = _generateSettings(modName);
     const listings = new Map();
     const found = new Map();
     const queue = [];
@@ -266,7 +266,7 @@ export async function sourceRoots() {
 // include: files to add even though nothing references them, like a path the mod's Lua builds at runtime.
 // Patterns are resource paths with an optional extension. * matches within a name, ** matches any number of
 // folders. ignore beats include.
-function _resolveSettings(modName) {
+function _generateSettings(modName) {
     const settings = {
         ignore: modConfig.generateList(modName, 'ignore', 'resource paths'),
         include: modConfig.generateList(modName, 'include', 'resource paths')

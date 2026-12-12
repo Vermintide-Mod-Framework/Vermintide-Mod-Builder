@@ -33,7 +33,7 @@ export async function generateMod(modName) {
         done.push(`Deleted "${modPaths.levelsPackage(modName)}"`);
     }
 
-    const { listFile, count, changed, unchecked } = await sources.resolve(modName);
+    const { listFile, count, changed, unchecked } = await sources.write(modName);
 
     if (changed) {
         done.push(`Listed ${count} ${count === 1 ? 'file' : 'files'} from the game's sources in "${listFile}"`);

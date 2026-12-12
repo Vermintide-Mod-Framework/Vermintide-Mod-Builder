@@ -53,7 +53,7 @@ function setSync(settings) {
 }
 
 test('lists what the mod refers to and what that refers to, and never game Lua or packages', async () => {
-    const { count, changed } = await sources.resolve('my_mod');
+    const { count, changed } = await sources.write('my_mod');
 
     assert.deepEqual(listed(), [
         'global.script_flow_nodes',
@@ -69,14 +69,14 @@ test('lists what the mod refers to and what that refers to, and never game Lua o
 });
 
 test('writes the list only when it changes', async () => {
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
-    assert.equal((await sources.resolve('my_mod')).changed, false);
+    assert.equal((await sources.write('my_mod')).changed, false);
 });
 
 test('ignore leaves out what matches, and what only it refers to', async () => {
     setSync({ ignore: ['units/enemies/**', 'units/props/barrel/barrel_mat'] });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     assert.deepEqual(listed(), [
         'global.script_flow_nodes',
@@ -87,7 +87,7 @@ test('ignore leaves out what matches, and what only it refers to', async () => {
 
 test('include takes what matches and follows it, with * for part of a name', async () => {
     setSync({ include: ['units/extra/*.unit'] });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     const files = listed();
     assert.ok(files.includes('units/extra/crate.unit'));
@@ -97,7 +97,7 @@ test('include takes what matches and follows it, with * for part of a name', asy
 
 test('include without a wildcard takes the resource with every extension', async () => {
     setSync({ include: ['units/extra/crate'] });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     const files = listed();
     assert.ok(files.includes('units/extra/crate.unit'));
@@ -106,7 +106,7 @@ test('include without a wildcard takes the resource with every extension', async
 
 test('ignore wins over include', async () => {
     setSync({ include: ['units/extra/crate'], ignore: ['units/extra/**'] });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     assert.ok(!listed().some(file => file.startsWith('units/extra/')));
 });
@@ -114,12 +114,12 @@ test('ignore wins over include', async () => {
 test("a setting that isn't a list of paths is an error", async () => {
     setSync({ ignore: 'units/**' });
 
-    await assert.rejects(sources.resolve('my_mod'), /"generate\.ignore" .* must be a list of resource paths/);
+    await assert.rejects(sources.write('my_mod'), /"generate\.ignore" .* must be a list of resource paths/);
 });
 
 test("the mod's own copy of a game file isn't listed, and is the one staged", async () => {
     writeFiles(modDir, { 'units/props/barrel/barrel.unit': 'mine\n' });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     assert.ok(!listed().includes('units/props/barrel/barrel.unit'));
     assert.ok(!listed().includes('units/props/barrel/barrel_mat.material'));
@@ -130,13 +130,13 @@ test("the mod's own copy of a game file isn't listed, and is the one staged", as
     assert.equal(read(`${dir}/staging`, 'units/props/barrel/barrel.unit'), 'mine\n');
 });
 
-test("ignored_dirs aren't staged, since resolve doesn't list what they use", async () => {
+test("ignored_dirs aren't staged, since generate doesn't list what they use", async () => {
     writeFiles(content, { 'units/art_only/thing.unit': 'thing\n' });
     writeFiles(modDir, {
         'config.json': '{ "ignored_dirs": ["art"] }',
         'art/model.unit': 'type = "units/art_only/thing"\n'
     });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
     assert.ok(!listed().includes('units/art_only/thing.unit'));
 
     await sources.stage('my_mod', `${dir}/staging`);
@@ -146,7 +146,7 @@ test("ignored_dirs aren't staged, since resolve doesn't list what they use", asy
 
 test('single-quoted paths are followed too', async () => {
     writeFiles(modDir, { 'scripts/mods/my_mod/my_mod.lua': "spawn('units/enemies/rat/rat')\n" });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     assert.ok(listed().includes('units/enemies/rat/rat.unit'));
 });
@@ -157,7 +157,7 @@ test('a wildcard reference takes every resource in its folder, and follows them'
         'scripts/mods/my_mod/my_mod.lua': ''
     });
     writeFiles(content, { 'units/props/barrel/keg.unit': 'keg\n' });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     for (const file of [
         'units/props/barrel/barrel.unit',
@@ -171,7 +171,7 @@ test('a wildcard reference takes every resource in its folder, and follows them'
 test('references find files whatever their case', async () => {
     writeFiles(content, { 'environment/textures/Skydome_Blue.texture': 'sky\n' });
     writeFiles(modDir, { 'scripts/mods/my_mod/my_mod.lua': 'load("environment/textures/skydome_blue")\n' });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     assert.ok(listed().includes('environment/textures/Skydome_Blue.texture'));
 });
@@ -183,7 +183,7 @@ test("dot folders and the mod's ignored_dirs aren't scanned", async () => {
         'art/notes.txt': '"units/extra/crate"',
         'config.json': '{ "ignored_dirs": ["art"] }'
     });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     assert.ok(!listed().includes('units/enemies/rat/rat.unit'));
     assert.ok(!listed().includes('units/extra/crate.unit'));
@@ -209,15 +209,15 @@ function removeContent() {
     ]);
 }
 
-test("without the Content, resolve searches source_dirs and keeps the listed files it can't check", async () => {
-    await sources.resolve('my_mod');
+test("without the Content, generate searches source_dirs and keeps the listed files it can't check", async () => {
+    await sources.write('my_mod');
     const before = listed();
     removeContent();
 
-    assert.equal((await sources.resolve('my_mod')).changed, false);
+    assert.equal((await sources.write('my_mod')).changed, false);
 
     writeFiles(modDir, { 'scripts/mods/my_mod/crate.lua': 'spawn("units/extra/crate")\n' });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     assert.deepEqual(
         listed(),
@@ -293,7 +293,7 @@ test("only the engine's source types and the mod's Lua are scanned, not scripts 
         'README.md': 'Uses "units/extra/crate".\n',
         'levels/my_mod/my_level/world-1.level.backup': 'type = "units/extra/crate"\n'
     });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     assert.ok(!listed().includes('units/enemies/rat/rat.unit'));
     assert.ok(!listed().includes('units/extra/crate.unit'));
@@ -314,7 +314,7 @@ test("a sound event in the mod's level lists the game bank that has it, but one 
         'scripts/mods/my_mod/sounds.lua': 'play("Play_y")\n'
     });
 
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     assert.ok(listed().includes('wwise/level_x.wwise_bank'));
     assert.ok(listed().includes('wwise/level_x.wwise_dep'));
@@ -326,7 +326,7 @@ test('levels_package entries are listed and followed', async () => {
         'config.json': JSON.stringify({ levels: {}, generate: { levels_package: ['units/extra/crate'] } })
     });
 
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
 
     assert.ok(listed().includes('units/extra/crate.unit'));
     assert.ok(listed().includes('textures/crate_df.texture'));
@@ -338,10 +338,10 @@ test('a mod that uses no game files gets no sources.txt, but one it has is kept 
         'scripts/mods/my_mod/my_mod.lua': 'print("hi")\n'
     });
 
-    assert.equal((await sources.resolve('my_mod')).changed, false);
+    assert.equal((await sources.write('my_mod')).changed, false);
     assert.ok(!exists(modDir, 'sources.txt'));
 
     writeFiles(modDir, { 'sources.txt': 'textures/barrel_df.texture\n' });
-    await sources.resolve('my_mod');
+    await sources.write('my_mod');
     assert.deepEqual(listed(), ['global.script_flow_nodes']);
 });
