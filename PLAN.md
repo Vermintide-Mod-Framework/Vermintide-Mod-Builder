@@ -1,57 +1,41 @@
-# The levels package
+# Plan
 
-A mod's levels go in their own package, which loads with the levels instead of at game start. Sync can leave out the
-game resources the game has loaded by then. One converted level mod goes from 427 MB to 141 MB.
+The levels package is done. Its decisions are in AGENTS.md.
 
-## Sync and resolve become one command
+## A level's packages go in config.json
 
-- `vmb sync` does what `vmb resolve` and `vmb sync` did: it writes `sources.txt`, `levels.lua` and `levels.package`, and
-  sets up the levels in the Content.
-- Without the Content, it only searches `source_dirs` and skips the Content setup. For mods without levels, it only
-  writes `sources.txt`.
-- `vmb resolve` goes away. `vmb add level` runs sync.
-- `vmb watch` runs sync, then build, at start and on every change. Its actions are `sync` and `build`.
+Sync needs the game packages each level loads, to leave out what they have. Today it reads them from `packages` in
+`level.lua` or `level_settings.lua` with a regex. Those files are the modder's, and a list built in code is read wrong.
 
-## How it works
+- Each level's entry in `config.json` gets `"packages": []`, the game packages to load with the level. Missing means
+  none.
+- Sync writes the list into `levels.lua`. Each level gets `packages` next to `package`. Custom Missions puts a level's
+  own fields over its `level_settings`, so the game uses this list.
+- Sync writes the list into `vmb_levels.lua` in the Content, on each level's line. `vmb_level_settings.lua` adds it to
+  the level's Content package for test runs. It stops reading `packages` from `level_settings.lua`.
+- Sync reads the list from `config.json` for externalizing. It no longer reads the level's Lua.
+- The `level_settings.lua` template drops `packages`. A `packages` left in `level_settings.lua` is ignored.
+- `vmb info` tells the modder to add a package to every level's `packages` in `config.json`.
+- Docs: Command-Add, Command-Sync, Configuration. AGENTS.md: the decision that `packages` goes in
+  `level_settings.lua`.
+- The level mods: move their `packages` from `level_settings.lua` to `config.json` by hand. Only the Red Moon Inn has
+  any.
 
-- `resource_packages/<mod>/levels.package` is vmb's, like `levels.lua`. Sync writes it whole, with a "generated, don't
-  edit" header.
-- It lists every `.level` under `levels/<mod>/` and its tome, if there is one. The mod's own package no longer lists
-  levels or tomes. It keeps the levels' Lua files and pictures, which the game needs before the levels load.
-- `levels.lua` gives each level the levels package. Custom Missions Support loads it after the game's packages for the
-  level.
-- Sync reads `"externalize_dependencies"` from the mod's `config.json`, `false` by default. `--externalize` and
-  `--no-externalize` override it for one run.
-- With it on, sync follows the references from the levels and tomes, as it does for `sources.txt`, and looks up `core`
-  references in the Modding Tools' `core`. It adds `IGNORE_DEPENDENCIES = true` and what they use to `levels.package`,
-  minus what is loaded by then: the game's always-loaded packages, the game packages every level lists, and the mod's
-  own package.
-- With it off, `levels.package` only lists the levels and tomes, which bring everything they use.
-- `vmb build` compiles the mod as it is. A mod with levels but no `levels.package` stops the build with a message to
-  run `vmb sync`.
-- `vmb watch` passes `--externalize` and `--no-externalize` to sync, and skips vmb's writes to `levels.package`, as it
-  does for `sources.txt` and `levels.lua`.
-- `vmb info` lists the game packages that would leave out the most.
+## Reading .package files
 
-## Why
+`.package` files are the engine's simplified JSON. vmb reads their lists with regexes that miss `/* */` comments and
+commas.
 
-- The engine only loads a package once everything it uses is loaded, so it can't load at game start.
-- The list is as complete as `sources.txt`. On that mod, every resource the compiler bundled is a file the scan found,
-  apart from 14 from `core`.
-- One package for all levels, so shared resources aren't bundled twice.
-- Every `.level` under the levels folder goes in, so levels a mod spawns from Lua need no setting.
-- Off by default: a game update can break an externalized mod until sync and build run again.
+- `src/lib/sjson.js` reads the format: `key = value` at the top level, `//` and `/* */` comments, strings, numbers,
+  `true`, `false`, `null`, lists with or without commas, objects, and keys with or without quotes.
+- Every read of a `.package` uses it: the mod's own package and `levels.package` in `levels_package.js`, and the check
+  for an entry that's already there in `package_file.js`.
+- Edits stay line-based in `package_file.js`, so the modder's formatting is kept.
 
 ## Status
 
-- [x] Custom Missions Support loads and unloads a level's `package`.
-- [x] Reading the game's bundles (`src/lib/bundles.js`).
-- [x] `sync` does what `resolve` did; `resolve` goes away; `add` runs sync.
-- [x] `watch` runs sync and build at start.
-- [x] `sync` writes `levels.package`, and stops listing levels and tomes in the mod's package. So does `add`.
-- [x] `sync` reads `externalize_dependencies` and the flags.
-- [x] `build` without `--optimize`.
-- [x] `watch` passes the flags and skips vmb's writes.
-- [x] `info` suggestions.
-- [x] Tests and docs.
-- [x] The four level mods: take the levels and tomes out of their packages by hand.
+- [ ] `packages` in `config.json`: sync writes it to `levels.lua` and `vmb_levels.lua`, and externalizing reads it.
+- [ ] Templates, `vmb info`, tests and docs.
+- [ ] The Red Moon Inn's `packages` moved to `config.json`.
+- [ ] `src/lib/sjson.js` with tests.
+- [ ] `levels_package.js` and `package_file.js` read with it.
