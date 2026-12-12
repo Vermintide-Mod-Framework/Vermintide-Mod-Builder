@@ -41,7 +41,6 @@ export default async function taskLink() {
             }
 
             done.forEach(line => print.log(line));
-            print.log(`Linked ${modName}`);
         } catch (linkError) {
             print.error(linkError);
             exitCode = 1;

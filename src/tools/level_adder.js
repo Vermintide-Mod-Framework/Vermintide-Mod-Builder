@@ -505,6 +505,7 @@ export function relinkLevels(modName) {
 
     if (hasLevels) {
         _linkLevels(modName, done);
+        done.push(`Linked ${modName}`);
     }
 
     return { hasLevels, done };
