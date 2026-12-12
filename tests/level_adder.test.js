@@ -147,7 +147,7 @@ test("add level writes the level's settings with their default values", () => {
     );
     assert.ok(settings.includes('\n\tpackages = {},\n'));
 
-    // A packages field in level.lua would replace level_settings.lua's in the game
+    // packages goes in level_settings.lua, which test runs read too
     const level = read(modDir, `${LEVEL_DIR}/level.lua`);
     assert.match(level, /\thidden = false,\n/);
     assert.match(level, /\t-- group = "my_group",\n/);
