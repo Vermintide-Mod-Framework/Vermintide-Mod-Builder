@@ -10,7 +10,7 @@ import * as modConfig from './mod_config.js';
 import * as modPaths from './mod_paths.js';
 import * as templates from './templates.js';
 
-// vmb add level, remove level and generate: the level's files in the mod, and the links to them in the Content.
+// vmb add level, remove level, generate and link: the level's files in the mod, and the links to them in the Content.
 //
 // Level files live in the mod under levels/<mod>/<level>. The Content gets a junction levels/<mod> to that folder,
 // so the editor works on the mod's files directly. wwise/<mod> is linked the same way if the mod has it, and its

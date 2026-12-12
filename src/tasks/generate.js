@@ -4,7 +4,7 @@ import * as modTools from '../tools/mod_tools.js';
 import * as modGenerate from '../tools/mod_generate.js';
 
 // Writes each mod's sources.txt, levels.lua and levels.package, and sets up its levels in the Content.
-// Without mod names, generates every mod.
+// Without mod names, writes them for every mod.
 export default async function taskGenerate() {
     let exitCode = 0;
 

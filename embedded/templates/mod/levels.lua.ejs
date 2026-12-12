@@ -6,7 +6,7 @@ if not mod.levels then
 	return nil
 end
 
--- The game packages config.json lists for the mod's levels package
+-- The game packages in the generate section of config.json, for the mod's levels package
 local packages = {<%- packages.map(name => ` "${name}"`).join(',') %><%- packages.length ? ' ' : '' %>}
 
 -- Each level gets the mod's levels package, and those game packages on top of its own. Custom Missions Support loads
