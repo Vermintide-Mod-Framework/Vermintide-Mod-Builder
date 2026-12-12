@@ -48,8 +48,8 @@ function listed() {
     return read(modDir, 'sources.txt').trim().split('\n');
 }
 
-function setResolve(settings) {
-    writeFiles(modDir, { 'config.json': JSON.stringify({ levels: {}, resolve: settings }) });
+function setSync(settings) {
+    writeFiles(modDir, { 'config.json': JSON.stringify({ levels: {}, sync: settings }) });
 }
 
 test('lists what the mod refers to and what that refers to, and never game Lua or packages', async () => {
@@ -75,7 +75,7 @@ test('writes the list only when it changes', async () => {
 });
 
 test('ignore leaves out what matches, and what only it refers to', async () => {
-    setResolve({ ignore: ['units/enemies/**', 'units/props/barrel/barrel_mat'] });
+    setSync({ ignore: ['units/enemies/**', 'units/props/barrel/barrel_mat'] });
     await sources.resolve('my_mod');
 
     assert.deepEqual(listed(), [
@@ -86,7 +86,7 @@ test('ignore leaves out what matches, and what only it refers to', async () => {
 });
 
 test('include takes what matches and follows it, with * for part of a name', async () => {
-    setResolve({ include: ['units/extra/*.unit'] });
+    setSync({ include: ['units/extra/*.unit'] });
     await sources.resolve('my_mod');
 
     const files = listed();
@@ -96,7 +96,7 @@ test('include takes what matches and follows it, with * for part of a name', asy
 });
 
 test('include without a wildcard takes the resource with every extension', async () => {
-    setResolve({ include: ['units/extra/crate'] });
+    setSync({ include: ['units/extra/crate'] });
     await sources.resolve('my_mod');
 
     const files = listed();
@@ -105,16 +105,16 @@ test('include without a wildcard takes the resource with every extension', async
 });
 
 test('ignore wins over include', async () => {
-    setResolve({ include: ['units/extra/crate'], ignore: ['units/extra/**'] });
+    setSync({ include: ['units/extra/crate'], ignore: ['units/extra/**'] });
     await sources.resolve('my_mod');
 
     assert.ok(!listed().some(file => file.startsWith('units/extra/')));
 });
 
 test("a setting that isn't a list of paths is an error", async () => {
-    setResolve({ ignore: 'units/**' });
+    setSync({ ignore: 'units/**' });
 
-    await assert.rejects(sources.resolve('my_mod'), /"resolve\.ignore" .* must be a list of resource paths/);
+    await assert.rejects(sources.resolve('my_mod'), /"sync\.ignore" .* must be a list of resource paths/);
 });
 
 test("the mod's own copy of a game file isn't listed, and is the one staged", async () => {
@@ -322,7 +322,9 @@ test("a sound event in the mod's level lists the game bank that has it, but one 
 });
 
 test('levels_package entries are listed and followed', async () => {
-    writeFiles(modDir, { 'config.json': JSON.stringify({ levels: {}, levels_package: ['units/extra/crate'] }) });
+    writeFiles(modDir, {
+        'config.json': JSON.stringify({ levels: {}, sync: { levels_package: ['units/extra/crate'] } })
+    });
 
     await sources.resolve('my_mod');
 

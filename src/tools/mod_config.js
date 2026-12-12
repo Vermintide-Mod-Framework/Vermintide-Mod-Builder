@@ -6,14 +6,16 @@ import * as config from '../modules/config.js';
 
 // A mod's config.json:
 //   levels: the mod's levels, by name
-//   packages: game packages to load with the mod's levels package
-//   levels_package: resources to add to the levels package that sync can't find
 //   soundbanks: the mod's sound banks, by name
-//   resolve: what vmb sync lists in sources.txt
 //   ignored_dirs: folders in the mod that build, watch and sync skip
 //   root_packages: the packages the compiler builds, if not the mod's own
-//   externalize_dependencies: whether vmb sync lists what the levels use in levels.package
-// Missing sections (or a missing file) read as empty, and externalize_dependencies as false. root_packages stays
+//   sync: what vmb sync puts in sources.txt and levels.package
+//     include: game files the mod uses that nothing names
+//     ignore: game files to leave out, with what they use
+//     packages: game packages to load with the levels package
+//     levels_package: resources to add to the levels package that sync can't find
+//     externalize_dependencies: whether the levels package lists what the levels use
+// Missing settings (or a missing file) read as empty, and externalize_dependencies as false. root_packages stays
 // missing.
 
 export const CONFIG_FILE = 'config.json';
@@ -28,12 +30,25 @@ export function read(modName) {
 
     settings.levels ??= {};
     settings.soundbanks ??= {};
-    settings.resolve ??= {};
     settings.ignored_dirs ??= [];
-    settings.packages ??= [];
-    settings.levels_package ??= [];
-    settings.externalize_dependencies ??= false;
+    settings.sync ??= {};
+    settings.sync.include ??= [];
+    settings.sync.ignore ??= [];
+    settings.sync.packages ??= [];
+    settings.sync.levels_package ??= [];
+    settings.sync.externalize_dependencies ??= false;
     return settings;
+}
+
+// A list of strings from the sync section, or an error that names it
+export function syncList(modName, name, what) {
+    const list = read(modName).sync[name];
+
+    if (!Array.isArray(list) || list.some(entry => typeof entry !== 'string' || !entry)) {
+        throw new Error(`"sync.${name}" in "${filePath(modName)}" must be a list of ${what}`);
+    }
+
+    return list;
 }
 
 // Returns absolute paths
@@ -65,32 +80,20 @@ export function rootPackages(modName) {
 
 // The game packages to load with the mod's levels package. Empty if config.json lists none.
 export function packages(modName) {
-    const names = read(modName).packages ?? [];
-
-    if (!Array.isArray(names) || names.some(name => typeof name !== 'string' || !name)) {
-        throw new Error(`"packages" in "${filePath(modName)}" must be a list of package names`);
-    }
-
-    return names;
+    return syncList(modName, 'packages', 'package names');
 }
 
 // Resources to add to the levels package that sync can't find on its own. Empty if config.json lists none.
 export function levelsPackageEntries(modName) {
-    const names = read(modName).levels_package ?? [];
-
-    if (!Array.isArray(names) || names.some(name => typeof name !== 'string' || !name)) {
-        throw new Error(`"levels_package" in "${filePath(modName)}" must be a list of resource paths`);
-    }
-
-    return names;
+    return syncList(modName, 'levels_package', 'resource paths');
 }
 
 // false if config.json doesn't set it
 export function externalizeDependencies(modName) {
-    const value = read(modName).externalize_dependencies ?? false;
+    const value = read(modName).sync.externalize_dependencies;
 
     if (typeof value !== 'boolean') {
-        throw new Error(`"externalize_dependencies" in "${filePath(modName)}" must be true or false`);
+        throw new Error(`"sync.externalize_dependencies" in "${filePath(modName)}" must be true or false`);
     }
 
     return value;

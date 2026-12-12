@@ -165,7 +165,7 @@ async function packageLines(modName) {
         ...suggestions.packages.map(
             ({ name, count, size }) => `  ${name} (${count} resources, ${Math.round(size / 1e6)} MB)`
         ),
-        'To leave one out of levels.package, add it to "packages" in config.json and run vmb sync. ' +
+        'To leave one out of levels.package, add it to "packages" in the sync section of config.json and run vmb sync. ' +
             'The game then loads the whole package with the levels.'
     ];
 }

@@ -81,7 +81,7 @@ function writeBundle(folder, packageName, resources) {
 // Sets the game packages config.json lists for the mod
 function modPackages(packages) {
     writeFiles(modDir, {
-        'config.json': JSON.stringify({ levels: { level_a: {}, level_b: {} }, packages })
+        'config.json': JSON.stringify({ levels: { level_a: {}, level_b: {} }, sync: { packages } })
     });
 }
 
@@ -248,7 +248,10 @@ test('the levels package lists the banks the levels play sounds from', async () 
 
 test('levels_package entries go in the levels package, and one that names nothing is an error', async () => {
     writeFiles(modDir, {
-        'config.json': JSON.stringify({ levels: { level_a: {}, level_b: {} }, levels_package: ['units/spawned'] }),
+        'config.json': JSON.stringify({
+            levels: { level_a: {}, level_b: {} },
+            sync: { levels_package: ['units/spawned'] }
+        }),
         'units/spawned.unit': '"materials/spawned"',
         'materials/spawned.material': ''
     });
@@ -261,7 +264,10 @@ test('levels_package entries go in the levels package, and one that names nothin
     assert.match(read(modDir, LEVELS_PACKAGE), /\nmaterial = \[\n\t"materials\/spawned"\n\]\n/);
 
     writeFiles(modDir, {
-        'config.json': JSON.stringify({ levels: { level_a: {}, level_b: {} }, levels_package: ['units/nothing'] })
+        'config.json': JSON.stringify({
+            levels: { level_a: {}, level_b: {} },
+            sync: { levels_package: ['units/nothing'] }
+        })
     });
     await assert.rejects(levelsPackage.write(MOD, false), /Nothing in the mod or the game is named "units\/nothing"/);
 });

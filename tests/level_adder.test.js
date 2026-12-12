@@ -458,7 +458,7 @@ test("sync won't replace a link to another folder that exists", () => {
     const otherDir = dir + '/other/' + MOD;
     fs.mkdirSync(`${otherDir}/levels/${MOD}`, { recursive: true });
     config.set('modsDir', dir + '/other');
-    modConfig.write(MOD, { levels: { [LEVEL]: {} }, resolve: {} });
+    modConfig.write(MOD, { levels: { [LEVEL]: {} } });
 
     assert.throws(() => levelAdder.syncLevels(MOD, true), /already exists and links to/);
 });
@@ -549,7 +549,9 @@ test("add level and sync don't make a toolcenter.lua, and keep the modder's", ()
 test("sync writes vmb_levels.lua once for all the mod's levels", () => {
     addLevel('other_level');
     addLevel();
-    modConfig.write(MOD, { ...modConfig.read(MOD), packages: ['resource_packages/x'] });
+    const settings = modConfig.read(MOD);
+    settings.sync.packages = ['resource_packages/x'];
+    modConfig.write(MOD, settings);
 
     const { done } = levelAdder.syncLevels(MOD, true);
 

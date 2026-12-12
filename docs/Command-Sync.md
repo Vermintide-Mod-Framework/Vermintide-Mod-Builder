@@ -34,9 +34,9 @@ A path ending with `*`, like `"units/props/inn/*"`, lists every file in that fol
 
 Folders whose names start with a dot and the mod's `ignored_dirs` aren't searched.
 
-To change what gets listed, add a `resolve` section to the mod's `config.json`:
+To change what gets listed, set these in the `sync` section of the mod's `config.json`:
 
-    "resolve": {
+    "sync": {
         "ignore": ["units/beings/enemies/**"],
         "include": ["units/props/barrel_01"]
     }
@@ -56,15 +56,17 @@ The mod's own package loads when the game starts. The levels package loads only 
 
 By default, the levels package brings everything the levels use. That includes copies of the game's resources the game already has loaded.
 
-Set `"externalize_dependencies": true` in the mod's `config.json` to leave those out. Sync then lists everything the levels use in `levels.package`. It leaves out what's in these packages, which are loaded when the levels load:
+Set `"externalize_dependencies": true` in the `sync` section of the mod's `config.json` to leave those out. Sync then lists everything the levels use in `levels.package`. It leaves out what's in these packages, which are loaded when the levels load:
 
 - The packages the game always has loaded.
-- The game packages in `packages` in the mod's `config.json`.
+- The game packages in `packages` in the `sync` section.
 - The mod's own package.
 
-`packages` in `config.json` loads with any of the mod's levels, on top of their own packages:
+`packages` in the `sync` section loads with any of the mod's levels, on top of their own packages:
 
-    "packages": ["resource_packages/levels/inn"]
+    "sync": {
+        "packages": ["resource_packages/levels/inn"]
+    }
 
 Sync doesn't read the levels' Lua files. A package listed only in a `level_settings.lua` still loads, but sync doesn't leave out what it has.
 
@@ -77,12 +79,14 @@ Run sync and build again after each game update. Until then, the mod can crash t
 The mod's own package loads when the game starts. The levels package loads later, with the levels.
 
 - **To load something when the game starts**, list it in the mod's own package. Sync leaves it out of `levels.package`. Do this for a level that isn't played through Custom Missions, and for a sound bank the mod plays outside its levels.
-- **To load something with the levels that sync can't find**, like a unit or a sound bank the mod's scripts use during a level, list it in `levels_package` in `config.json`. Sync adds it to `levels.package` and follows what it uses:
+- **To load something with the levels that sync can't find**, like a unit or a sound bank the mod's scripts use during a level, list it in `levels_package` in the `sync` section. Sync adds it to `levels.package` and follows what it uses:
 
-      "levels_package": ["units/props/barrel_01", "wwise/level_magnus_tower"]
+      "sync": {
+          "levels_package": ["units/props/barrel_01", "wwise/level_magnus_tower"]
+      }
 
 - **If the game crashes with "Resource not loaded"** for a resource the levels use, add it to `levels_package`.
-- **To leave out something the game loads anyway**, add it to `ignore` in the `resolve` section.
+- **To leave out something the game loads anyway**, add it to `ignore` in the `sync` section.
 - **To load a whole game package with the levels**, add it to `packages`.
 - **To bundle everything the levels use**, turn off `externalize_dependencies`, or run sync with `--no-externalize`.
 

@@ -261,24 +261,16 @@ export async function sourceRoots() {
     return roots;
 }
 
-// "resolve": { "ignore": [...], "include": [...] } in config.json.
+// "ignore" and "include" in config.json's sync section.
 // ignore: files to skip, along with everything they reference. For resources the mod loads from game packages.
 // include: files to add even though nothing references them, like a path the mod's Lua builds at runtime.
 // Patterns are resource paths with an optional extension. * matches within a name, ** matches any number of
 // folders. ignore beats include.
 function _resolveSettings(modName) {
-    const resolveSettings = modConfig.read(modName).resolve;
-    const settings = {};
-
-    for (const name of ['ignore', 'include']) {
-        const patterns = resolveSettings[name] ?? [];
-
-        if (!Array.isArray(patterns) || patterns.some(pattern => typeof pattern !== 'string' || !pattern)) {
-            throw new Error(`"resolve.${name}" in "${modConfig.filePath(modName)}" must be a list of resource paths`);
-        }
-
-        settings[name] = patterns;
-    }
+    const settings = {
+        ignore: modConfig.syncList(modName, 'ignore', 'resource paths'),
+        include: modConfig.syncList(modName, 'include', 'resource paths')
+    };
 
     settings.levelsPackage = modConfig.levelsPackageEntries(modName);
 

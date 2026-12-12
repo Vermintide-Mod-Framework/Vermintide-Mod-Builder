@@ -52,9 +52,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### Mods
 
-- A mod's `config.json` lists its levels and sound banks, and holds `ignored_dirs`, `root_packages`,
-  `externalize_dependencies` and the `resolve` section's `include` and `ignore`. vmb goes by it to know what a mod
-  has, never by the mod's files. A missing section, or a missing file, reads as empty.
+- A mod's `config.json` lists its levels and sound banks, and holds `ignored_dirs`, `root_packages` and the `sync`
+  section: `include`, `ignore`, `packages`, `levels_package` and `externalize_dependencies`. vmb goes by it to know
+  what a mod has, never by the mod's files. A missing setting, or a missing file, reads as empty.
 - vmb owns `scripts/mods/<mod>/levels.lua`, `resource_packages/<mod>/levels.package` and `sources.txt`. Sync writes
   them whole. Everything else in a mod is the mod's. vmb makes a file only when it's missing and never edits one that
   exists, apart from adding entries to the mod's script, package and localization.
@@ -88,7 +88,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - `level_settings.lua` is read in the game and in Toolcenter test runs, so it can't use the mod or read the game's
   `LevelSettings`: test runs load it before the game defines its own levels. `packages` goes there. Test runs add them
   to the level's Content package instead of replacing it. A `packages` field in `level.lua` only reaches the game.
-- `packages` in `config.json` is one list for the whole mod: game packages that load with the levels package. vmb
+- `sync.packages` in `config.json` is one list for the whole mod: game packages that load with the levels package. vmb
   adds it to every level's packages, which Custom Missions joins with the level's own. Sync never reads the level's
   Lua.
 - A new level gets question mark pictures in its folder. vmb copies them as they are, and the modder overwrites the
@@ -140,7 +140,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
   each bank's events, and follow them to the bank. Events only Lua names aren't followed.
 - A mod with levels gets its banks in `levels.package` that way. `add soundbank` only lists a bank in the mod's own
   package for a mod without levels.
-- `levels_package` in `config.json` adds what the scan can't find to `levels.package`. The mod's own package is for
+- `sync.levels_package` in `config.json` adds what the scan can't find to `levels.package`. The mod's own package is for
   what loads at game start.
 
 ### Watch
