@@ -237,8 +237,8 @@ async function _externalized(modName, levels, entries) {
     return { lists, missingPackages };
 }
 
-// For vmb info. The game packages that have the most of what levels.package lists, with their size on disk. Returns
-// null if the mod's levels.package isn't externalized.
+// The game packages that have the most of what levels.package lists, with their size on disk. Returns null if the
+// mod's levels.package isn't externalized.
 export async function suggestPackages(modName, count = 3) {
     const file = modPaths.levelsPackage(modName);
 

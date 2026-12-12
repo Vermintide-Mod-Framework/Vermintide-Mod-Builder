@@ -404,7 +404,7 @@ test('relinkLevels makes the links again without listing them, so Toolcenter not
     const linkId = () => fs.lstatSync(`${content}/levels/${MOD}`, { bigint: true }).ino;
     const before = linkId();
 
-    assert.deepEqual(levelAdder.relinkLevels(MOD), []);
+    assert.deepEqual(levelAdder.relinkLevels(MOD), { hasLevels: true, done: [] });
     assert.notEqual(linkId(), before);
     assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
 });
@@ -414,13 +414,13 @@ test('relinkLevels makes the links again, and leaves a mod without levels alone'
     const linkId = () => fs.lstatSync(`${content}/levels/${MOD}`, { bigint: true }).ino;
     const before = linkId();
 
-    assert.deepEqual(levelAdder.relinkLevels(MOD), []);
+    assert.deepEqual(levelAdder.relinkLevels(MOD), { hasLevels: true, done: [] });
     assert.notEqual(linkId(), before);
     assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
 
     modConfig.write(MOD, { levels: {} });
     const unlinked = linkId();
-    levelAdder.relinkLevels(MOD);
+    assert.deepEqual(levelAdder.relinkLevels(MOD), { hasLevels: false, done: [] });
     assert.equal(linkId(), unlinked);
 });
 

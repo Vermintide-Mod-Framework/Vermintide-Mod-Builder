@@ -4,7 +4,6 @@ import * as cl from '../modules/cl.js';
 
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
-import * as modConfig from '../tools/mod_config.js';
 
 // Makes the mods' links in the Content again, and nothing else. Without mod names, links every mod that has levels.
 export default async function taskLink() {
@@ -32,14 +31,16 @@ export default async function taskLink() {
         }
 
         try {
-            if (Object.keys(modConfig.read(modName).levels).length === 0) {
+            const { hasLevels, done } = levelAdder.relinkLevels(modName);
+
+            if (!hasLevels) {
                 if (named) {
                     print.log(`${modName} has no levels. Add one with vmb add level ${modName} <level_name>.`);
                 }
                 continue;
             }
 
-            levelAdder.relinkLevels(modName).forEach(line => print.log(line));
+            done.forEach(line => print.log(line));
             print.log(`Linked ${modName}`);
         } catch (linkError) {
             print.error(linkError);

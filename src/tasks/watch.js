@@ -101,6 +101,19 @@ export default async function taskWatch() {
         }
     };
 
+    // Makes the mod's links in the Content again, on their own. Toolcenter only compiles a level saved in the editor once
+    // its link is made again, so that doesn't wait for generate and build.
+    const relink = async modName => {
+        try {
+            if (await modTools.findContentDir()) {
+                levelAdder.relinkLevels(modName).done.forEach(line => print.log(line));
+            }
+        } catch (relinkError) {
+            print.error(relinkError);
+            exitCode = 1;
+        }
+    };
+
     const runQueuedMods = async () => {
         isRunning = true;
 
@@ -155,14 +168,7 @@ export default async function taskWatch() {
 
         // Catch up on what changed while vmb watch wasn't running, like a Steam update or a level saved in the editor.
         // Before the watcher starts, so these don't count as changes.
-        try {
-            if (await modTools.findContentDir()) {
-                levelAdder.relinkLevels(modName).forEach(line => print.log(line));
-            }
-        } catch (relinkError) {
-            print.error(relinkError);
-            exitCode = 1;
-        }
+        await relink(modName);
 
         for (const action of startActions(actions, action => cl.get('no-initial-' + action))) {
             try {
@@ -203,16 +209,7 @@ export default async function taskWatch() {
                 return;
             }
 
-            // Toolcenter only compiles a level saved in the editor once its link is made again, so that doesn't wait for
-            // generate and build
-            try {
-                if (await modTools.findContentDir()) {
-                    levelAdder.relinkLevels(modName).forEach(line => print.log(line));
-                }
-            } catch (relinkError) {
-                print.error(relinkError);
-                exitCode = 1;
-            }
+            await relink(modName);
 
             if (!queue.includes(modName)) {
                 queue.push(modName);

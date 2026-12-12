@@ -9,9 +9,8 @@ import * as modPaths from './mod_paths.js';
 import * as modTools from './mod_tools.js';
 import * as sources from './sources.js';
 
-// vmb generate for one mod. Writes levels.lua, levels.package and sources.txt when they change, and deletes a
-// levels.package left from levels that are gone. Sets up the levels in the Content if it's installed. Returns a list of
-// messages.
+// Writes a mod's levels.lua, levels.package and sources.txt when they change, and deletes a levels.package left from
+// levels that are gone. Sets up the levels in the Content if it's installed. Returns a list of messages.
 export async function generateMod(modName) {
     print.log(`\nGenerating ${modName}`);
     const start = Date.now();

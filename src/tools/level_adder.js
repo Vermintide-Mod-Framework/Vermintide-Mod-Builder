@@ -498,15 +498,16 @@ export function levelsScriptFile(modName) {
 
 // The game only loads sound banks from wwise, so the mod's banks need a link there too
 // Makes the mod's links in the Content again, for a mod with levels in config.json. The Content folder has to be in
-// config. Returns a list of messages.
+// config. Returns whether the mod has levels, and a list of messages.
 export function relinkLevels(modName) {
     const done = [];
+    const hasLevels = Object.keys(modConfig.read(modName).levels).length > 0;
 
-    if (Object.keys(modConfig.read(modName).levels).length > 0) {
+    if (hasLevels) {
         _linkLevels(modName, done);
     }
 
-    return done;
+    return { hasLevels, done };
 }
 
 function _linkLevels(modName, done) {
