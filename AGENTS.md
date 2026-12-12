@@ -154,12 +154,14 @@ How it works:
   needs them before the levels load.
 - `levels.lua` gives every level the levels package's name in its `package` field. Custom Missions Support loads the
   package when one of the levels loads, after the game's packages for that level. It unloads it before them.
-- `vmb resolve` writes the levels package's full contents into the mod. It compiles the levels and tomes once with
-  everything they use. The bundle then lists exactly what they use. Resolve takes out what the game has loaded when
-  the levels load. That is the game's always-loaded packages, and the game packages that every level lists in
-  `packages` in its settings. It writes the rest into `levels.package` with `IGNORE_DEPENDENCIES = true`. It keeps the
-  levels and tomes. It writes the file only when it changed.
-- `vmb build` compiles the mod's files as they are. It never changes them, not even in the staging folder.
+- `vmb resolve` writes the levels package's full contents into the mod, from the same scan that writes `sources.txt`.
+  It doesn't compile anything. It follows the references from the levels and tomes, as it already does for
+  `sources.txt`, and keeps the files that are resources the game loads: units, materials, textures, particles, flow,
+  animations and so on. Files the compiler only reads, like `.bsi` and `.dds`, are skipped. Resolve takes out what the
+  game has loaded when the levels load. That is the game's always-loaded packages, and the game packages that every
+  level lists in `packages` in its settings. It writes the rest into `levels.package` with `IGNORE_DEPENDENCIES = true`,
+  with the levels and tomes. It writes the file only when it changed.
+- `vmb build` compiles the mod's files as they are, once. It never changes them, not even in the staging folder.
 - `vmb watch` runs resolve before build, so the list stays up to date when a level changes. It skips resolve's own
   writes to `levels.package`.
 - `vmb info` shows which game packages have the most of what the levels package still lists. Adding one to every
@@ -167,10 +169,13 @@ How it works:
 
 Why this way:
 
-- Resolve already decides what the mod's files use, so it writes this list too. The list goes in the mod's source, so
-  the modder can see what ships.
-- The list comes from a real compile and the game's real bundles. A resource left out by mistake crashes the game
-  when the package loads. One kept by mistake only costs space.
+- Resolve already finds everything the mod's files use, so it writes this list too, in the same pass. Resolve and
+  build don't overlap: resolve decides what goes in, build compiles it once. The list goes in the mod's source, so the
+  modder can see what ships.
+- The list is as complete as `sources.txt`. If resolve misses a file, the build already lacks it today, with or
+  without the levels package.
+- What the game has loaded comes from the game's real bundles. A resource left out by mistake crashes the game when
+  the package loads. One kept by mistake only costs space.
 - The engine only brings a package online once everything it uses is loaded. So the levels package has to load after
   the game's packages, not with the mod at startup.
 - One package for all the levels keeps resources the levels share from being bundled once per level.
