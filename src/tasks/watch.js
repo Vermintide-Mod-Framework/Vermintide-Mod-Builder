@@ -261,13 +261,7 @@ export function startActions(actions, isTurnedOff) {
     return actions.filter(action => !isTurnedOff(action));
 }
 
-// Returns the actions that aren't turned off, in run order
+// Returns the actions that aren't turned off, in run order. With both off, watch only makes the links.
 export function pickActions(isTurnedOff) {
-    const picked = ACTIONS.filter(action => !isTurnedOff(action));
-
-    if (picked.length === 0) {
-        throw new Error('Leave out --no-generate or --no-build. With both, watch has nothing to do.');
-    }
-
-    return picked;
+    return ACTIONS.filter(action => !isTurnedOff(action));
 }

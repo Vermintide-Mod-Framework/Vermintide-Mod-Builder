@@ -21,8 +21,11 @@ test('--no-generate and --no-build take an action out', () => {
     );
 });
 
-test('both turned off is an error', () => {
-    assert.throws(() => pickActions(() => true), /Leave out --no-generate or --no-build/);
+test('with both turned off, watch runs no actions and only makes the links', () => {
+    assert.deepEqual(
+        pickActions(() => true),
+        []
+    );
 });
 
 test('--no-initial-generate and --no-initial-build skip an action when watch starts', () => {

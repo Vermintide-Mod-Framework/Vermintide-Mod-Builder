@@ -18,7 +18,7 @@ When it starts, it makes the links and runs the actions once for each mod, to ca
 
 ### Parameters
 
-`--no-generate`, `--no-build` - skip an action.
+`--no-generate`, `--no-build` - skip an action. With both, watch only makes the links.
 
 `--no-initial-generate`, `--no-initial-build` - skip an action when watch starts. It still runs on changes.
 
