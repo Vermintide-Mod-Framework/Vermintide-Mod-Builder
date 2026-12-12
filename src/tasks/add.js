@@ -78,4 +78,9 @@ async function addSoundbank(modName, args) {
     }
 
     await soundbank.exportBanks(modName, [soundbank.bankFromFile(args[0])]);
+
+    // levels.package gets the bank if the mod's levels play it
+    for (const line of await modSync.syncMod(modName)) {
+        print.log(line);
+    }
 }

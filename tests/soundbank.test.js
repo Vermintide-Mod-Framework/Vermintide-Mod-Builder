@@ -109,9 +109,17 @@ test('add soundbank lists the bank in config.json and the packages, and links it
     assert.deepEqual(modConfig.read(MOD).soundbanks, {
         beeps: { file: '../../wwise_project/GeneratedSoundBanks/Windows/beeps.bnk' }
     });
-    assert.match(read(modDir, MOD_PACKAGE), /wwise_dep = \[\n\t"wwise\/test_mod\/beeps"\n\]/);
     assert.match(read(content, LEVEL_PACKAGE), /wwise_dep = \[\n\t"wwise\/test_mod\/beeps"\n\]/);
     assert.ok(exists(content, `${WWISE}/beeps.wwise_bank`));
+
+    // A mod with levels gets the bank in levels.package from sync
+    assert.doesNotMatch(read(modDir, MOD_PACKAGE), /wwise_dep/);
+});
+
+test('add soundbank lists the bank in the package of a mod without levels', () => {
+    add('beeps');
+
+    assert.match(read(modDir, MOD_PACKAGE), /wwise_dep = \[\n\t"wwise\/test_mod\/beeps"\n\]/);
 });
 
 test('add soundbank names the bank as asked, not after the file', () => {

@@ -7,6 +7,7 @@ import * as config from '../modules/config.js';
 // A mod's config.json:
 //   levels: the mod's levels, by name
 //   packages: game packages to load with the mod's levels package
+//   levels_package: resources to add to the levels package that sync can't find
 //   soundbanks: the mod's sound banks, by name
 //   resolve: what vmb sync lists in sources.txt
 //   ignored_dirs: folders in the mod that build, watch and sync skip
@@ -64,6 +65,17 @@ export function packages(modName) {
 
     if (!Array.isArray(names) || names.some(name => typeof name !== 'string' || !name)) {
         throw new Error(`"packages" in "${filePath(modName)}" must be a list of package names`);
+    }
+
+    return names;
+}
+
+// Resources to add to the levels package that sync can't find on its own. Empty if config.json lists none.
+export function levelsPackageEntries(modName) {
+    const names = read(modName).levels_package ?? [];
+
+    if (!Array.isArray(names) || names.some(name => typeof name !== 'string' || !name)) {
+        throw new Error(`"levels_package" in "${filePath(modName)}" must be a list of resource paths`);
     }
 
     return names;

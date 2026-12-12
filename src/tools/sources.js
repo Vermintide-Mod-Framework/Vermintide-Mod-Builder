@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 
 import * as path from '../lib/path.js';
+import * as sjson from '../lib/sjson.js';
 
 import * as config from '../modules/config.js';
 
@@ -79,6 +80,12 @@ const RESOURCE_TYPES = [
     'wwise_stream'
 ];
 
+// A name in quotes without a slash, like the sound event "Play_ambience_magnus_exterior_blend"
+const WORD_PATTERN = /(["'])([A-Za-z_][A-Za-z0-9_]*)\1/g;
+
+// Each .wwise_metadata file's sound events, by file, and the time the file was changed
+const metadataCache = new Map();
+
 // A resource path in double or single quotes, e.g. "units/props/barrel_01" or 'units/props/inn/*'
 const REFERENCE_PATTERN = /(["'])([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.*-]+)+)\1/g;
 
@@ -147,7 +154,7 @@ export async function resolve(modName) {
 
 // The resources with the given names, and every resource they use, as a map of "type:name" -> { type, name }. Follows
 // references the way sources.txt is made, but looks in the mod's own folder first, then in sourceRoots. Stops at the
-// files that "ignore" in config.json names.
+// files that "ignore" in config.json names. A sound event name leads to the banks that have the event.
 // Some files aren't followed. The editors' own files, like .particle_editor, name preview files the game never loads.
 // A .texture names its source image, which can share its name with another texture.
 export function resourcesUsed(modName, names, sourceRoots) {
@@ -156,6 +163,7 @@ export function resourcesUsed(modName, names, sourceRoots) {
     const listings = new Map();
     const found = new Map();
     const queue = [];
+    const eventBanks = _eventBanks(roots);
 
     const use = source => {
         const key = source.relative.toLowerCase();
@@ -178,11 +186,42 @@ export function resourcesUsed(modName, names, sourceRoots) {
     }
 
     while (queue.length > 0) {
-        for (const reference of _referencesIn(queue.pop())) {
+        const { references, words } = _stringsIn(queue.pop());
+
+        for (const reference of [...references, ..._banksFor(words, eventBanks)]) {
             _filesNamed(reference, roots, listings).forEach(use);
         }
     }
 
+    return _resources(found);
+}
+
+// The resources with these names alone, without what they use. Throws for a name that matches no resource.
+export function resourcesNamed(modName, names, sourceRoots) {
+    const roots = [config.modDir(modName), ...sourceRoots];
+    const listings = new Map();
+    const resources = new Map();
+
+    for (const name of names) {
+        const found = new Map(
+            _filesNamed(name, roots, listings).map(source => [source.relative.toLowerCase(), source])
+        );
+        const named = _resources(found);
+
+        if (named.size === 0) {
+            throw new Error(
+                `Nothing in the mod or the game is named "${name}". Fix it in "${modConfig.filePath(modName)}".`
+            );
+        }
+
+        named.forEach((resource, key) => resources.set(key, resource));
+    }
+
+    return resources;
+}
+
+// The resources among found files, as a map of "type:name" -> { type, name }
+function _resources(found) {
     const resources = new Map();
 
     for (const { relative } of found.values()) {
@@ -199,6 +238,11 @@ export function resourcesUsed(modName, names, sourceRoots) {
     }
 
     return resources;
+}
+
+// The Content, if it's installed, and source_dirs
+export async function availableRoots() {
+    return (await _getRoots()).sourceRoots;
 }
 
 // The Content and source_dirs, for resourcesUsed. Throws without the Content.
@@ -230,6 +274,8 @@ function _resolveSettings(modName) {
 
         settings[name] = patterns;
     }
+
+    settings.levelsPackage = modConfig.levelsPackageEntries(modName);
 
     const ignorePatterns = settings.ignore.map(_patternRegExp);
     settings.isIgnored = relative => ignorePatterns.some(pattern => _matches(pattern, relative));
@@ -373,12 +419,21 @@ function _filesUsed(modFiles, sourceRoots, listings, modDir, settings) {
         }
     };
 
-    for (const pattern of settings.include) {
+    for (const pattern of [...settings.include, ...settings.levelsPackage]) {
         _filesNamed(pattern, sourceRoots, listings).forEach(use);
     }
 
+    // The mod's own banks are the mod's files, but their events can lead to it
+    const eventBanks = _eventBanks([modDir, ...sourceRoots]);
+
     while (queue.length > 0) {
-        for (const reference of _referencesIn(queue.pop())) {
+        const file = queue.pop();
+        const { references, words } = _stringsIn(file);
+
+        // A Lua file can name an event it never plays, and its banks needn't be compiled
+        const events = path.extname(file).toLowerCase() === '.lua' ? [] : words;
+
+        for (const reference of [...references, ..._banksFor(events, eventBanks)]) {
             _filesNamed(reference, sourceRoots, listings).forEach(use);
         }
     }
@@ -453,16 +508,93 @@ function _isSkipped(file) {
     return SKIPPED_EXTENSIONS.includes(path.extname(file).toLowerCase());
 }
 
-function _referencesIn(file) {
+// The resource paths and the other quoted names in a file
+function _stringsIn(file) {
     let text;
 
     try {
         text = fs.readFileSync(file, 'latin1');
     } catch {
-        return [];
+        return { references: [], words: [] };
     }
 
-    return new Set(Array.from(text.matchAll(REFERENCE_PATTERN), match => match[2]));
+    return {
+        references: new Set(Array.from(text.matchAll(REFERENCE_PATTERN), match => match[2])),
+        words: new Set(Array.from(text.matchAll(WORD_PATTERN), match => match[2]))
+    };
+}
+
+// The banks that have these sound events
+function _banksFor(words, eventBanks) {
+    const banks = new Set();
+
+    for (const word of words) {
+        for (const bank of eventBanks.get(word) ?? []) {
+            banks.add(bank);
+        }
+    }
+
+    return banks;
+}
+
+// Sound event name -> the banks that have it, as resource paths. Read from every .wwise_metadata under wwise in the
+// roots, like the Content's wwise/project.wwise_metadata, which lists each bank's events.
+function _eventBanks(roots) {
+    const eventBanks = new Map();
+    const seen = new Set();
+
+    for (const root of roots) {
+        const wwiseDir = path.combine(root, 'wwise');
+
+        if (!fs.existsSync(wwiseDir)) {
+            continue;
+        }
+
+        for (const file of _allFilesIn(wwiseDir, [])) {
+            const relative = _relative(root, file);
+
+            if (path.extname(relative).toLowerCase() !== '.wwise_metadata' || seen.has(relative.toLowerCase())) {
+                continue;
+            }
+
+            seen.add(relative.toLowerCase());
+
+            for (const [event, bank] of _metadataEvents(file, path.dirname(relative))) {
+                if (!eventBanks.has(event)) {
+                    eventBanks.set(event, new Set());
+                }
+
+                eventBanks.get(event).add(bank);
+            }
+        }
+    }
+
+    return eventBanks;
+}
+
+// [event, bank resource path] for every event of every bank in a .wwise_metadata. Kept until the file changes.
+function _metadataEvents(file, dir) {
+    const time = fs.statSync(file).mtimeMs;
+    const cached = metadataCache.get(file);
+
+    if (cached?.time === time) {
+        return cached.events;
+    }
+
+    let metadata;
+
+    try {
+        metadata = sjson.parse(fs.readFileSync(file, 'utf8'));
+    } catch (error) {
+        throw new Error(`Can't read "${file}": ${error.message}`, { cause: error });
+    }
+
+    const events = Object.entries(metadata.banks ?? {}).flatMap(([bankName, bank]) =>
+        (bank?.events ?? []).map(event => [event, `${dir}/${bankName}`])
+    );
+
+    metadataCache.set(file, { time, events });
+    return events;
 }
 
 // Returns every file with the resource's name, whatever the extension and case: a unit's .unit, .bsi and .physics, a

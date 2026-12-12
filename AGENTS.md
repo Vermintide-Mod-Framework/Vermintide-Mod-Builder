@@ -136,6 +136,12 @@ covers the area. Add a decision below when it isn't obvious from the code.
   mods.
 - `config.json` keeps each bank's `.bnk` path, relative to the mod, so `vmb update soundbank <mod>` exports every bank
   again.
+- A level names a sound's event, never its bank. The scans look events up in the `.wwise_metadata` files, which list
+  each bank's events, and follow them to the bank. Events only Lua names aren't followed.
+- A mod with levels gets its banks in `levels.package` that way. `add soundbank` only lists a bank in the mod's own
+  package for a mod without levels.
+- `levels_package` in `config.json` adds what the scan can't find to `levels.package`. The mod's own package is for
+  what loads at game start.
 
 ### Watch
 

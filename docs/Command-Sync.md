@@ -50,6 +50,8 @@ Paths can be given with or without extension. `*` matches any part of a name, `*
 
 A mod with levels in `config.json` gets `levels.package`. Sync deletes it once the mod has none. It lists every `.level` under `levels/<mod_name>` and their tomes. This includes levels the mod spawns from its scripts.
 
+It also lists the sound banks the levels play. A level names a sound's event, like `"Play_ambience_magnus_exterior_blend"`, not its bank. Sync looks the event up in the banks' `.wwise_metadata` files, the game's and the mod's own.
+
 The mod's own package loads when the game starts. The levels package loads only with one of the mod's levels. Custom Missions Support loads it after the game's packages for the level. So the mod's own package doesn't list levels or tomes. It keeps the levels' Lua files and pictures, which the game needs before a level loads.
 
 By default, the levels package brings everything the levels use. That includes copies of the game's resources the game already has loaded.
@@ -70,10 +72,19 @@ Only what's listed goes in the bundle. This can make the mod much smaller. [info
 
 Run sync and build again after each game update. Until then, the mod can crash the game, because a game package may have changed.
 
-Whatever the mod's own package lists stays out of `levels.package`. Use it when the levels package gets something wrong:
+### When the levels package gets it wrong
 
-- To keep a level out of the levels package, list it and its tome in the mod's own package. Do this for a level that isn't played through Custom Missions, since the levels package only loads with the mod's Custom Missions levels.
-- If the game crashes with "Resource not loaded" for a resource the levels use, list that resource in the mod's own package. It then loads when the game starts, with everything it uses.
+The mod's own package loads when the game starts. The levels package loads later, with the levels.
+
+- **To load something when the game starts**, list it in the mod's own package. Sync leaves it out of `levels.package`. Do this for a level that isn't played through Custom Missions, and for a sound bank the mod plays outside its levels.
+- **To load something with the levels that sync can't find**, like a unit or a sound bank the mod's scripts use during a level, list it in `levels_package` in `config.json`. Sync adds it to `levels.package` and follows what it uses:
+
+      "levels_package": ["units/props/barrel_01", "wwise/level_magnus_tower"]
+
+- **If the game crashes with "Resource not loaded"** for a resource the levels use, add it to `levels_package`.
+- **To leave out something the game loads anyway**, add it to `ignore` in the `resolve` section.
+- **To load a whole game package with the levels**, add it to `packages`.
+- **To bundle everything the levels use**, turn off `externalize_dependencies`, or run sync with `--no-externalize`.
 
 ### Parameters
 

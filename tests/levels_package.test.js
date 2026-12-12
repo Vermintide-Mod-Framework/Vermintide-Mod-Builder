@@ -213,3 +213,53 @@ test('suggestPackages ranks the game packages by how much of an externalized lev
         ]
     );
 });
+
+// A game bank and the Content's metadata that says which bank has which event
+function gameBank(bank, event) {
+    writeFiles(contentDir, {
+        'wwise/project.wwise_metadata': `banks = {\n\t${bank} = {\n\t\tevents = [ "${event}" ]\n\t}\n}\n`,
+        [`wwise/${bank}.wwise_dep`]: `win32 = { banks = [ "wwise/${bank}" ] }\n`,
+        [`wwise/${bank}.wwise_bank`]: 'bank'
+    });
+}
+
+test('the levels package lists the banks the levels play sounds from', async () => {
+    gameBank('level_x', 'Play_x');
+    writeFiles(modDir, { [`${WORLD_A}.level`]: '"Play_x"' });
+
+    await levelsPackage.write(MOD, false);
+    assert.match(read(modDir, LEVELS_PACKAGE), /\nwwise_dep = \[\n\t"wwise\/level_x"\n\]\n/);
+
+    await levelsPackage.write(MOD, true);
+    assert.match(read(modDir, LEVELS_PACKAGE), /\nwwise_bank = \[\n\t"wwise\/level_x"\n\]\n/);
+    assert.match(read(modDir, LEVELS_PACKAGE), /\nwwise_dep = \[\n\t"wwise\/level_x"\n\]\n/);
+
+    // A bank the mod's own package lists loads with it instead
+    writeFiles(modDir, { [MOD_PACKAGE]: 'wwise_dep = [\n\t"wwise/level_x"\n]\n' });
+
+    await levelsPackage.write(MOD, false);
+    assert.doesNotMatch(read(modDir, LEVELS_PACKAGE), /wwise/);
+
+    await levelsPackage.write(MOD, true);
+    assert.doesNotMatch(read(modDir, LEVELS_PACKAGE), /wwise/);
+});
+
+test('levels_package entries go in the levels package, and one that names nothing is an error', async () => {
+    writeFiles(modDir, {
+        'config.json': JSON.stringify({ levels: { level_a: {}, level_b: {} }, levels_package: ['units/spawned'] }),
+        'units/spawned.unit': '"materials/spawned"',
+        'materials/spawned.material': ''
+    });
+
+    await levelsPackage.write(MOD, false);
+    assert.match(read(modDir, LEVELS_PACKAGE), /\nunit = \[\n\t"units\/spawned"\n\]\n/);
+    assert.doesNotMatch(read(modDir, LEVELS_PACKAGE), /materials\/spawned/);
+
+    await levelsPackage.write(MOD, true);
+    assert.match(read(modDir, LEVELS_PACKAGE), /\nmaterial = \[\n\t"materials\/spawned"\n\]\n/);
+
+    writeFiles(modDir, {
+        'config.json': JSON.stringify({ levels: { level_a: {}, level_b: {} }, levels_package: ['units/nothing'] })
+    });
+    await assert.rejects(levelsPackage.write(MOD, false), /Nothing in the mod or the game is named "units\/nothing"/);
+});

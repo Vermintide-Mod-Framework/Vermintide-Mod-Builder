@@ -59,4 +59,9 @@ async function removeSoundbank(modName, bankName) {
     for (const line of soundbank.removeSoundbank(modName, bankName)) {
         print.log(line);
     }
+
+    // levels.package and sources.txt follow what's left
+    for (const line of await modSync.syncMod(modName)) {
+        print.log(line);
+    }
 }

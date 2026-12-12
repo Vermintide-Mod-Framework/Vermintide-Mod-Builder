@@ -35,7 +35,7 @@ What a modder can do when sync gets the levels package wrong. Docs: one section 
 
 ## Status
 
-- [ ] The scan follows event names to their banks.
-- [ ] `levels_package` in `config.json`.
-- [ ] The escape hatch section in Command-Sync, tests and docs.
-- [ ] The mini missions and the Red Moon Inn: banks out of their own packages.
+- [x] The scan follows event names to their banks.
+- [x] `levels_package` in `config.json`.
+- [x] The escape hatch section in Command-Sync, tests and docs.
+- [x] The mini missions and the Red Moon Inn: banks out of their own packages.

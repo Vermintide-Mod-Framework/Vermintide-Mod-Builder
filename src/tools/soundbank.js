@@ -131,7 +131,10 @@ export function addSoundbank(toolsDir, modName, bankName, bankFile) {
     const resource = _resource(modName, bankName);
     const modPackage = modPaths.modPackage(modName);
 
-    if (!fs.existsSync(modPackage)) {
+    // A mod with levels gets the bank in levels.package from vmb sync, which finds the banks its levels play
+    if (Object.keys(settings.levels).length > 0) {
+        done.push(`To load the bank when the game starts, list it under wwise_dep in "${modPackage}".`);
+    } else if (!fs.existsSync(modPackage)) {
         done.push(`Left out the mod's package: there is no "${modPackage}"`);
     } else if (packageFile.addToList(modPackage, 'wwise_dep', resource)) {
         done.push(`Listed the bank in "${modPackage}"`);

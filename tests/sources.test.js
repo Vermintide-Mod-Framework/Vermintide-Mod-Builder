@@ -299,3 +299,33 @@ test("only the engine's source types and the mod's Lua are scanned, not scripts 
     assert.ok(!listed().includes('units/extra/crate.unit'));
     assert.ok(listed().includes('units/props/barrel/barrel.unit'), 'the level is still scanned');
 });
+
+test("a sound event in the mod's level lists the game bank that has it, but one only Lua names doesn't", async () => {
+    writeFiles(content, {
+        'wwise/project.wwise_metadata':
+            'banks = {\n\tlevel_x = {\n\t\tevents = [ "Play_x" ]\n\t}\n\tlevel_y = {\n\t\tevents = [ "Play_y" ]\n\t}\n}\n',
+        'wwise/level_x.wwise_dep': 'win32 = { banks = [ "wwise/level_x" ] }\n',
+        'wwise/level_x.wwise_bank': 'bank',
+        'wwise/level_y.wwise_dep': 'win32 = { banks = [ "wwise/level_y" ] }\n',
+        'wwise/level_y.wwise_bank': 'bank'
+    });
+    writeFiles(modDir, {
+        'levels/my_mod/my_level/world.level': 'type = "units/props/barrel/barrel"\nevent = "Play_x"\n',
+        'scripts/mods/my_mod/sounds.lua': 'play("Play_y")\n'
+    });
+
+    await sources.resolve('my_mod');
+
+    assert.ok(listed().includes('wwise/level_x.wwise_bank'));
+    assert.ok(listed().includes('wwise/level_x.wwise_dep'));
+    assert.ok(!listed().some(file => file.startsWith('wwise/level_y')));
+});
+
+test('levels_package entries are listed and followed', async () => {
+    writeFiles(modDir, { 'config.json': JSON.stringify({ levels: {}, levels_package: ['units/extra/crate'] }) });
+
+    await sources.resolve('my_mod');
+
+    assert.ok(listed().includes('units/extra/crate.unit'));
+    assert.ok(listed().includes('textures/crate_df.texture'));
+});
