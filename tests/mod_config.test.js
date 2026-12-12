@@ -16,7 +16,15 @@ beforeEach(() => {
 afterEach(() => removeTempDir(dir));
 
 test('a mod without config.json has empty sections', () => {
-    assert.deepEqual(modConfig.read('my_mod'), { levels: {}, soundbanks: {}, resolve: {}, ignored_dirs: [] });
+    assert.deepEqual(modConfig.read('my_mod'), {
+        levels: {},
+        soundbanks: {},
+        resolve: {},
+        ignored_dirs: [],
+        packages: [],
+        levels_package: [],
+        externalize_dependencies: false
+    });
 });
 
 test('missing sections are read as empty, and the others as they are', () => {
@@ -26,7 +34,10 @@ test('missing sections are read as empty, and the others as they are', () => {
         levels: { my_level: {} },
         soundbanks: {},
         resolve: {},
-        ignored_dirs: []
+        ignored_dirs: [],
+        packages: [],
+        levels_package: [],
+        externalize_dependencies: false
     });
 });
 
@@ -34,7 +45,8 @@ test('create writes the empty sections once', () => {
     assert.equal(modConfig.create('my_mod'), true);
     assert.equal(
         read(modDir, 'config.json'),
-        '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"resolve": {},\n\t"ignored_dirs": []\n}\n'
+        '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"resolve": {},\n\t"ignored_dirs": [],\n\t"packages": [],\n' +
+            '\t"levels_package": [],\n\t"externalize_dependencies": false\n}\n'
     );
 
     writeFiles(modDir, { 'config.json': '{ "levels": { "kept": {} } }' });
@@ -47,7 +59,10 @@ test('write and read give back the same config', () => {
         levels: { a: {}, b: {} },
         soundbanks: { beeps: {} },
         resolve: { ignore: ['units/**'] },
-        ignored_dirs: ['art']
+        ignored_dirs: ['art'],
+        packages: ['resource_packages/levels/inn'],
+        levels_package: ['units/props/barrel_01'],
+        externalize_dependencies: true
     };
 
     modConfig.write('my_mod', settings);

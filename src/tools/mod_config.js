@@ -13,7 +13,8 @@ import * as config from '../modules/config.js';
 //   ignored_dirs: folders in the mod that build, watch and sync skip
 //   root_packages: the packages the compiler builds, if not the mod's own
 //   externalize_dependencies: whether vmb sync lists what the levels use in levels.package
-// Missing sections (or a missing file) read as empty. root_packages stays missing.
+// Missing sections (or a missing file) read as empty, and externalize_dependencies as false. root_packages stays
+// missing.
 
 export const CONFIG_FILE = 'config.json';
 
@@ -29,6 +30,9 @@ export function read(modName) {
     settings.soundbanks ??= {};
     settings.resolve ??= {};
     settings.ignored_dirs ??= [];
+    settings.packages ??= [];
+    settings.levels_package ??= [];
+    settings.externalize_dependencies ??= false;
     return settings;
 }
 
