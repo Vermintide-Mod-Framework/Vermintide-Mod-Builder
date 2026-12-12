@@ -1,3 +1,5 @@
+import * as print from '../print.js';
+
 import * as cl from '../modules/cl.js';
 
 import * as levelAdder from './level_adder.js';
@@ -11,6 +13,8 @@ import * as sources from './sources.js';
 // levels.package left from levels that are gone. Sets up the levels in the Content if it's installed. Returns a list of
 // messages.
 export async function syncMod(modName) {
+    print.log(`\nSyncing ${modName}`);
+    const start = Date.now();
     const hasContent = !!(await modTools.findContentDir());
     const { levelNames, done } = levelAdder.syncLevels(modName, hasContent);
 
@@ -43,6 +47,7 @@ export async function syncMod(modName) {
         done.push(`Install the Modding Tools Content from Steam to check the game files in "${listFile}".`);
     }
 
+    done.push(`Synced ${modName} in ${((Date.now() - start) / 1000).toFixed(2)}s`);
     return done;
 }
 

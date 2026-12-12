@@ -47,6 +47,8 @@ beforeEach(() => {
         true,
         'fallbackToolsDir',
         toolsDir,
+        'toolsDir',
+        undefined,
         'fallbackSteamAppsDir',
         `${dir}/steamapps`
     );

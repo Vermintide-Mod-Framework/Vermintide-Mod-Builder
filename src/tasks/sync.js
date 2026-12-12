@@ -30,7 +30,6 @@ export default async function taskSync() {
 
         try {
             (await modSync.syncMod(modName)).forEach(line => print.log(line));
-            print.log(`${modName}: synced`);
         } catch (syncError) {
             print.error(syncError);
             exitCode = 1;

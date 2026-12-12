@@ -186,8 +186,13 @@ async function getAppDir(appId) {
     return path.combine(steamAppsDir, 'common', installDir);
 }
 
-// Gets mod tools placement from steam's install location
+// Gets mod tools placement from steam's install location. Once found, it's kept in config, so it's looked up and printed
+// once.
 export async function getModToolsDir() {
+    if (config.has('toolsDir')) {
+        return config.get('toolsDir');
+    }
+
     let toolsDir;
 
     if (config.get('useFallback')) {
@@ -217,6 +222,7 @@ export async function getModToolsDir() {
     }
 
     print.log(`Mod tools folder "${toolsDir}"`);
+    config.set('toolsDir', toolsDir);
     return toolsDir;
 }
 

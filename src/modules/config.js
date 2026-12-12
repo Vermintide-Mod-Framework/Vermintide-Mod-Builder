@@ -68,6 +68,7 @@ const values = {
     contentId: undefined, // Steam app id of the Modding Tools Content
     fallbackContentDir: undefined, // Fallback Modding Tools Content folder
     contentDir: undefined, // The Content's "content" folder, set by modTools.getContentDir
+    toolsDir: undefined, // The Modding Tools folder, set by modTools.getModToolsDir
     fallbackSteamAppsDir: undefined, // Fallback steamapps folder
     includeDotFiles: undefined, // Whether to ignore files & folders starting with .
     ignoredDirs: undefined, // Folders that are ignored when scanning for mods
@@ -169,6 +170,7 @@ export async function parseData() {
 
     // Other config params
     values.fallbackToolsDir = path.absolutify(data.fallback_tools_dir);
+    values.toolsDir = undefined;
     values.fallbackSteamAppsDir = path.absolutify(data.fallback_steamapps_dir);
     values.contentId = data.content_id;
     values.fallbackContentDir = path.absolutify(data.fallback_content_dir);
