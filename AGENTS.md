@@ -37,7 +37,8 @@ tests for new behaviour in `tests/`.
 - Don't add migration code between alpha versions.
 - In the Content, vmb keeps its setup in files of its own. It only adds two hooks to Steam's files: an entry in
   `scripts/settings/dlc_settings.lua` and one in `resource_packages/boot_assets.package`.
-- `vmb remove` goes by `config.json`. `add` and `sync` don't clean anything up.
+- `vmb remove` goes by `config.json`. `add` doesn't clean anything up. `sync` only deletes `levels.package`, once a mod
+  has no levels.
 - Output goes through `src/print.js`: `print.log`, `print.warn` and `print.error`, never `console` directly.
 - A task returns its exit code. vmb never calls `process.exit`: Node exits once nothing is left running, so a command
   must not leave a process, timer or watcher open. `vmb watch` keeps running through its watchers.
@@ -107,7 +108,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - Whatever the mod's own package lists stays out of `levels.package`. That's the modder's way to keep a level out of
   it, or to add a resource the scan missed. There's no setting for either.
 - `vmb remove` goes by `config.json` and updates it last, so a failed remove can be run again. It keeps the level's
-  folder and the Content's link to it. `add` and `sync` don't clean up stale levels.
+  folder and the Content's link to it. It runs sync afterwards. `add` and `sync` don't clean up stale levels.
 
 ### The Content
 

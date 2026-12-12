@@ -3,11 +3,13 @@ import * as cl from '../modules/cl.js';
 import * as levelAdder from './level_adder.js';
 import * as levelsPackage from './levels_package.js';
 import * as modConfig from './mod_config.js';
+import * as modPaths from './mod_paths.js';
 import * as modTools from './mod_tools.js';
 import * as sources from './sources.js';
 
-// vmb sync for one mod. Writes levels.lua, levels.package and sources.txt when they change. Sets up the levels in the
-// Content if it's installed. Returns a list of messages.
+// vmb sync for one mod. Writes levels.lua, levels.package and sources.txt when they change, and deletes a
+// levels.package left from levels that are gone. Sets up the levels in the Content if it's installed. Returns a list of
+// messages.
 export async function syncMod(modName) {
     const hasContent = !!(await modTools.findContentDir());
     const { levelNames, done } = levelAdder.syncLevels(modName, hasContent);
@@ -21,8 +23,10 @@ export async function syncMod(modName) {
         }
 
         for (const name of result.missingPackages ?? []) {
-            done.push(`The game has no package "${name}". Fix its name in the levels' level_settings.lua.`);
+            done.push(`The game has no package "${name}". Fix its name in "${modConfig.filePath(modName)}".`);
         }
+    } else if (levelsPackage.remove(modName)) {
+        done.push(`Deleted "${modPaths.levelsPackage(modName)}"`);
     }
 
     const { listFile, count, changed, unchecked } = await sources.resolve(modName);

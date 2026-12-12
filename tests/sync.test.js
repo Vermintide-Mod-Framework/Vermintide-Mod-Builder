@@ -52,6 +52,14 @@ test("without the Content, vmb sync writes the mod's files and succeeds", async 
     );
 });
 
+test('vmb sync deletes levels.package once the mod has no levels', async () => {
+    const levelsPackage = `${dir}/mods/${MOD}/resource_packages/${MOD}/levels.package`;
+    writeFiles(`${dir}/mods/${MOD}`, { [`resource_packages/${MOD}/levels.package`]: 'level = [ "a" ]' });
+
+    assert.equal(await runSync([MOD]), 0);
+    assert.ok(!fs.existsSync(levelsPackage));
+});
+
 test('vmb sync refuses both --externalize and --no-externalize', async () => {
     assert.equal(await runSync([MOD, '--externalize', '--no-externalize']), 1);
 });

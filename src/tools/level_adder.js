@@ -149,6 +149,11 @@ export function removeLevel(modName, levelName) {
         done.push(`Kept ${kept.join(' and ')}. Delete ${them} if you don't need ${them}.`);
     }
 
+    // Sync lists every level in the levels folder, until the mod has none in config.json
+    if (fs.existsSync(levelFolder) && Object.keys(settings.levels).length > 0) {
+        done.push(`The level stays in levels.package until you delete its folder.`);
+    }
+
     return done;
 }
 

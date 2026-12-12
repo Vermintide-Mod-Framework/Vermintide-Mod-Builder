@@ -48,7 +48,7 @@ Paths can be given with or without extension. `*` matches any part of a name, `*
 
 ### The levels package
 
-A mod with levels gets `levels.package`. It lists every `.level` under `levels/<mod_name>` and their tomes. This includes levels the mod spawns from its scripts.
+A mod with levels in `config.json` gets `levels.package`. Sync deletes it once the mod has none. It lists every `.level` under `levels/<mod_name>` and their tomes. This includes levels the mod spawns from its scripts.
 
 The mod's own package loads when the game starts. The levels package loads only with one of the mod's levels. Custom Missions Support loads it after the game's packages for the level. So the mod's own package doesn't list levels or tomes. It keeps the levels' Lua files and pictures, which the game needs before a level loads.
 

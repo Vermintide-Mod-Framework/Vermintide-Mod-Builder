@@ -357,6 +357,17 @@ test("remove level undoes add level, but keeps the level's folder", () => {
     assert.ok(exists(modDir, `${LOADING_SCREEN}.material`));
 });
 
+test('remove level says the level stays in levels.package while its folder is there and other levels are left', () => {
+    const STAYS = 'The level stays in levels.package until you delete its folder.';
+
+    addLevel('other_level');
+    addLevel();
+    assert.ok(levelAdder.removeLevel(MOD, LEVEL).includes(STAYS));
+
+    // With no levels left, sync deletes levels.package
+    assert.ok(!levelAdder.removeLevel(MOD, 'other_level').includes(STAYS));
+});
+
 test('remove level only names the kept files that are there', () => {
     addLevel();
     const kept = done => done.filter(line => line.startsWith('Kept'));

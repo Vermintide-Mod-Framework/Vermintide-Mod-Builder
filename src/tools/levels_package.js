@@ -161,6 +161,18 @@ export async function write(modName, externalize) {
     return { file, changed, count: Object.values(lists).flat().length, ...result };
 }
 
+// Deletes levels.package, for a mod with no levels left. Returns false if there was none.
+export function remove(modName) {
+    const file = modPaths.levelsPackage(modName);
+
+    if (!fs.existsSync(file)) {
+        return false;
+    }
+
+    fs.unlinkSync(file);
+    return true;
+}
+
 // The resources the levels use that the game hasn't loaded when they load, by type
 async function _externalized(modName, levels) {
     const roots = [...(await sources.sourceRoots()), path.combine(await modTools.getModToolsDir(), 'sdk')];
