@@ -2,24 +2,18 @@
 
 The levels package is done. Its decisions are in AGENTS.md.
 
-## A level's packages go in config.json
+## Reading a level's packages
 
 Sync needs the game packages each level loads, to leave out what they have. Today it reads them from `packages` in
 `level.lua` or `level_settings.lua` with a regex. Those files are the modder's, and a list built in code is read wrong.
 
-- Each level's entry in `config.json` gets `"packages": []`, the game packages to load with the level. Missing means
-  none.
-- Sync writes the list into `levels.lua`. Each level gets `packages` next to `package`. Custom Missions puts a level's
-  own fields over its `level_settings`, so the game uses this list.
-- Sync writes the list into `vmb_levels.lua` in the Content, on each level's line. `vmb_level_settings.lua` adds it to
-  the level's Content package for test runs. It stops reading `packages` from `level_settings.lua`.
-- Sync reads the list from `config.json` for externalizing. It no longer reads the level's Lua.
-- The `level_settings.lua` template drops `packages`. A `packages` left in `level_settings.lua` is ignored.
-- `vmb info` tells the modder to add a package to every level's `packages` in `config.json`.
-- Docs: Command-Add, Command-Sync, Configuration. AGENTS.md: the decision that `packages` goes in
-  `level_settings.lua`.
-- The level mods: move their `packages` from `level_settings.lua` to `config.json` by hand. Only the Red Moon Inn has
-  any.
+- `packages` stays in `level_settings.lua`, the game's place for it.
+- Sync runs each level's `level_settings.lua` in a Lua interpreter, with nothing else loaded, and takes `packages` from
+  the table it returns. The file is plain data by design: Toolcenter loads it before the game defines its levels.
+- If the file fails to run, sync stops and names the file.
+- Sync stops reading `level.lua`. It can call mod code, so it can't run on its own. The docs say to set `packages` in
+  `level_settings.lua` only, since a `packages` in `level.lua` replaces it in the game.
+- The interpreter is a dependency that pkg can pack, like fengari, which is plain JavaScript.
 
 ## Reading .package files
 
@@ -34,8 +28,7 @@ commas.
 
 ## Status
 
-- [ ] `packages` in `config.json`: sync writes it to `levels.lua` and `vmb_levels.lua`, and externalizing reads it.
-- [ ] Templates, `vmb info`, tests and docs.
-- [ ] The Red Moon Inn's `packages` moved to `config.json`.
+- [ ] Sync reads `packages` by running `level_settings.lua`, and no longer reads `level.lua`.
+- [ ] Tests and docs.
 - [ ] `src/lib/sjson.js` with tests.
 - [ ] `levels_package.js` and `package_file.js` read with it.
