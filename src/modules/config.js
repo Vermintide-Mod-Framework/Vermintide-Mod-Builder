@@ -47,9 +47,6 @@ const defaultData = {
     // Extra folders for vmb sync to look in, besides the Content. Resource paths are relative to them.
     source_dirs: [],
 
-    // Always run in this order, whatever order they're listed in
-    watch_actions: ['sync', 'build'],
-
     ignore_build_errors: false
 };
 
@@ -75,7 +72,6 @@ const values = {
     includeDotFiles: undefined, // Whether to ignore files & folders starting with .
     ignoredDirs: undefined, // Folders that are ignored when scanning for mods
     sourceDirs: undefined, // Folders mods can take resources from besides the Modding Tools Content
-    watchActions: undefined, // What vmb watch does when a mod changes
 
     templateDir: undefined, // Folder with template for creating new mods
     itemPreview: undefined, // Name of item preview image file
@@ -178,7 +174,6 @@ export async function parseData() {
     values.fallbackContentDir = path.absolutify(data.fallback_content_dir);
     values.ignoredDirs = data.ignored_dirs;
     values.sourceDirs = _getSourceDirs(data.source_dirs);
-    values.watchActions = data.watch_actions;
 
     values.templateDir = await _getTemplateDir(data.template_dir);
     values.itemPreview = data.template_preview_image;

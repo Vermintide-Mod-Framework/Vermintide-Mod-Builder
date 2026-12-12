@@ -19,12 +19,11 @@ test("flags that aren't given are undefined, so .vmbrc values apply", () => {
 });
 
 test('--no-x is a flag of its own, and flags with values still take them', () => {
-    cl.init(['watch', '--no-build', 'my_mod', '-f', 'mods', '--actions', 'sync,build', '--id=5']);
+    cl.init(['watch', '--no-build', 'my_mod', '-f', 'mods', '--id=5']);
 
     assert.equal(cl.get('no-build'), true);
     assert.equal(cl.get('build'), undefined);
     assert.equal(cl.get('f'), 'mods');
-    assert.equal(cl.get('actions'), 'sync,build');
     assert.equal(cl.get('id'), 5);
     assert.deepEqual(cl.get('_'), ['watch', 'my_mod']);
 });

@@ -10,7 +10,6 @@ The program reads configuration file .vmbrc every time it starts. Some of these 
 - `"include_dot_files": false` - set to `true` to not skip mods, files and folders whose names start with a dot.
 - `"ignored_dirs": []` - folders in `<mods_dir>` that will be ignored when building/watching all mods.
 - `"source_dirs": []` - extra folders for [sync](Command-Sync) to look in.
-- `"watch_actions": [ "sync", "build" ]` - see [watch](Command-Watch).
 - `"ignore_build_errors": false` - set to `true` to ignore compiler errors during the build process.
 
 ### A mod's config.json

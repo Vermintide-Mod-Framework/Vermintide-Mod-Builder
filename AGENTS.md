@@ -137,8 +137,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### Watch
 
-- `vmb watch` runs sync and build, in that order, at start and on a changed mod. `watch_actions`, `--actions` and
-  `--no-<action>` choose them.
+- `vmb watch` runs sync and build, in that order, at start and on a changed mod. `--no-sync` and `--no-build` turn
+  one off.
 - It skips its own writes to `sources.txt`, `levels.lua` and `levels.package`, the editor's working files and dot
   files. It waits until a changed file stops changing.
 

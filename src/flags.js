@@ -58,7 +58,6 @@ const COMMAND_FLAGS = {
         id: { value: true },
         'no-workshop': {},
         ...SYNC_FLAGS,
-        actions: { value: true },
         'no-sync': {},
         'no-build': {}
     },

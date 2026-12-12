@@ -58,16 +58,7 @@ const useCrate = modDir => () =>
 
 // Starts vmb watch, makes one change, and returns how many times it built after that
 async function buildsAfter(base, change) {
-    const watch = childProcess.spawn(process.execPath, [
-        VMB,
-        'watch',
-        MOD,
-        '--actions',
-        'sync,build',
-        '--no-workshop',
-        '--rc',
-        base
-    ]);
+    const watch = childProcess.spawn(process.execPath, [VMB, 'watch', MOD, '--no-workshop', '--rc', base]);
     let output = '';
     watch.stdout.on('data', data => (output += data));
     watch.stderr.on('data', data => (output += data));
@@ -115,16 +106,7 @@ test("watch runs without the Content, and sync still writes the mod's files", as
         })
     });
 
-    const watch = childProcess.spawn(process.execPath, [
-        VMB,
-        'watch',
-        MOD,
-        '--actions',
-        'sync',
-        '--no-workshop',
-        '--rc',
-        dir
-    ]);
+    const watch = childProcess.spawn(process.execPath, [VMB, 'watch', MOD, '--no-build', '--no-workshop', '--rc', dir]);
     let output = '';
     watch.stdout.on('data', data => (output += data));
     watch.stderr.on('data', data => (output += data));

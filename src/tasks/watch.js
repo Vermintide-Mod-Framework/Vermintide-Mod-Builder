@@ -235,42 +235,17 @@ function _readQuietly(file) {
     }
 }
 
-// --actions, or watch_actions, minus the ones turned off with --no-<action>
+// sync and build, minus the ones turned off with --no-sync and --no-build
 function _getActions() {
-    return pickActions(listedActions(cl.get('actions'), config.get('watchActions')), action => cl.get('no-' + action));
+    return pickActions(action => cl.get('no-' + action));
 }
 
-// --actions sync,build replaces watch_actions for this run
-export function listedActions(fromCommandLine, fromConfig) {
-    if (fromCommandLine === undefined) {
-        return fromConfig;
-    }
-
-    if (typeof fromCommandLine !== 'string' || !fromCommandLine.trim()) {
-        throw new Error(`--actions needs a list, like --actions sync,build. The actions are: ${ACTIONS.join(', ')}`);
-    }
-
-    return fromCommandLine
-        .split(',')
-        .map(action => action.trim())
-        .filter(action => action);
-}
-
-// Returns the enabled actions in run order
-export function pickActions(actions, isTurnedOff) {
-    if (!Array.isArray(actions)) {
-        throw new Error(`watch_actions must be a list of: ${ACTIONS.join(', ')}`);
-    }
-
-    const unknown = actions.find(action => !ACTIONS.includes(action));
-    if (unknown !== undefined) {
-        throw new Error(`Unknown watch action "${unknown}". The actions are: ${ACTIONS.join(', ')}`);
-    }
-
-    const picked = ACTIONS.filter(action => actions.includes(action) && !isTurnedOff(action));
+// Returns the actions that aren't turned off, in run order
+export function pickActions(isTurnedOff) {
+    const picked = ACTIONS.filter(action => !isTurnedOff(action));
 
     if (picked.length === 0) {
-        throw new Error(`Every watch action is turned off. The actions are: ${ACTIONS.join(', ')}`);
+        throw new Error('Leave out --no-sync or --no-build. With both, watch has nothing to do.');
     }
 
     return picked;

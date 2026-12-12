@@ -36,7 +36,7 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 	end
 
 	-- So are the packages the mod's config.json lists for the level
-	for _, package in ipairs(level.packages or {}) do
+	for _, package in ipairs(level.packages) do
 		table.insert(LevelSettings[level.name].packages, package)
 	end
 

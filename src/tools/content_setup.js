@@ -49,9 +49,9 @@ function _terrorEventsResource(levelName) {
 function _readLevels() {
     return Array.from(
         _readIfExists(modPaths.contentPath(VMB_LEVELS)).matchAll(
-            /\{ name = "([a-z0-9_]+)", mod = "([^"]+)"(?:, packages = \{([^}]*)\})? \}/g
+            /\{ name = "([a-z0-9_]+)", mod = "([^"]+)", packages = \{([^}]*)\} \}/g
         ),
-        ([, name, mod, packages = '']) => ({
+        ([, name, mod, packages]) => ({
             name,
             mod,
             packages: Array.from(packages.matchAll(/"([^"]+)"/g), ([, packageName]) => packageName)
