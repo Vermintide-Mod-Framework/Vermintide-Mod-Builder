@@ -1,41 +1,23 @@
 # Plan
 
-The levels package, the `.package` parser and the mod's `packages` list are done. Their decisions are in AGENTS.md.
+The levels package, the `.package` parser, the mod's `packages` list and the sound bank lookup are done. Their
+decisions are in AGENTS.md.
 
-The mod's own package loads immediately, at game start. `levels.package` loads late, with the levels. Externalizing
-only decides whether `levels.package` leaves out what the game already has.
+## Relinking at once in watch
 
-## Sound banks the levels use
+Toolcenter only compiles a level saved in the editor once the mod's junction in the Content is made again. Watch does
+that in sync, which waits for the sync scan (17 s for the inn, 35 s for the mini missions) and any build before it.
 
-A level names sound events, like `"Play_ambience_magnus_exterior_blend"`, never a bank. The scan only follows resource
-paths, so it never finds the banks. The mini missions list 21 game banks in their own package by hand, so they load
-immediately.
-
-- The Content's `wwise/project.wwise_metadata` lists each bank's events (`banks = { <bank> = { events = [...] } }`).
-- When the scan for `levels.package` finds a string that's an event name, it follows it to the bank that has the event,
-  like any other dependency. The bank brings its metadata and streams.
-- A bank the mod's own package lists stays immediate, as anything listed there does.
-- With externalizing on, banks the game already has loaded are left out like anything else.
-- The mod's own banks are found the same way. Their `.wwise_metadata` lists events in the same format.
-- The mini missions: the 21 banks leave their own package, and sync picks up the ones the levels use.
-- The Red Moon Inn: its music leaves its own package. The inn level plays `Play_red_moon_inn_music` itself.
-
-## Escape hatches
-
-What a modder can do when sync gets the levels package wrong. Docs: one section in Command-Sync that lists them all.
-
-- Load something immediately: list it in the mod's own package. Sync leaves it out of `levels.package`. (Exists.)
-- Load something late that the scan can't find, like a unit or a sound the mod's scripts use during a level:
-  `config.json` gets `"levels_package": []`, resource paths that sync adds to `levels.package` and follows like a
-  level. (New.)
-- Don't bundle something the game loads anyway: `resolve.ignore`. Sync stops at it in both scans. (Exists.)
-- Load a whole game package with the levels: `packages` in `config.json`. (Exists.)
-- Bundle everything the levels use: turn off `externalize_dependencies`, or run sync with `--no-externalize`.
-  (Exists.)
+- On every change, watch makes the mod's junctions again at once: `levels/<mod>`, and `wwise/<mod>` if the mod has it.
+  Only for a mod with levels in `config.json`, with the Content installed.
+- Then it queues sync and build, as today.
+- The relink is a step of its own, not part of sync, so it runs with `--no-sync` too.
+- It doesn't clash with sync or build. Build compiles from its own staging copy, and sync's Content writes go to vmb's
+  own files and the level packages, not the junctions.
+- Limit: sync's other Content writes, like a new tome in a level's Content package, still come with the full sync.
+- Docs: Command-Watch. AGENTS.md: the watch decisions.
 
 ## Status
 
-- [x] The scan follows event names to their banks.
-- [x] `levels_package` in `config.json`.
-- [x] The escape hatch section in Command-Sync, tests and docs.
-- [x] The mini missions and the Red Moon Inn: banks out of their own packages.
+- [ ] Watch relinks a changed mod at once, then queues sync and build.
+- [ ] Tests and docs.
