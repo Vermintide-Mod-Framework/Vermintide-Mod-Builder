@@ -1,32 +1,27 @@
 # Plan
 
-The levels package, the `.package` parser, the mod's `packages` list, the sound bank lookup, `vmb link` and the rename
-to `vmb generate` are done. Their decisions are in AGENTS.md.
+The levels package, the `.package` parser, the mod's `packages` list, the sound bank lookup, `vmb link`, the rename to
+`vmb generate` and the faster generate are done. Their decisions are in AGENTS.md.
 
-## A faster generate
+## Bundling dependencies is the modder's choice
 
-Generate takes 16 s for the inn and 30 s for the mini missions. A CPU profile (2026-12-12) shows almost all of it is
-the file system, in two places.
+Generate writes `sources.txt` for any mod whose files name game paths, or that has levels. That's a guess. The Unreal
+Tournament mod's Lua names game effects and units it uses from the game's own packages, so it got a `sources.txt` of 88
+game files it doesn't need. A weapon mod without levels, whose units use game materials, does need one.
 
-- Finding the sound metadata: 12.4 s for both. To find the few `.wwise_metadata` files, the lookup walks the whole
-  `wwise` folder of the Content, about 2,500 files, with a `stat` for each. It does that three times per generate: for
-  the levels, for the mod's own package and for `sources.txt`.
-- Reading files: 10.7 s for the mini missions, 9.7 s of it opening files. The same three scans read many of the same
-  levels, units and materials.
-
-The changes:
-
-- The metadata files are only looked for where they are: `wwise/*.wwise_metadata` at the top of each source folder,
-  like the Content's `wwise/project.wwise_metadata`, and the mod's own `wwise/<mod>`. No walk, no `stat` per file.
-- The sound events are read once per run, and again only when a metadata file changes.
-- One cache per generate holds what each file names and each folder's listing. The three scans share it, so each file
-  is read once and each folder listed once.
-- Not now: keeping that cache between watch runs, and rereading only files whose time changed. Measure first.
-- Measure the inn and the mini missions again after each change.
+- The `generate` section of `config.json` gets `"bundle_dependencies"`, `false` by default.
+- On: generate writes `sources.txt` with the game files the mod uses, and build compiles them into the mod.
+- Off: generate doesn't write or change `sources.txt`. A `sources.txt` that's there is still staged by build.
+- `vmb add level` turns it on. A new level uses the game's skydome and environment, so it doesn't build without them.
+- `externalize_dependencies` needs it. Generate stops with a message when externalizing is on and bundling is off.
+- The current guess goes: a mod with levels, or one that names game files, no longer gets a `sources.txt` by itself.
+- Docs: Command-Generate, Configuration, Command-Add. AGENTS.md: the lines on `sources.txt`.
+- The mods by hand: the four level mods get `"bundle_dependencies": true`. Unreal Tournament's new `sources.txt`, made
+  by the guess, is deleted.
 
 ## Status
 
-- [x] The metadata lookup without the walk, read once per run.
-- [x] One cache for the three scans.
-- [x] Measured again: the inn 15.8 s to 2.9 s, the mini missions 30.2 s to 9.4 s, the two small level mods about 8 s
-      to under 0.5 s. The files generate writes came out the same.
+- [ ] `bundle_dependencies` in `config.json`, read by generate, set by `vmb add level`.
+- [ ] The check with `externalize_dependencies`.
+- [ ] Tests and docs.
+- [ ] The mods: the four level mods turned on, Unreal Tournament's `sources.txt` deleted.
