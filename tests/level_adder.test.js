@@ -545,3 +545,14 @@ test("add level and sync don't make a toolcenter.lua, and keep the modder's", ()
     levelAdder.syncLevels(MOD, true);
     assert.equal(read(modDir, `${LEVEL_DIR}/toolcenter.lua`), 'return {}\n');
 });
+
+test("sync writes vmb_levels.lua once for all the mod's levels", () => {
+    addLevel('other_level');
+    addLevel();
+    modConfig.write(MOD, { ...modConfig.read(MOD), packages: ['resource_packages/x'] });
+
+    const { done } = levelAdder.syncLevels(MOD, true);
+
+    assert.equal(done.filter(line => line.includes('vmb_levels.lua')).length, 1);
+    assert.equal(read(content, VMB_LEVELS).match(/packages = \{ "resource_packages\/x" \}/g).length, 2);
+});

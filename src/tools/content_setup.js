@@ -96,10 +96,26 @@ function _levelSettingsFiles() {
     return [...new Set(files)];
 }
 
-// Adds whatever is missing for the level, and brings vmb's files and the dlc_settings.lua entry up to date
-export function register(modName, levelName, done) {
-    const levels = _readLevels();
+// Adds whatever is missing for the mod's levels, and brings vmb's files and the dlc_settings.lua entry up to date.
+// vmb's files are written once for all the levels.
+export function register(modName, levelNames, done) {
+    for (const levelName of levelNames) {
+        _addLevelFiles(modName, levelName, done);
+    }
 
+    // Every level of the mod gets its packages from config.json, the ones already there too
+    const packages = modConfig.packages(modName);
+    const others = _readLevels()
+        .filter(level => !levelNames.includes(level.name))
+        .map(level => (level.mod === modName ? { ...level, packages } : level));
+
+    _writeVmbFiles([...others, ...levelNames.map(name => ({ name, mod: modName, packages }))], done);
+    _addVmbDlcEntry(done);
+    _addToBootAssets(done);
+}
+
+// The level's package and terror events file in the Content, if they're missing
+function _addLevelFiles(modName, levelName, done) {
     const levelDir = modPaths.levelDir(modName, levelName);
     const levelResource = `${levelDir}/world`;
 
@@ -116,11 +132,6 @@ export function register(modName, levelName, done) {
         fs.writeFileSync(terrorEventsFile, templates.render('content/terror_events.lua', { levelName, levelDir }));
         done.push(`Made "${terrorEventsFile}"`);
     }
-
-    const others = levels.filter(level => level.name !== levelName);
-    _writeVmbFiles([...others, { name: levelName, mod: modName, packages: modConfig.packages(modName) }], done);
-    _addVmbDlcEntry(done);
-    _addToBootAssets(done);
 }
 
 // Deletes the level's files in the Content and takes it out of vmb's files

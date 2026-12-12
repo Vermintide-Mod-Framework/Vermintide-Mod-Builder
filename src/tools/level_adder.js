@@ -55,7 +55,7 @@ export function addLevel(modName, levelName) {
     _addToMod(modName, levelName, done);
     _linkLevels(modName, done);
     contentSetup.addEditorRequires(done);
-    contentSetup.register(modName, levelName, done);
+    contentSetup.register(modName, [levelName], done);
     _addTome(modName, levelName, done);
     _addSoundbanks(modName, levelName, done);
 
@@ -108,8 +108,9 @@ export function syncLevels(modName, hasContent) {
         _linkLevels(modName, done);
         contentSetup.addEditorRequires(done);
 
+        contentSetup.register(modName, levelNames, done);
+
         for (const levelName of levelNames) {
-            contentSetup.register(modName, levelName, done);
             _addTome(modName, levelName, done);
             _addSoundbanks(modName, levelName, done);
         }
