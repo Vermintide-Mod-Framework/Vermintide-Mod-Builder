@@ -118,10 +118,7 @@ export function register(modName, levelName, done) {
     }
 
     const others = levels.filter(level => level.name !== levelName);
-    _writeVmbFiles(
-        [...others, { name: levelName, mod: modName, packages: modConfig.levelPackages(modName, levelName) }],
-        done
-    );
+    _writeVmbFiles([...others, { name: levelName, mod: modName, packages: modConfig.packages(modName) }], done);
     _addVmbDlcEntry(done);
     _addToBootAssets(done);
 }

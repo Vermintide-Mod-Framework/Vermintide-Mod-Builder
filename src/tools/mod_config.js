@@ -5,7 +5,8 @@ import * as path from '../lib/path.js';
 import * as config from '../modules/config.js';
 
 // A mod's config.json:
-//   levels: the mod's levels, by name. A level's packages are game packages to load with it.
+//   levels: the mod's levels, by name
+//   packages: game packages to load with the mod's levels package
 //   soundbanks: the mod's sound banks, by name
 //   resolve: what vmb sync lists in sources.txt
 //   ignored_dirs: folders in the mod that build, watch and sync skip
@@ -57,15 +58,15 @@ export function rootPackages(modName) {
     return roots;
 }
 
-// The game packages config.json lists for a level, to load with it. Empty if it lists none.
-export function levelPackages(modName, levelName) {
-    const packages = read(modName).levels[levelName]?.packages ?? [];
+// The game packages to load with the mod's levels package. Empty if config.json lists none.
+export function packages(modName) {
+    const names = read(modName).packages ?? [];
 
-    if (!Array.isArray(packages) || packages.some(name => typeof name !== 'string' || !name)) {
-        throw new Error(`"levels.${levelName}.packages" in "${filePath(modName)}" must be a list of package names`);
+    if (!Array.isArray(names) || names.some(name => typeof name !== 'string' || !name)) {
+        throw new Error(`"packages" in "${filePath(modName)}" must be a list of package names`);
     }
 
-    return packages;
+    return names;
 }
 
 // false if config.json doesn't set it

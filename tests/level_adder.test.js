@@ -63,7 +63,7 @@ test("add level writes levels.lua and adds the level's Lua files, script and loc
     assert.match(levels, /definition\.package = "resource_packages\/test_mod\/levels"/);
     assert.match(
         levels,
-        /\["my_level"\] = mod\.levels:add\("my_level", with_packages\(mod:dofile\("levels\/test_mod\/my_level\/level"\), \{\}\)\)/
+        /\["my_level"\] = mod\.levels:add\("my_level", with_packages\(mod:dofile\("levels\/test_mod\/my_level\/level"\)\)\)/
     );
 
     assert.equal(

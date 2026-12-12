@@ -6,9 +6,12 @@ if not mod.levels then
 	return nil
 end
 
--- Each level gets the mod's levels package, and the packages config.json lists for it. Custom Missions Support loads
--- those packages with the level, on top of its own. It loads the levels package after them.
-local function with_packages(definition, packages)
+-- The game packages config.json lists for the mod's levels package
+local packages = {<%- packages.map(name => ` "${name}"`).join(',') %><%- packages.length ? ' ' : '' %>}
+
+-- Each level gets the mod's levels package, and those game packages on top of its own. Custom Missions Support loads
+-- the levels package after them.
+local function with_packages(definition)
 	definition.package = "<%- levelsPackage %>"
 	definition.packages = definition.packages or {}
 
@@ -21,6 +24,6 @@ end
 
 return {
 <% levels.forEach(level => { -%>
-	["<%- level.name %>"] = mod.levels:add("<%- level.name %>", with_packages(mod:dofile("<%- level.dir %>/level"), {<%- level.packages.map(name => ` "${name}"`).join(',') %><%- level.packages.length ? ' ' : '' %>})),
+	["<%- level.name %>"] = mod.levels:add("<%- level.name %>", with_packages(mod:dofile("<%- level.dir %>/level"))),
 <% }) -%>
 }

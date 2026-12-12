@@ -76,12 +76,10 @@ function writeBundle(folder, packageName, resources) {
     fs.writeFileSync(`${folder}/${bundles.nameHash(packageName)}`, Buffer.concat([header, chunk]));
 }
 
-// Sets the packages each level lists in config.json
-function levelPackages(packagesA, packagesB) {
+// Sets the game packages config.json lists for the mod
+function modPackages(packages) {
     writeFiles(modDir, {
-        'config.json': JSON.stringify({
-            levels: { level_a: { packages: packagesA }, level_b: { packages: packagesB } }
-        })
+        'config.json': JSON.stringify({ levels: { level_a: {}, level_b: {} }, packages })
     });
 }
 
@@ -137,7 +135,7 @@ test("the levels package leaves out the levels and tomes that the mod's own pack
 });
 
 test("an externalized levels package lists what the levels use, minus what's loaded when they load", async () => {
-    levelPackages(['resource_packages/levels/x', 'resource_packages/levels/y'], ['resource_packages/levels/x']);
+    modPackages(['resource_packages/levels/x']);
     writeFiles(modDir, {
         // Only the packages in config.json count
         [`levels/${MOD}/level_a/level_settings.lua`]: 'return { packages = { "resource_packages/levels/y" } }',
@@ -186,7 +184,7 @@ test("an externalized levels package lists what the levels use, minus what's loa
 });
 
 test('a game package that every level lists but the game lacks is returned', async () => {
-    levelPackages(['resource_packages/nope'], ['resource_packages/nope']);
+    modPackages(['resource_packages/nope']);
 
     assert.deepEqual((await levelsPackage.write(MOD, true)).missingPackages, ['resource_packages/nope']);
 });

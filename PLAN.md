@@ -20,6 +20,6 @@ Today each level in `config.json` has its own `packages`, and sync only leaves o
 
 ## Status
 
-- [ ] One mod-level `packages` in `config.json` replaces each level's.
-- [ ] `vmb info`, tests and docs.
-- [ ] The Red Moon Inn's `config.json`.
+- [x] One mod-level `packages` in `config.json` replaces each level's.
+- [x] `vmb info`, tests and docs.
+- [x] The Red Moon Inn's `config.json`.

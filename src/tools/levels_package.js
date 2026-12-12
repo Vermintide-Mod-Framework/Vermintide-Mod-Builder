@@ -128,7 +128,7 @@ export function packageName(modName) {
 }
 
 // Writes levels.package only if it changed, so vmb watch doesn't see a change that isn't there. With externalize, it
-// also returns the levels' packages that the game doesn't have.
+// also returns the packages in config.json that the game doesn't have.
 // What the mod's own package lists is left out. That's how a modder keeps a level out of levels.package, or adds a
 // resource the scan missed.
 export async function write(modName, externalize) {
@@ -185,26 +185,20 @@ async function _externalized(modName, levels) {
         .flatMap(([, names]) => names);
     const inModPackage = sources.resourcesUsed(modName, modNames, roots);
 
-    // All the mod's levels share the levels package, so it can only leave out game packages that every level loads.
-    // Only the packages in config.json count. The ones the level's own Lua lists load too, but sync doesn't read it.
-    const levelPackages = Object.keys(modConfig.read(modName).levels).map(levelName =>
-        modConfig.levelPackages(modName, levelName)
-    );
-    const sharedPackages = [...new Set(levelPackages.flat())].filter(name =>
-        levelPackages.every(packages => packages.includes(name))
-    );
+    // The game packages config.json lists load with the levels package
+    const modPackages = modConfig.packages(modName);
 
     const gameBundleDir = await modTools.getGameBundleDir();
     const dictionary = fs.readFileSync(path.combine(gameBundleDir, 'compression.dictionary'));
     const loaded = new Set();
     const missingPackages = [];
 
-    for (const name of [...ALWAYS_LOADED, ...sharedPackages]) {
+    for (const name of [...ALWAYS_LOADED, ...modPackages]) {
         const bundle = path.combine(gameBundleDir, bundles.nameHash(name));
 
         if (fs.existsSync(bundle)) {
             bundles.readTable(bundle, dictionary).forEach(resource => loaded.add(`${resource.type}:${resource.name}`));
-        } else if (sharedPackages.includes(name)) {
+        } else if (modPackages.includes(name)) {
             missingPackages.push(name);
         }
     }

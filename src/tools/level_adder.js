@@ -469,18 +469,15 @@ function _titleOf(levelName) {
         .join(' ');
 }
 
-// levels.lua is generated, never edited by hand. It gives every level the levels package.
+// levels.lua is generated, never edited by hand. It gives every level the levels package and config.json's packages.
 function _writeLevelsScript(modName, levelNames, done) {
     const file = modPaths.modPath(modName, `${_levelsScript(modName)}.lua`);
     const text = templates.render('mod/levels.lua', {
         modName,
         readableName: _readableName(modName),
         levelsPackage: levelsPackage.packageName(modName),
-        levels: levelNames.map(levelName => ({
-            name: levelName,
-            dir: modPaths.levelDir(modName, levelName),
-            packages: modConfig.levelPackages(modName, levelName)
-        }))
+        packages: modConfig.packages(modName),
+        levels: levelNames.map(levelName => ({ name: levelName, dir: modPaths.levelDir(modName, levelName) }))
     });
 
     if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) {
