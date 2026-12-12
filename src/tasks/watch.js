@@ -64,9 +64,6 @@ export default async function taskWatch() {
         }
     }
 
-    print.log();
-    print.log(`On changes: ${actions.join(', ')}`);
-
     let isRunning = false;
     const queue = [];
 
