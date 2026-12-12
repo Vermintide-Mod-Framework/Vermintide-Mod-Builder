@@ -53,6 +53,7 @@ test("add level makes the level's files and lists it in config.json", () => {
     assert.match(read(modDir, `${LEVEL_DIR}/world.level`), /^editor_metadata = \{/);
     assert.match(read(modDir, `${LEVEL_DIR}/level.lua`), /level_name = "levels\/test_mod\/my_level\/world"/);
     assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
+    assert.equal(modConfig.read(MOD).generate.bundle_dependencies, true);
 });
 
 test("add level writes levels.lua and adds the level's Lua files, script and localization to the mod", () => {

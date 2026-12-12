@@ -15,6 +15,7 @@ import * as config from '../modules/config.js';
 //     packages: game packages to load with the levels package
 //     levels_package: resources to add to the levels package that generate can't find
 //     externalize_dependencies: whether the levels package lists what the levels use
+//     bundle_dependencies: whether generate writes sources.txt, so build compiles the game files the mod uses
 // Missing settings (or a missing file) read as empty, and externalize_dependencies as false. root_packages stays
 // missing.
 
@@ -37,6 +38,7 @@ export function read(modName) {
     settings.generate.packages ??= [];
     settings.generate.levels_package ??= [];
     settings.generate.externalize_dependencies ??= false;
+    settings.generate.bundle_dependencies ??= false;
     return settings;
 }
 
@@ -86,6 +88,17 @@ export function packages(modName) {
 // Resources to add to the levels package that generate can't find on its own. Empty if config.json lists none.
 export function levelsPackageEntries(modName) {
     return generateList(modName, 'levels_package', 'resource paths');
+}
+
+// false if config.json doesn't set it
+export function bundleDependencies(modName) {
+    const value = read(modName).generate.bundle_dependencies;
+
+    if (typeof value !== 'boolean') {
+        throw new Error(`"generate.bundle_dependencies" in "${filePath(modName)}" must be true or false`);
+    }
+
+    return value;
 }
 
 // false if config.json doesn't set it

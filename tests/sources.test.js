@@ -332,16 +332,12 @@ test('levels_package entries are listed and followed', async () => {
     assert.ok(listed().includes('textures/crate_df.texture'));
 });
 
-test('a mod that uses no game files gets no sources.txt, but one it has is kept up to date', async () => {
+test('sources.txt of a mod that uses no game files only lists the top-level files', async () => {
     writeFiles(modDir, {
         'levels/my_mod/my_level/world.level': 'nothing\n',
         'scripts/mods/my_mod/my_mod.lua': 'print("hi")\n'
     });
 
-    assert.equal((await sources.write('my_mod')).changed, false);
-    assert.ok(!exists(modDir, 'sources.txt'));
-
-    writeFiles(modDir, { 'sources.txt': 'textures/barrel_df.texture\n' });
     await sources.write('my_mod');
     assert.deepEqual(listed(), ['global.script_flow_nodes']);
 });

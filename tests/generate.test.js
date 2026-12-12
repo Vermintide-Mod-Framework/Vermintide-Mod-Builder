@@ -37,7 +37,7 @@ async function runSync(args = []) {
 test("without the Content, vmb generate writes the mod's files and succeeds", async () => {
     assert.equal(await runSync([MOD]), 0);
     assert.equal(await runSync(), 0);
-    // The mod uses no game files
+    // bundle_dependencies is off
     assert.ok(!fs.existsSync(`${dir}/mods/${MOD}/sources.txt`));
 
     writeFiles(`${dir}/mods/${MOD}`, {
@@ -63,4 +63,23 @@ test('vmb generate deletes levels.package once the mod has no levels', async () 
 
 test('vmb generate refuses both --externalize and --no-externalize', async () => {
     assert.equal(await runSync([MOD, '--externalize', '--no-externalize']), 1);
+});
+
+test('vmb generate writes sources.txt only with bundle_dependencies on', async () => {
+    const sourcesFile = `${dir}/mods/${MOD}/sources.txt`;
+
+    assert.equal(await runSync([MOD]), 0);
+    assert.ok(!fs.existsSync(sourcesFile));
+
+    writeFiles(`${dir}/mods/${MOD}`, { 'config.json': JSON.stringify({ generate: { bundle_dependencies: true } }) });
+    assert.equal(await runSync([MOD]), 0);
+    assert.ok(fs.existsSync(sourcesFile));
+});
+
+test('vmb generate stops when externalizing is on and bundling is off', async () => {
+    writeFiles(`${dir}/mods/${MOD}`, {
+        'config.json': JSON.stringify({ levels: { my_level: {} }, generate: { externalize_dependencies: true } })
+    });
+
+    assert.equal(await runSync([MOD]), 1);
 });

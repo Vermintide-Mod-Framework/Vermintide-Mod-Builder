@@ -6,7 +6,7 @@ Write the files vmb keeps in all or specified mods, and set up their levels in t
 
 Generate writes these files in each mod. If no mod name is specified, it writes them for all mods.
 
-- `sources.txt` - the game's files the mod uses. [build](Command-Build) compiles them along with the mod.
+- `sources.txt` - the game's files the mod uses, with `bundle_dependencies` on. [build](Command-Build) compiles them along with the mod.
 - `scripts/mods/<mod_name>/levels.lua` - adds the mod's levels to Custom Missions Support.
 - `resource_packages/<mod_name>/levels.package` - the mod's levels. See The levels package below.
 
@@ -24,7 +24,9 @@ Run it:
 
 ### sources.txt
 
-A mod needs `sources.txt` to use the game's units, textures and so on, because the compiler only sees the mod's own folder. The files are taken from the Modding Tools Content.
+A mod needs `sources.txt` to bundle the game's units, textures and so on that it uses, because the compiler only sees the mod's own folder. The files are taken from the Modding Tools Content.
+
+Set `"bundle_dependencies": true` in the `generate` section of the mod's `config.json` to have generate write it. [add level](Command-Add) turns it on, since a level uses the game's skydome and environment. A mod that uses the game's files from the game's own packages, like a script mod, leaves it off.
 
 vmb looks for paths in quotes, like `"units/props/barrel_01"`, in the mod's `.lua` files and in its levels, units, materials and other asset files. It lists the game's files with those paths and the files they use in turn.
 

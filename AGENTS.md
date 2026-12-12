@@ -70,9 +70,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
   Content. Build only works with what's already there. It never changes the mod's files, only its own output: the temp
   folder, the bundle folders and the Workshop folder. When build needs something the mod doesn't have, like
   `levels.package`, it stops and says to run generate.
-- Generate lists the game files a mod uses in `sources.txt`, from the Content and `source_dirs`. It only reads the
-  engine's source types that name resources and the mod's Lua, since a script or a note in a mod can name paths the mod
-  doesn't use.
+- Generate lists the game files a mod uses in `sources.txt`, from the Content and `source_dirs`, only when the mod has
+  `bundle_dependencies` on. Whether a mod bundles the game's files or uses them from the game's packages is the
+  modder's choice, not something vmb guesses. `add level` turns it on. It only reads the engine's source types that name
+  resources and the mod's Lua, since a script or a note in a mod can name paths the mod doesn't use.
 - Every build compiles a staged copy of the mod and its `sources.txt` files in the temp folder. The copy leaves out the
   bundle folders, `ignored_dirs`, and dot files unless `include_dot_files` is set.
 - Staging writes `bundle_stripping.sjson` with the mod's `.package` files as `root_packages`, or `config.json`'s

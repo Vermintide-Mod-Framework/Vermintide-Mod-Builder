@@ -51,6 +51,13 @@ export function addLevel(modName, levelName) {
         done.push(`Listed the level in "${modConfig.filePath(modName)}"`);
     }
 
+    // A level uses the game's skydome and environment, so it doesn't build without the game's files
+    if (!settings.generate.bundle_dependencies) {
+        settings.generate.bundle_dependencies = true;
+        modConfig.write(modName, settings);
+        done.push(`Turned on bundle_dependencies in "${modConfig.filePath(modName)}"`);
+    }
+
     _writeLevelsScript(modName, Object.keys(settings.levels), done);
     _addToMod(modName, levelName, done);
     _linkLevels(modName, done);

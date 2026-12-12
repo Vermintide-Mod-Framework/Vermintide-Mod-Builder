@@ -25,7 +25,8 @@ test('a mod without config.json has empty sections', () => {
             ignore: [],
             packages: [],
             levels_package: [],
-            externalize_dependencies: false
+            externalize_dependencies: false,
+            bundle_dependencies: false
         }
     });
 });
@@ -42,7 +43,8 @@ test('missing sections are read as empty, and the others as they are', () => {
             ignore: [],
             packages: [],
             levels_package: [],
-            externalize_dependencies: false
+            externalize_dependencies: false,
+            bundle_dependencies: false
         }
     });
 });
@@ -52,7 +54,8 @@ test('create writes the empty sections once', () => {
     assert.equal(
         read(modDir, 'config.json'),
         '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"ignored_dirs": [],\n\t"generate": {\n\t\t"include": [],\n' +
-            '\t\t"ignore": [],\n\t\t"packages": [],\n\t\t"levels_package": [],\n\t\t"externalize_dependencies": false\n\t}\n}\n'
+            '\t\t"ignore": [],\n\t\t"packages": [],\n\t\t"levels_package": [],\n\t\t"externalize_dependencies": false,\n' +
+            '\t\t"bundle_dependencies": false\n\t}\n}\n'
     );
 
     writeFiles(modDir, { 'config.json': '{ "levels": { "kept": {} } }' });
@@ -70,7 +73,8 @@ test('write and read give back the same config', () => {
             ignore: ['units/**'],
             packages: ['resource_packages/levels/inn'],
             levels_package: ['units/props/barrel_01'],
-            externalize_dependencies: true
+            externalize_dependencies: true,
+            bundle_dependencies: true
         }
     };
 
