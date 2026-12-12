@@ -2,24 +2,25 @@
 
 The levels package is done. Its decisions are in AGENTS.md.
 
-## A level's packages go in config.json
+## A level's packages in config.json
 
 Sync needs the game packages each level loads, to leave out what they have. Today it reads them from `packages` in
 `level.lua` or `level_settings.lua` with a regex. Those files are the modder's, and a list built in code is read wrong.
 
-- Each level's entry in `config.json` gets `"packages": []`, the game packages to load with the level. Missing means
-  none.
-- Sync writes the list into `levels.lua`. Each level gets `packages` next to `package`. Custom Missions puts a level's
-  own fields over its `level_settings`, so the game uses this list.
-- Sync writes the list into `vmb_levels.lua` in the Content, on each level's line. `vmb_level_settings.lua` adds it to
-  the level's Content package for test runs. It stops reading `packages` from `level_settings.lua`.
-- Sync reads the list from `config.json` for externalizing. It no longer reads the level's Lua.
-- The `level_settings.lua` template drops `packages`. A `packages` left in `level_settings.lua` is ignored.
+- Each level's entry in `config.json` can have `"packages": []`. They load with the level, on top of the packages in
+  `level_settings.lua` and `levels:add`. Missing means none.
+- A level loads every package from all three lists. Custom Missions joins the packages of a level's `level_settings`
+  and its definition (done). A package listed twice is loaded once.
+- Sync adds the list to each level's `packages` in `levels.lua`, next to `package`.
+- Sync writes the list on each level's line in `vmb_levels.lua` in the Content. `vmb_level_settings.lua` adds it to the
+  level's Content package for test runs, as it does with `level_settings.lua`'s packages.
+- Externalizing only counts the packages in `config.json`. Sync no longer reads the level's Lua. A package only the Lua
+  lists still loads, but its resources stay in `levels.package`.
+- `level_settings.lua` and `levels:add` keep their `packages` as they are.
 - `vmb info` tells the modder to add a package to every level's `packages` in `config.json`.
-- Docs: Command-Add, Command-Sync, Configuration. AGENTS.md: the decision that `packages` goes in
-  `level_settings.lua`.
-- The level mods: move their `packages` from `level_settings.lua` to `config.json` by hand. Only the Red Moon Inn has
-  any.
+- Docs: Command-Add, Command-Sync, Configuration. AGENTS.md says a `packages` in `level.lua` replaces
+  `level_settings.lua`'s. That's no longer true.
+- The Red Moon Inn: add `inn_dependencies` and `inn` to its `config.json`.
 
 ## Reading .package files
 
@@ -34,8 +35,9 @@ commas.
 
 ## Status
 
+- [x] Custom Missions joins the packages of `level_settings` and the definition.
 - [ ] `packages` in `config.json`: sync writes it to `levels.lua` and `vmb_levels.lua`, and externalizing reads it.
 - [ ] Templates, `vmb info`, tests and docs.
-- [ ] The Red Moon Inn's `packages` moved to `config.json`.
+- [ ] The Red Moon Inn's `packages` added to its `config.json`.
 - [ ] `src/lib/sjson.js` with tests.
 - [ ] `levels_package.js` and `package_file.js` read with it.
