@@ -29,4 +29,4 @@ The changes:
 - [x] The metadata lookup without the walk, read once per run.
 - [x] One cache for the three scans.
 - [x] Measured again: the inn 15.8 s to 2.9 s, the mini missions 30.2 s to 9.4 s, the two small level mods about 8 s
-  to under 0.5 s. The files generate writes came out the same.
+      to under 0.5 s. The files generate writes came out the same.
