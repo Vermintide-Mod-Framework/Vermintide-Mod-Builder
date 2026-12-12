@@ -16,9 +16,9 @@ immediately.
   like any other dependency. The bank brings its metadata and streams.
 - A bank the mod's own package lists stays immediate, as anything listed there does.
 - With externalizing on, banks the game already has loaded are left out like anything else.
-- The mod's own banks are found the same way, from their own metadata.
+- The mod's own banks are found the same way. Their `.wwise_metadata` lists events in the same format.
 - The mini missions: the 21 banks leave their own package, and sync picks up the ones the levels use.
-- The Red Moon Inn: its music leaves its own package if its levels play it.
+- The Red Moon Inn: its music leaves its own package. The inn level plays `Play_red_moon_inn_music` itself.
 
 ## Escape hatches
 
