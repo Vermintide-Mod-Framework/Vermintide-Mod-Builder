@@ -31,7 +31,7 @@ export async function buildMod(toolsDir, modName, params) {
     // levels.lua gives the levels the levels package, so the levels wouldn't load without it
     const levelsPackageFile = modPaths.levelsPackage(modName);
     if (levelsPackage.hasLevels(modName) && !fs.existsSync(levelsPackageFile)) {
-        throw new Error(`Run vmb sync ${modName} to write "${levelsPackageFile}". The mod's levels need it.`);
+        throw new Error(`Run vmb generate ${modName} to write "${levelsPackageFile}". The mod's levels need it.`);
     }
 
     // Print if temp folder exists, optionally remove it

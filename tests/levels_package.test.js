@@ -15,7 +15,7 @@ const ROOM = `levels/${MOD}/rooms/room/world`;
 const PACKAGE = `resource_packages/${MOD}/levels`;
 const LEVELS_PACKAGE = `${PACKAGE}.package`;
 const MOD_PACKAGE = `resource_packages/${MOD}/${MOD}.package`;
-const HEADER = "// Written by vmb sync. Don't edit it. The next sync replaces it.\n";
+const HEADER = "// Written by vmb generate. Don't edit it. The next generate replaces it.\n";
 
 let dir, modDir, contentDir, toolsDir, gameBundleDir;
 
@@ -81,7 +81,7 @@ function writeBundle(folder, packageName, resources) {
 // Sets the game packages config.json lists for the mod
 function modPackages(packages) {
     writeFiles(modDir, {
-        'config.json': JSON.stringify({ levels: { level_a: {}, level_b: {} }, sync: { packages } })
+        'config.json': JSON.stringify({ levels: { level_a: {}, level_b: {} }, generate: { packages } })
     });
 }
 
@@ -250,7 +250,7 @@ test('levels_package entries go in the levels package, and one that names nothin
     writeFiles(modDir, {
         'config.json': JSON.stringify({
             levels: { level_a: {}, level_b: {} },
-            sync: { levels_package: ['units/spawned'] }
+            generate: { levels_package: ['units/spawned'] }
         }),
         'units/spawned.unit': '"materials/spawned"',
         'materials/spawned.material': ''
@@ -266,7 +266,7 @@ test('levels_package entries go in the levels package, and one that names nothin
     writeFiles(modDir, {
         'config.json': JSON.stringify({
             levels: { level_a: {}, level_b: {} },
-            sync: { levels_package: ['units/nothing'] }
+            generate: { levels_package: ['units/nothing'] }
         })
     });
     await assert.rejects(levelsPackage.write(MOD, false), /Nothing in the mod or the game is named "units\/nothing"/);

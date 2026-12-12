@@ -5,7 +5,7 @@ import * as cl from '../modules/cl.js';
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
 import * as soundbank from '../tools/soundbank.js';
-import * as modSync from '../tools/mod_sync.js';
+import * as modGenerate from '../tools/mod_generate.js';
 
 // Each kind takes the plain arguments after the mod's name
 const KINDS = {
@@ -57,16 +57,16 @@ async function addLevel(modName, args) {
         print.log(line);
     }
 
-    // Sync lists the new level in levels.package. The level uses the game's skydome and environment, so it needs
+    // Generate lists the new level in levels.package. The level uses the game's skydome and environment, so it needs
     // sources.txt too.
-    for (const line of await modSync.syncMod(modName)) {
+    for (const line of await modGenerate.generateMod(modName)) {
         print.log(line);
     }
 
     print.log(
         `\nIn Toolcenter, open Level Editor and then open levels/${modName}/${levelName}/world. ` +
             `To run the level from Toolcenter, add -auto-host-level ${levelName} -disable-tutorial-at-start to run parameters, then Compile and Run.\n` +
-            `Run vmb watch ${modName} to build the mod and sync it with the Toolcenter.\n` +
+            `Run vmb watch ${modName} to build the mod and generate it with the Toolcenter.\n` +
             `To play it in game, pick it through Custom Missions on the map. ` +
             `Make sure the Custom Missions Support mod appears before your mod in the list.`
     );
@@ -80,7 +80,7 @@ async function addSoundbank(modName, args) {
     await soundbank.exportBanks(modName, [soundbank.bankFromFile(args[0])]);
 
     // levels.package gets the bank if the mod's levels play it
-    for (const line of await modSync.syncMod(modName)) {
+    for (const line of await modGenerate.generateMod(modName)) {
         print.log(line);
     }
 }

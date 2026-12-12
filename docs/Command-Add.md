@@ -69,12 +69,12 @@ Make the bank in Wwise 2018.1, the version the game uses. Leave the `.bnk` file 
 
 The bank's files are written to `wwise/<mod_name>` in the mod.
 
-A mod without levels gets the bank in its own package. In a mod with levels, [sync](Command-Sync) puts it in `levels.package` if the levels play it. To load it when the game starts instead, list it under `wwise_dep` in the mod's own package.
+A mod without levels gets the bank in its own package. In a mod with levels, [generate](Command-Generate) puts it in `levels.package` if the levels play it. To load it when the game starts instead, list it under `wwise_dep` in the mod's own package.
 
 Adding a bank that's already in the mod replaces it. After changing banks in Wwise, export them again with [update](Command-Update).
 
 ### Notes
 
-- A new level also gets added to the mod's script, package and localization file. [sync](Command-Sync) puts the level itself in `levels.package`. If vmb can't add to the script or the localization file, it leaves the file as it is and prints the lines to add yourself.
+- A new level also gets added to the mod's script, package and localization file. [generate](Command-Generate) puts the level itself in `levels.package`. If vmb can't add to the script or the localization file, it leaves the file as it is and prints the lines to add yourself.
 - Don't edit `scripts/mods/<mod_name>/levels.lua`. vmb rewrites it.
-- Saving a new unit to the level's folder (terrain for example) can crash the engine. This doesn't lose any data, so simply wait a second and restart the engine if that happens. If that doesn't help, make sure you are running `vmb watch <mod_name>` or run `vmb sync <mod_name>` manually.
+- Saving a new unit to the level's folder (terrain for example) can crash the engine. This doesn't lose any data, so simply wait a second and restart the engine if that happens. If that doesn't help, make sure you are running `vmb watch <mod_name>` or run `vmb link <mod_name>` manually.

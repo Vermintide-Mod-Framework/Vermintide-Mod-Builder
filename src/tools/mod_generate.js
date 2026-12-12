@@ -9,14 +9,14 @@ import * as modPaths from './mod_paths.js';
 import * as modTools from './mod_tools.js';
 import * as sources from './sources.js';
 
-// vmb sync for one mod. Writes levels.lua, levels.package and sources.txt when they change, and deletes a
+// vmb generate for one mod. Writes levels.lua, levels.package and sources.txt when they change, and deletes a
 // levels.package left from levels that are gone. Sets up the levels in the Content if it's installed. Returns a list of
 // messages.
-export async function syncMod(modName) {
-    print.log(`\nSyncing ${modName}`);
+export async function generateMod(modName) {
+    print.log(`\nGenerating ${modName}`);
     const start = Date.now();
     const hasContent = !!(await modTools.findContentDir());
-    const { levelNames, done } = levelAdder.syncLevels(modName, hasContent);
+    const { levelNames, done } = levelAdder.generateLevels(modName, hasContent);
 
     if (levelNames.length > 0) {
         const externalize = externalizeFlag() ?? modConfig.externalizeDependencies(modName);
@@ -47,7 +47,7 @@ export async function syncMod(modName) {
         done.push(`Install the Modding Tools Content from Steam to check the game files in "${listFile}".`);
     }
 
-    done.push(`Synced ${modName} in ${((Date.now() - start) / 1000).toFixed(2)}s`);
+    done.push(`Generated ${modName} in ${((Date.now() - start) / 1000).toFixed(2)}s`);
     return done;
 }
 

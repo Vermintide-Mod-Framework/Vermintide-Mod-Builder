@@ -80,7 +80,7 @@ async function buildsAfter(base, change) {
     }
 }
 
-test('one change runs the actions once, though sync writes sources.txt in the mod', async () => {
+test('one change runs the actions once, though generate writes sources.txt in the mod', async () => {
     const modDir = setUp(dir);
 
     assert.equal(await buildsAfter(dir, useCrate(modDir)), 1);
@@ -94,7 +94,7 @@ test('watch sees changes when the mods folder is inside a folder starting with a
     assert.equal(await buildsAfter(base, useCrate(modDir)), 1);
 });
 
-test("watch runs without the Content, and sync still writes the mod's files", async () => {
+test("watch runs without the Content, and generate still writes the mod's files", async () => {
     const modDir = `${dir}/mods/${MOD}`;
     makeMod(modDir, MOD);
     writeFiles(modDir, { 'config.json': JSON.stringify({ levels: { my_level: {} } }) });
@@ -126,18 +126,18 @@ test("watch runs without the Content, and sync still writes the mod's files", as
     }
 });
 
-test('a vmb sync run by hand that changes sources.txt makes watch build', async () => {
+test('a vmb generate run by hand that changes sources.txt makes watch build', async () => {
     const modDir = setUp(dir);
     useCrate(modDir)();
 
-    // The game unit appears, as after a game update, and sync is run by hand
-    const syncByHand = () => {
+    // The game unit appears, as after a game update, and generate is run by hand
+    const generateByHand = () => {
         writeFiles(`${dir}/app/content`, { 'units/props/crate.unit': 'crate\n' });
-        childProcess.execFileSync(process.execPath, [VMB, 'sync', MOD, '--rc', dir]);
+        childProcess.execFileSync(process.execPath, [VMB, 'generate', MOD, '--rc', dir]);
     };
     fs.rmSync(`${dir}/app/content/units/props/crate.unit`);
 
-    assert.equal(await buildsAfter(dir, syncByHand), 1);
+    assert.equal(await buildsAfter(dir, generateByHand), 1);
 });
 
 test('watch builds once at start', async () => {

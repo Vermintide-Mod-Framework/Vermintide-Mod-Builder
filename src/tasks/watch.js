@@ -14,11 +14,11 @@ import * as builder from '../tools/builder.js';
 import * as levelAdder from '../tools/level_adder.js';
 import * as modConfig from '../tools/mod_config.js';
 import * as modPaths from '../tools/mod_paths.js';
-import * as modSync from '../tools/mod_sync.js';
+import * as modGenerate from '../tools/mod_generate.js';
 import * as sources from '../tools/sources.js';
 
-// In run order. sync goes first since it writes files that build reads.
-const ACTIONS = ['sync', 'build'];
+// In run order. generate goes first since it writes files that build reads.
+const ACTIONS = ['generate', 'build'];
 
 // Files the level editor writes that shouldn't trigger a rebuild: backups, the culling scene, navmesh generator files
 const EDITOR_FILES = [
@@ -47,7 +47,7 @@ export default async function taskWatch() {
     let actions;
     try {
         actions = _getActions();
-        modSync.externalizeFlag();
+        modGenerate.externalizeFlag();
     } catch (error) {
         print.error(error);
         return 1;
@@ -67,8 +67,8 @@ export default async function taskWatch() {
     let isRunning = false;
     const queue = [];
 
-    // What sync last wrote to sources.txt, levels.lua and levels.package, by file. Watch sees its own writes as changes,
-    // and those mustn't start another run. A change someone else makes to them, like a vmb sync run by hand, still
+    // What generate last wrote to sources.txt, levels.lua and levels.package, by file. Watch sees its own writes as changes,
+    // and those mustn't start another run. A change someone else makes to them, like a vmb generate run by hand, still
     // does.
     const ownWrites = new Map();
     const rememberOwnWrites = modName => {
@@ -83,8 +83,8 @@ export default async function taskWatch() {
     const isOwnWrite = file => ownWrites.has(file) && ownWrites.get(file) === _readQuietly(file);
     const runAction = async (action, modName) => {
         switch (action) {
-            case 'sync':
-                (await modSync.syncMod(modName)).forEach(line => print.log(line));
+            case 'generate':
+                (await modGenerate.generateMod(modName)).forEach(line => print.log(line));
                 break;
 
             case 'build':
@@ -155,6 +155,15 @@ export default async function taskWatch() {
 
         // Catch up on what changed while vmb watch wasn't running, like a Steam update or a level saved in the editor.
         // Before the watcher starts, so these don't count as changes.
+        try {
+            if (await modTools.findContentDir()) {
+                levelAdder.relinkLevels(modName).forEach(line => print.log(line));
+            }
+        } catch (relinkError) {
+            print.error(relinkError);
+            exitCode = 1;
+        }
+
         for (const action of startActions(actions, action => cl.get('no-initial-' + action))) {
             try {
                 await runAction(action, modName);
@@ -195,7 +204,7 @@ export default async function taskWatch() {
             }
 
             // Toolcenter only compiles a level saved in the editor once its link is made again, so that doesn't wait for
-            // sync and build
+            // generate and build
             try {
                 if (await modTools.findContentDir()) {
                     levelAdder.relinkLevels(modName).forEach(line => print.log(line));
@@ -245,12 +254,12 @@ function _readQuietly(file) {
     }
 }
 
-// sync and build, minus the ones turned off with --no-sync and --no-build
+// generate and build, minus the ones turned off with --no-generate and --no-build
 function _getActions() {
     return pickActions(action => cl.get('no-' + action));
 }
 
-// The actions to run when watch starts: the ones that aren't turned off with --no-initial-sync and --no-initial-build
+// The actions to run when watch starts: the ones that aren't turned off with --no-initial-generate and --no-initial-build
 export function startActions(actions, isTurnedOff) {
     return actions.filter(action => !isTurnedOff(action));
 }
@@ -260,7 +269,7 @@ export function pickActions(isTurnedOff) {
     const picked = ACTIONS.filter(action => !isTurnedOff(action));
 
     if (picked.length === 0) {
-        throw new Error('Leave out --no-sync or --no-build. With both, watch has nothing to do.');
+        throw new Error('Leave out --no-generate or --no-build. With both, watch has nothing to do.');
     }
 
     return picked;

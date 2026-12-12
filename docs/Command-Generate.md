@@ -1,26 +1,24 @@
 Write the files vmb keeps in all or specified mods, and set up their levels in the Modding Tools Content.
 
-    vmb sync [<mod_name1> <mod_name2>...] [--externalize] [--no-externalize]
+    vmb generate [<mod_name1> <mod_name2>...] [--externalize] [--no-externalize]
 
 ### Description
 
-Sync writes these files in each mod. If no mod name is specified, all mods will be synced.
+Generate writes these files in each mod. If no mod name is specified, it writes them for all mods.
 
 - `sources.txt` - the game's files the mod uses. [build](Command-Build) compiles them along with the mod.
 - `scripts/mods/<mod_name>/levels.lua` - adds the mod's levels to Custom Missions Support.
 - `resource_packages/<mod_name>/levels.package` - the mod's levels. See The levels package below.
 
-Don't edit these files. Sync replaces them.
+Don't edit these files. Generate replaces them.
 
-For a mod with levels, sync also sets them up for the level editor and Toolcenter again, the way [add](Command-Add) did.
+For a mod with levels, generate also sets them up for the level editor and Toolcenter again, the way [add](Command-Add) did. It doesn't make the links to the mod's folders, which [link](Command-Link) does.
 
 Run it:
 
 - When the mod starts using something new from the game.
 - After the level editor makes a level's `world.tome`.
 - After reinstalling or updating the Modding Tools Content.
-- After moving the mod's folder.
-- After changing the mod's files. Toolcenter doesn't compile such changes until the mod is synced. Compile in Toolcenter afterwards.
 
 [watch](Command-Watch) runs it when it starts and every time the mod's files change. [add level](Command-Add) runs it too.
 
@@ -34,9 +32,9 @@ A path ending with `*`, like `"units/props/inn/*"`, lists every file in that fol
 
 Folders whose names start with a dot and the mod's `ignored_dirs` aren't searched.
 
-To change what gets listed, set these in the `sync` section of the mod's `config.json`:
+To change what gets listed, set these in the `generate` section of the mod's `config.json`:
 
-    "sync": {
+    "generate": {
         "ignore": ["units/beings/enemies/**"],
         "include": ["units/props/barrel_01"]
     }
@@ -48,47 +46,47 @@ Paths can be given with or without extension. `*` matches any part of a name, `*
 
 ### The levels package
 
-A mod with levels in `config.json` gets `levels.package`. Sync deletes it once the mod has none. It lists every `.level` under `levels/<mod_name>` and their tomes. This includes levels the mod spawns from its scripts.
+A mod with levels in `config.json` gets `levels.package`. Generate deletes it once the mod has none. It lists every `.level` under `levels/<mod_name>` and their tomes. This includes levels the mod spawns from its scripts.
 
-It also lists the sound banks the levels play. A level names a sound's event, like `"Play_ambience_magnus_exterior_blend"`, not its bank. Sync looks the event up in the banks' `.wwise_metadata` files, the game's and the mod's own.
+It also lists the sound banks the levels play. A level names a sound's event, like `"Play_ambience_magnus_exterior_blend"`, not its bank. Generate looks the event up in the banks' `.wwise_metadata` files, the game's and the mod's own.
 
 The mod's own package loads when the game starts. The levels package loads only with one of the mod's levels. Custom Missions Support loads it after the game's packages for the level. So the mod's own package doesn't list levels or tomes. It keeps the levels' Lua files and pictures, which the game needs before a level loads.
 
 By default, the levels package brings everything the levels use. That includes copies of the game's resources the game already has loaded.
 
-Set `"externalize_dependencies": true` in the `sync` section of the mod's `config.json` to leave those out. Sync then lists everything the levels use in `levels.package`. It leaves out what's in these packages, which are loaded when the levels load:
+Set `"externalize_dependencies": true` in the `generate` section of the mod's `config.json` to leave those out. Generate then lists everything the levels use in `levels.package`. It leaves out what's in these packages, which are loaded when the levels load:
 
 - The packages the game always has loaded.
-- The game packages in `packages` in the `sync` section.
+- The game packages in `packages` in the `generate` section.
 - The mod's own package.
 
-`packages` in the `sync` section loads with any of the mod's levels, on top of their own packages:
+`packages` in the `generate` section loads with any of the mod's levels, on top of their own packages:
 
-    "sync": {
+    "generate": {
         "packages": ["resource_packages/levels/inn"]
     }
 
-Sync doesn't read the levels' Lua files. A package listed only in a `level_settings.lua` still loads, but sync doesn't leave out what it has.
+Generate doesn't read the levels' Lua files. A package listed only in a `level_settings.lua` still loads, but generate doesn't leave out what it has.
 
 Only what's listed goes in the bundle. This can make the mod much smaller. [info](Command-Info) shows the game packages that have the most of what's left.
 
-Run sync and build again after each game update. Until then, the mod can crash the game, because a game package may have changed.
+Run generate and build again after each game update. Until then, the mod can crash the game, because a game package may have changed.
 
 ### When the levels package gets it wrong
 
 The mod's own package loads when the game starts. The levels package loads later, with the levels.
 
-- **To load something when the game starts**, list it in the mod's own package. Sync leaves it out of `levels.package`. Do this for a level that isn't played through Custom Missions, and for a sound bank the mod plays outside its levels.
-- **To load something with the levels that sync can't find**, like a unit or a sound bank the mod's scripts use during a level, list it in `levels_package` in the `sync` section. Sync adds it to `levels.package` and follows what it uses:
+- **To load something when the game starts**, list it in the mod's own package. Generate leaves it out of `levels.package`. Do this for a level that isn't played through Custom Missions, and for a sound bank the mod plays outside its levels.
+- **To load something with the levels that generate can't find**, like a unit or a sound bank the mod's scripts use during a level, list it in `levels_package` in the `generate` section. Generate adds it to `levels.package` and follows what it uses:
 
-      "sync": {
+      "generate": {
           "levels_package": ["units/props/barrel_01", "wwise/level_magnus_tower"]
       }
 
 - **If the game crashes with "Resource not loaded"** for a resource the levels use, add it to `levels_package`.
-- **To leave out something the game loads anyway**, add it to `ignore` in the `sync` section.
+- **To leave out something the game loads anyway**, add it to `ignore` in the `generate` section.
 - **To load a whole game package with the levels**, add it to `packages`.
-- **To bundle everything the levels use**, turn off `externalize_dependencies`, or run sync with `--no-externalize`.
+- **To bundle everything the levels use**, turn off `externalize_dependencies`, or run generate with `--no-externalize`.
 
 ### Parameters
 

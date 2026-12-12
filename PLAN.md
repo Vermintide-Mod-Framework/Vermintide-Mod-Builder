@@ -21,8 +21,19 @@ that in sync, which waits for the sync scan (17 s for the inn, 35 s for the mini
   for making Toolcenter compile a saved level without watch. It needs the Content.
 - `vmb link` needs its flags in `src/flags.js`, a usage line in help, a docs page and a line in Home.md.
 
+## Sync becomes generate
+
+With linking in `vmb link`, what's left of sync writes the files vmb keeps, in the mod and in the Content.
+
+- `vmb sync` is `vmb generate`. Watch's `--no-sync` and `--no-initial-sync` are `--no-generate` and
+  `--no-initial-generate`. `config.json`'s `sync` section is `generate`.
+- Generate no longer makes the links. Watch makes them at start and on every change, `vmb add level` for a new level,
+  and `vmb link` on its own.
+- `vmb info` says which of link and generate adds back what a level is missing in the Content.
+
 ## Status
 
-- [x] Watch relinks a changed mod at once, then queues sync and build.
+- [x] Watch relinks a changed mod at once, then queues generate and build.
 - [x] Tests and docs.
 - [x] `vmb link`, with its help, docs page and tests.
+- [x] Sync is generate, and generate no longer makes the links.

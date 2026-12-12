@@ -3,35 +3,35 @@ import assert from 'node:assert/strict';
 
 import { pickActions, startActions } from '../src/tasks/watch.js';
 
-test('watch syncs, then builds', () => {
+test('watch generates, then builds', () => {
     assert.deepEqual(
         pickActions(() => false),
-        ['sync', 'build']
+        ['generate', 'build']
     );
 });
 
-test('--no-sync and --no-build take an action out', () => {
+test('--no-generate and --no-build take an action out', () => {
     assert.deepEqual(
         pickActions(action => action === 'build'),
-        ['sync']
+        ['generate']
     );
     assert.deepEqual(
-        pickActions(action => action === 'sync'),
+        pickActions(action => action === 'generate'),
         ['build']
     );
 });
 
 test('both turned off is an error', () => {
-    assert.throws(() => pickActions(() => true), /Leave out --no-sync or --no-build/);
+    assert.throws(() => pickActions(() => true), /Leave out --no-generate or --no-build/);
 });
 
-test('--no-initial-sync and --no-initial-build skip an action when watch starts', () => {
+test('--no-initial-generate and --no-initial-build skip an action when watch starts', () => {
     assert.deepEqual(
-        startActions(['sync', 'build'], action => action === 'build'),
-        ['sync']
+        startActions(['generate', 'build'], action => action === 'build'),
+        ['generate']
     );
     assert.deepEqual(
-        startActions(['build'], action => action === 'sync'),
+        startActions(['build'], action => action === 'generate'),
         ['build']
     );
 });

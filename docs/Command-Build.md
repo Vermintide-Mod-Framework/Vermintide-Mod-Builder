@@ -9,9 +9,9 @@ Build and copy the bundle to the bundle folder (specified in the .cfg file, defa
 
 A .cfg file (`itemV2.cfg` by default, or specified with `--cfg`) needs to be in the folder with the mod's source code and have `published_id` line in it.
 
-Mods with `sources.txt` are built together with the game's files listed in it. See [sync](Command-Sync).
+Mods with `sources.txt` are built together with the game's files listed in it. See [generate](Command-Generate).
 
-A mod with levels needs `levels.package`. If it's missing, run [sync](Command-Sync) first.
+A mod with levels needs `levels.package`. If it's missing, run [generate](Command-Generate) first.
 
 ### Parameters
 

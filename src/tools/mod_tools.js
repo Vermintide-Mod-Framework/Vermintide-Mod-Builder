@@ -227,7 +227,7 @@ export async function getModToolsDir() {
 }
 
 // Returns the Content's "content" folder, from Steam or the fallback path. Throws if it isn't installed. Once found,
-// it's kept in config, where the level and sync code reads it.
+// it's kept in config, where the level and generate code reads it.
 export async function getContentDir() {
     if (config.has('contentDir')) {
         return config.get('contentDir');

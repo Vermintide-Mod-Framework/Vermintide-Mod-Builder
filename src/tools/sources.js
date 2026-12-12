@@ -10,7 +10,7 @@ import * as modConfig from './mod_config.js';
 
 // Lets mods use game resources from the Modding Tools Content and the folders in source_dirs.
 //
-// vmb sync scans the mod's files for resource paths like "units/props/barrel_01", finds them in the source
+// vmb generate scans the mod's files for resource paths like "units/props/barrel_01", finds them in the source
 // folders, scans those in turn, and writes the result to sources.txt. We can't use the compiler's
 // dependency_database.db for this: it lists what the game loads, not what the compiler reads (texture categories,
 // shader nodes, units that use another unit's mesh, etc).
@@ -261,15 +261,15 @@ export async function sourceRoots() {
     return roots;
 }
 
-// "ignore" and "include" in config.json's sync section.
+// "ignore" and "include" in config.json's generate section.
 // ignore: files to skip, along with everything they reference. For resources the mod loads from game packages.
 // include: files to add even though nothing references them, like a path the mod's Lua builds at runtime.
 // Patterns are resource paths with an optional extension. * matches within a name, ** matches any number of
 // folders. ignore beats include.
 function _resolveSettings(modName) {
     const settings = {
-        ignore: modConfig.syncList(modName, 'ignore', 'resource paths'),
-        include: modConfig.syncList(modName, 'include', 'resource paths')
+        ignore: modConfig.generateList(modName, 'ignore', 'resource paths'),
+        include: modConfig.generateList(modName, 'include', 'resource paths')
     };
 
     settings.levelsPackage = modConfig.levelsPackageEntries(modName);
@@ -324,10 +324,10 @@ function _filesNamed(reference, sourceRoots, listings) {
     return files;
 }
 
-// Syncs stagingDir with the mod's files plus everything in sources.txt
+// Copies the mod's files and everything in sources.txt to stagingDir, and deletes the rest there
 export async function stage(modName, stagingDir) {
     const modDir = config.modDir(modName);
-    // sync doesn't list what the ignored_dirs use, so they can't be compiled
+    // generate doesn't list what the ignored_dirs use, so they can't be compiled
     const skippedDirs = [...(await modTools.getBundleDirs(modName)), ...modConfig.ignoredDirs(modName)];
     const gameFiles = hasList(modName) ? _filesListed(_listFile(modName), await _getRoots()) : [];
 
@@ -453,7 +453,7 @@ function _filesListed(listFile, { hasContent, sourceRoots }) {
         }
 
         if (!root) {
-            throw new Error(`"${relative}" in "${listFile}" is in none of the source folders. Run vmb sync again.`);
+            throw new Error(`"${relative}" in "${listFile}" is in none of the source folders. Run vmb generate again.`);
         }
 
         listed.push({ relative, file: path.combine(root, relative) });

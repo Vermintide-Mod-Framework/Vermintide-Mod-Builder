@@ -4,7 +4,7 @@ import * as cl from '../modules/cl.js';
 
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
-import * as modSync from '../tools/mod_sync.js';
+import * as modGenerate from '../tools/mod_generate.js';
 import * as soundbank from '../tools/soundbank.js';
 
 const KINDS = {
@@ -48,7 +48,7 @@ async function removeLevel(modName, levelName) {
     }
 
     // levels.package and sources.txt follow what's left
-    for (const line of await modSync.syncMod(modName)) {
+    for (const line of await modGenerate.generateMod(modName)) {
         print.log(line);
     }
 }
@@ -61,7 +61,7 @@ async function removeSoundbank(modName, bankName) {
     }
 
     // levels.package and sources.txt follow what's left
-    for (const line of await modSync.syncMod(modName)) {
+    for (const line of await modGenerate.generateMod(modName)) {
         print.log(line);
     }
 }

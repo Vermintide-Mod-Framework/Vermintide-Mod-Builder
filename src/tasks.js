@@ -10,7 +10,7 @@ import info from './tasks/info.js';
 import add from './tasks/add.js';
 import remove from './tasks/remove.js';
 import update from './tasks/update.js';
-import sync from './tasks/sync.js';
+import generate from './tasks/generate.js';
 import link from './tasks/link.js';
 import selfUpdate from './tasks/self_update.js';
 
@@ -53,7 +53,7 @@ export const tasks = {
     update,
 
     // Writes each mod's sources.txt, levels.lua and levels.package, and sets up its levels in the Content
-    sync,
+    generate,
 
     // Makes the mods' links in the Content again, so Toolcenter compiles their levels
     link,

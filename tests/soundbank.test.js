@@ -112,7 +112,7 @@ test('add soundbank lists the bank in config.json and the packages, and links it
     assert.match(read(content, LEVEL_PACKAGE), /wwise_dep = \[\n\t"wwise\/test_mod\/beeps"\n\]/);
     assert.ok(exists(content, `${WWISE}/beeps.wwise_bank`));
 
-    // A mod with levels gets the bank in levels.package from sync
+    // A mod with levels gets the bank in levels.package from generate
     assert.doesNotMatch(read(modDir, MOD_PACKAGE), /wwise_dep/);
 });
 
@@ -193,7 +193,7 @@ test('add soundbank needs the files Wwise writes next to the bank, and a valid n
     assert.deepEqual(modConfig.read(MOD).soundbanks, {});
 });
 
-test('sync and add level list the banks from config.json in the level packages', () => {
+test('generate and add level list the banks from config.json in the level packages', () => {
     add('beeps');
     // A bank that isn't in config.json
     writeFiles(modDir, { [`${WWISE}/other.wwise_dep`]: '' });
@@ -201,7 +201,7 @@ test('sync and add level list the banks from config.json in the level packages',
     assert.match(read(content, LEVEL_PACKAGE), /"wwise\/test_mod\/beeps"/);
 
     fs.writeFileSync(content + '/' + LEVEL_PACKAGE, read(content, LEVEL_PACKAGE).replace(/wwise_dep = \[[^\]]*\]/, ''));
-    levelAdder.syncLevels(MOD, true);
+    levelAdder.generateLevels(MOD, true);
     assert.match(read(content, LEVEL_PACKAGE), /"wwise\/test_mod\/beeps"/);
     assert.doesNotMatch(read(content, LEVEL_PACKAGE), /other/);
 });

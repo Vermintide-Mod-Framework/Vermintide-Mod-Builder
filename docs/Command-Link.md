@@ -11,7 +11,7 @@ Run it:
 - After moving a mod's folder or the folder of all your mods. The old links point at a folder that's gone, and the level editor crashes on them.
 - To make Toolcenter compile a level you saved in the editor, without running [watch](Command-Watch). Toolcenter only notices changes in a linked folder when the link is made again. Compile in Toolcenter afterwards.
 
-[watch](Command-Watch) does the same every time a mod's files change, and [sync](Command-Sync) does it along with everything else.
+[watch](Command-Watch) does the same every time a mod's files change. [add level](Command-Add) makes the links for a new level.
 
 ### Notes
 

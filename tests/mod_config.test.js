@@ -20,7 +20,7 @@ test('a mod without config.json has empty sections', () => {
         levels: {},
         soundbanks: {},
         ignored_dirs: [],
-        sync: {
+        generate: {
             include: [],
             ignore: [],
             packages: [],
@@ -37,7 +37,7 @@ test('missing sections are read as empty, and the others as they are', () => {
         levels: { my_level: {} },
         soundbanks: {},
         ignored_dirs: [],
-        sync: {
+        generate: {
             include: [],
             ignore: [],
             packages: [],
@@ -51,7 +51,7 @@ test('create writes the empty sections once', () => {
     assert.equal(modConfig.create('my_mod'), true);
     assert.equal(
         read(modDir, 'config.json'),
-        '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"ignored_dirs": [],\n\t"sync": {\n\t\t"include": [],\n' +
+        '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"ignored_dirs": [],\n\t"generate": {\n\t\t"include": [],\n' +
             '\t\t"ignore": [],\n\t\t"packages": [],\n\t\t"levels_package": [],\n\t\t"externalize_dependencies": false\n\t}\n}\n'
     );
 
@@ -65,7 +65,7 @@ test('write and read give back the same config', () => {
         levels: { a: {}, b: {} },
         soundbanks: { beeps: {} },
         ignored_dirs: ['art'],
-        sync: {
+        generate: {
             include: [],
             ignore: ['units/**'],
             packages: ['resource_packages/levels/inn'],

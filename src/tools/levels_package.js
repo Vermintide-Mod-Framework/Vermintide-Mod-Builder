@@ -1,4 +1,4 @@
-// The levels package is resource_packages/<mod>/levels.package. vmb sync writes it whole for every mod with levels.
+// The levels package is resource_packages/<mod>/levels.package. vmb generate writes it whole for every mod with levels.
 //
 // The mod's own package loads when the game starts. The levels package loads later, with any of the mod's levels.
 // levels.lua gives each level the package. Custom Missions Support loads it after the game's packages for the level.
@@ -112,7 +112,7 @@ const ALWAYS_LOADED = [
     ].map(dlc => `resource_packages/dlcs/${dlc}`)
 ];
 
-const HEADER = "// Written by vmb sync. Don't edit it. The next sync replaces it.";
+const HEADER = "// Written by vmb generate. Don't edit it. The next generate replaces it.";
 
 // Types in the mod's own package that use no other resources
 const NO_DEPENDENCIES = ['lua', 'mod', 'package'];

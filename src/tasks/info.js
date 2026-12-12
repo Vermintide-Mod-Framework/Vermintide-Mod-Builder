@@ -165,7 +165,7 @@ async function packageLines(modName) {
         ...suggestions.packages.map(
             ({ name, count, size }) => `  ${name} (${count} resources, ${Math.round(size / 1e6)} MB)`
         ),
-        'To leave one out of levels.package, add it to "packages" in the sync section of config.json and run vmb sync. ' +
+        'To leave one out of levels.package, add it to "packages" in the generate section of config.json and run vmb generate. ' +
             'The game then loads the whole package with the levels.'
     ];
 }
@@ -184,10 +184,14 @@ export function levelLines(modName, levelNames) {
             }
 
             const missing = levelAdder.missingSetup(modName, levelName);
+            const commands = [
+                ...(missing.some(item => item.startsWith('link to ')) ? [`vmb link ${modName}`] : []),
+                ...(missing.some(item => !item.startsWith('link to ')) ? [`vmb generate ${modName}`] : [])
+            ];
 
             return missing.length === 0
                 ? `  ${levelName}`
-                : `  ${levelName} - missing from the Modding Tools Content (${missing.join(', ')}). Run vmb sync ${modName}`;
+                : `  ${levelName} - missing from the Modding Tools Content (${missing.join(', ')}). Run ${commands.join(' and ')}.`;
         })
     ];
 }

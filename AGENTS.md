@@ -37,8 +37,8 @@ tests for new behaviour in `tests/`.
 - Don't add migration code between alpha versions.
 - In the Content, vmb keeps its setup in files of its own. It only adds two hooks to Steam's files: an entry in
   `scripts/settings/dlc_settings.lua` and one in `resource_packages/boot_assets.package`.
-- `vmb remove` goes by `config.json`. `add` doesn't clean anything up. `sync` only deletes `levels.package`, once a mod
-  has no levels.
+- `vmb remove` goes by `config.json`. `add` doesn't clean anything up. `generate` only deletes `levels.package`, once a
+  mod has no levels.
 - Output goes through `src/print.js`: `print.log`, `print.warn` and `print.error`, never `console` directly.
 - A task returns its exit code. vmb never calls `process.exit`: Node exits once nothing is left running, so a command
   must not leave a process, timer or watcher open. `vmb watch` keeps running through its watchers.
@@ -52,10 +52,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### Mods
 
-- A mod's `config.json` lists its levels and sound banks, and holds `ignored_dirs`, `root_packages` and the `sync`
+- A mod's `config.json` lists its levels and sound banks, and holds `ignored_dirs`, `root_packages` and the `generate`
   section: `include`, `ignore`, `packages`, `levels_package` and `externalize_dependencies`. vmb goes by it to know
   what a mod has, never by the mod's files. A missing setting, or a missing file, reads as empty.
-- vmb owns `scripts/mods/<mod>/levels.lua`, `resource_packages/<mod>/levels.package` and `sources.txt`. Sync writes
+- vmb owns `scripts/mods/<mod>/levels.lua`, `resource_packages/<mod>/levels.package` and `sources.txt`. Generate writes
   them whole. Everything else in a mod is the mod's. vmb makes a file only when it's missing and never edits one that
   exists, apart from adding entries to the mod's script, package and localization.
 - `vmb create` always uploads a new Workshop item. It can't reuse an existing one.
@@ -66,13 +66,13 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### Building
 
-- Sync may change the mod's files. It writes `sources.txt`, `levels.lua` and `levels.package`, and the setup in the
+- Generate may change the mod's files. It writes `sources.txt`, `levels.lua` and `levels.package`, and the setup in the
   Content. Build only works with what's already there. It never changes the mod's files, only its own output: the temp
   folder, the bundle folders and the Workshop folder. When build needs something the mod doesn't have, like
-  `levels.package`, it stops and says to run sync.
-- Sync lists the game files a mod uses in `sources.txt`, from the Content and `source_dirs`. It only reads the engine's
-  source types that name resources and the mod's Lua, since a script or a note in a mod can name paths the mod doesn't
-  use.
+  `levels.package`, it stops and says to run generate.
+- Generate lists the game files a mod uses in `sources.txt`, from the Content and `source_dirs`. It only reads the
+  engine's source types that name resources and the mod's Lua, since a script or a note in a mod can name paths the mod
+  doesn't use.
 - Every build compiles a staged copy of the mod and its `sources.txt` files in the temp folder. The copy leaves out the
   bundle folders, `ignored_dirs`, and dot files unless `include_dot_files` is set.
 - Staging writes `bundle_stripping.sjson` with the mod's `.package` files as `root_packages`, or `config.json`'s
@@ -91,35 +91,35 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - `level_settings.lua` is read in the game and in Toolcenter test runs, so it can't use the mod or read the game's
   `LevelSettings`: test runs load it before the game defines its own levels. `packages` goes there. Test runs add them
   to the level's Content package instead of replacing it. A `packages` field in `level.lua` only reaches the game.
-- `sync.packages` in `config.json` is one list for the whole mod: game packages that load with the levels package. vmb
-  adds it to every level's packages, which Custom Missions joins with the level's own. Sync never reads the level's
-  Lua.
+- `generate.packages` in `config.json` is one list for the whole mod: game packages that load with the levels package.
+  vmb adds it to every level's packages, which Custom Missions joins with the level's own. Generate never reads the
+  level's Lua.
 - A new level gets question mark pictures in its folder. vmb copies them as they are, and the modder overwrites the
   PNGs. Their names include the mod's name, since level names only have to be unique within a mod.
 - A level name the game or another mod already uses is refused. The game's names come from the files it loads levels
   from, DLCs included, not from every Lua file.
-- Every level needs its own occlusion culling tome. A package can't list one before the editor computes it, so sync
+- Every level needs its own occlusion culling tome. A package can't list one before the editor computes it, so generate
   lists it once `world.tome` exists.
 - A mod's levels and tomes go in `levels.package`, not the mod's own package. It loads with the levels, after the game's
   packages for the level. One package serves all the mod's levels, so shared resources aren't bundled twice.
 - With `externalize_dependencies`, `levels.package` has `IGNORE_DEPENDENCIES` and lists what the levels use, minus
   what's loaded by then. The engine only loads a package once everything it uses is loaded, so this can't work in a
-  package that loads at game start. It's off by default, since a game update can break such a mod until it's synced and
-  built again.
+  package that loads at game start. It's off by default, since a game update can break such a mod until generate and
+  build run again.
 - That list comes from the same scan as `sources.txt`, plus the mod's own files and the Modding Tools' `core`. It
   doesn't follow `.texture` files, which name their source image, or the editors' own files, which name preview files.
   A unit's `.flow` isn't listed, since it's compiled into the unit.
 - Whatever the mod's own package lists stays out of `levels.package`. That's the modder's way to keep a level out of
   it, or to add a resource the scan missed. There's no setting for either.
 - `vmb remove` goes by `config.json` and updates it last, so a failed remove can be run again. It keeps the level's
-  folder and the Content's link to it. It runs sync afterwards. `add` and `sync` don't clean up stale levels.
+  folder and the Content's link to it. It runs generate afterwards. `add` and `generate` don't clean up stale levels.
 
 ### The Content
 
-- The Content is only needed for levels and sound banks. Without it, sync sets up nothing there. It only searches
+- The Content is only needed for levels and sound banks. Without it, generate sets up nothing there. It only searches
   `source_dirs` and keeps the files `sources.txt` lists that it can't check.
-- Toolcenter's compiler only sees changes in a linked folder when the link is made again, so sync always makes the
-  links again.
+- Toolcenter's compiler only sees changes in a linked folder when the link is made again. Watch makes the links again
+  on every change, and `vmb link` does it on its own. Generate doesn't touch them.
 - `editor_requires.lua` is added when it's missing. Without it, the level editor's Path Generator fails.
 - Toolcenter test runs have no mods. vmb's files in the Content do what Custom Missions does in the game, then call the
   level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `conflict_directors()`, `statistics()` and
@@ -128,8 +128,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
   `require` of a missing file crashes.
 - Test runs skip two statistics Custom Missions adds: the completed difficulty, whose nil value crashed a won level,
   and the mission streak, whose careers other DLCs add later.
-- A Content changed by a Steam update or set up by an older alpha is fixed by hand or by sync. There's no migration
-  code for it.
+- A Content changed by a Steam update or set up by an older alpha is fixed by hand, or by link and generate. There's no
+  migration code for it.
 
 ### Sound banks
 
@@ -143,15 +143,15 @@ covers the area. Add a decision below when it isn't obvious from the code.
   each bank's events, and follow them to the bank. Events only Lua names aren't followed.
 - A mod with levels gets its banks in `levels.package` that way. `add soundbank` only lists a bank in the mod's own
   package for a mod without levels.
-- `sync.levels_package` in `config.json` adds what the scan can't find to `levels.package`. The mod's own package is for
-  what loads at game start.
+- `generate.levels_package` in `config.json` adds what the scan can't find to `levels.package`. The mod's own package is
+  for what loads at game start.
 
 ### Watch
 
-- `vmb watch` runs sync and build, in that order, at start and on a changed mod. `--no-sync` and `--no-build` turn
-  one off.
+- `vmb watch` runs generate and build, in that order, at start and on a changed mod. `--no-generate` and `--no-build`
+  turn one off.
 - On a change, watch first makes the mod's links in the Content again, on their own. Toolcenter needs that to compile
-  a level saved in the editor, and it shouldn't wait for the sync scan and the build.
+  a level saved in the editor, and it shouldn't wait for the generate scan and the build.
 - It skips its own writes to `sources.txt`, `levels.lua` and `levels.package`, the editor's working files and dot
   files. It waits until a changed file stops changing.
 

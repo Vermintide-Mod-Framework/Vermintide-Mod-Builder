@@ -1,4 +1,4 @@
-// vmb sync when the Modding Tools Content isn't installed
+// vmb generate when the Modding Tools Content isn't installed
 
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import fs from 'node:fs';
 
 import * as cl from '../src/modules/cl.js';
 import * as config from '../src/modules/config.js';
-import taskSync from '../src/tasks/sync.js';
+import taskGenerate from '../src/tasks/generate.js';
 import * as levelAdder from '../src/tools/level_adder.js';
 import { makeTempDir, removeTempDir, makeMod, writeFiles } from './helpers.js';
 
@@ -19,9 +19,9 @@ beforeEach(() => {
 });
 afterEach(() => removeTempDir(dir));
 
-// Runs vmb sync with a Content folder that doesn't exist
+// Runs vmb generate with a Content folder that doesn't exist
 async function runSync(args = []) {
-    cl.init(['sync', ...args]);
+    cl.init(['generate', ...args]);
     await config.readData({
         mods_dir: `${dir}/mods`,
         template_dir: `${dir}/template`,
@@ -31,10 +31,10 @@ async function runSync(args = []) {
     await config.parseData();
     config.set('contentDir', undefined);
 
-    return taskSync();
+    return taskGenerate();
 }
 
-test("without the Content, vmb sync writes the mod's files and succeeds", async () => {
+test("without the Content, vmb generate writes the mod's files and succeeds", async () => {
     assert.equal(await runSync([MOD]), 0);
     assert.equal(await runSync(), 0);
     // The mod uses no game files
@@ -53,7 +53,7 @@ test("without the Content, vmb sync writes the mod's files and succeeds", async 
     );
 });
 
-test('vmb sync deletes levels.package once the mod has no levels', async () => {
+test('vmb generate deletes levels.package once the mod has no levels', async () => {
     const levelsPackage = `${dir}/mods/${MOD}/resource_packages/${MOD}/levels.package`;
     writeFiles(`${dir}/mods/${MOD}`, { [`resource_packages/${MOD}/levels.package`]: 'level = [ "a" ]' });
 
@@ -61,6 +61,6 @@ test('vmb sync deletes levels.package once the mod has no levels', async () => {
     assert.ok(!fs.existsSync(levelsPackage));
 });
 
-test('vmb sync refuses both --externalize and --no-externalize', async () => {
+test('vmb generate refuses both --externalize and --no-externalize', async () => {
     assert.equal(await runSync([MOD, '--externalize', '--no-externalize']), 1);
 });

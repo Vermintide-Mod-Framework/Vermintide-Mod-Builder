@@ -1,21 +1,21 @@
 import * as print from '../print.js';
 
 import * as modTools from '../tools/mod_tools.js';
-import * as modSync from '../tools/mod_sync.js';
+import * as modGenerate from '../tools/mod_generate.js';
 
 // Writes each mod's sources.txt, levels.lua and levels.package, and sets up its levels in the Content.
-// Without mod names, syncs every mod.
-export default async function taskSync() {
+// Without mod names, generates every mod.
+export default async function taskGenerate() {
     let exitCode = 0;
 
     const modNames = await modTools.getModNames();
     if (modNames.length === 0) {
-        print.log(`No mods to sync`);
+        print.log(`No mods to generate`);
         return exitCode;
     }
 
     try {
-        modSync.externalizeFlag();
+        modGenerate.externalizeFlag();
     } catch (error) {
         print.error(error);
         return 1;
@@ -29,9 +29,9 @@ export default async function taskSync() {
         }
 
         try {
-            (await modSync.syncMod(modName)).forEach(line => print.log(line));
-        } catch (syncError) {
-            print.error(syncError);
+            (await modGenerate.generateMod(modName)).forEach(line => print.log(line));
+        } catch (generateError) {
+            print.error(generateError);
             exitCode = 1;
         }
     }

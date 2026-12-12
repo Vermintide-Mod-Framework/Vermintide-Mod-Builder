@@ -34,7 +34,7 @@ const BUILD_FLAGS = {
     core: {}
 };
 
-const SYNC_FLAGS = {
+const GENERATE_FLAGS = {
     externalize: {},
     'no-externalize': {}
 };
@@ -57,17 +57,17 @@ const COMMAND_FLAGS = {
         ...BUILD_FLAGS,
         id: { value: true },
         'no-workshop': {},
-        ...SYNC_FLAGS,
-        'no-sync': {},
+        ...GENERATE_FLAGS,
+        'no-generate': {},
         'no-build': {},
-        'no-initial-sync': {},
+        'no-initial-generate': {},
         'no-initial-build': {}
     },
     info: { 'show-cfg': {} },
     add: {},
     remove: {},
     update: {},
-    sync: SYNC_FLAGS,
+    generate: GENERATE_FLAGS,
     link: {},
     'self-update': { pre: {} }
 };

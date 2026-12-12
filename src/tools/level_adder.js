@@ -10,7 +10,7 @@ import * as modConfig from './mod_config.js';
 import * as modPaths from './mod_paths.js';
 import * as templates from './templates.js';
 
-// vmb add level, remove level and sync: the level's files in the mod, and the links to them in the Content.
+// vmb add level, remove level and generate: the level's files in the mod, and the links to them in the Content.
 //
 // Level files live in the mod under levels/<mod>/<level>. The Content gets a junction levels/<mod> to that folder,
 // so the editor works on the mod's files directly. wwise/<mod> is linked the same way if the mod has it, and its
@@ -86,9 +86,9 @@ export function removeSoundbankFromLevels(modName, bankResource, done) {
     }
 }
 
-// Rewrites levels.lua for every level in config.json. With the Content, also makes the links again and re-adds anything
-// missing there. Returns the level names and messages.
-export function syncLevels(modName, hasContent) {
+// Rewrites levels.lua for every level in config.json. With the Content, also re-adds anything missing there, apart from
+// the links, which vmb link makes. Returns the level names and messages.
+export function generateLevels(modName, hasContent) {
     const done = [];
     const levelNames = Object.keys(modConfig.read(modName).levels);
 
@@ -105,7 +105,6 @@ export function syncLevels(modName, hasContent) {
     _writeLevelsScript(modName, levelNames, done);
 
     if (hasContent) {
-        _linkLevels(modName, done);
         contentSetup.addEditorRequires(done);
 
         contentSetup.register(modName, levelNames, done);
@@ -150,7 +149,7 @@ export function removeLevel(modName, levelName) {
         done.push(`Kept ${kept.join(' and ')}. Delete ${them} if you don't need ${them}.`);
     }
 
-    // Sync lists every level in the levels folder, until the mod has none in config.json
+    // Generate lists every level in the levels folder, until the mod has none in config.json
     if (fs.existsSync(levelFolder) && Object.keys(settings.levels).length > 0) {
         done.push(`The level stays in levels.package until you delete its folder.`);
     }
@@ -158,7 +157,7 @@ export function removeLevel(modName, levelName) {
     return done;
 }
 
-// Returns what vmb sync would add to the Content for this level. Empty when it's all set up.
+// Returns what vmb generate would add to the Content for this level. Empty when it's all set up.
 export function missingSetup(modName, levelName) {
     const folder = `levels/${modName}`;
     let target = null;
@@ -302,7 +301,7 @@ function _pictures(modName, levelName) {
 
 // Adds the level's Lua files and pictures to the mod's package, the levels.lua dofile to the mod's script, and the
 // level's name and description to the localization. Skips anything that's already there and any file the mod doesn't
-// have. The level itself goes in the levels package, which vmb sync writes.
+// have. The level itself goes in the levels package, which vmb generate writes.
 function _addToMod(modName, levelName, done) {
     const levelResource = modPaths.levelResource(modName, levelName);
     const displayName = `level_${levelName}`;
@@ -492,7 +491,7 @@ function _levelsScript(modName) {
     return `scripts/mods/${modName}/levels`;
 }
 
-// The levels.lua that sync writes
+// The levels.lua that generate writes
 export function levelsScriptFile(modName) {
     return modPaths.modPath(modName, `${_levelsScript(modName)}.lua`);
 }

@@ -49,7 +49,7 @@ function listed() {
 }
 
 function setSync(settings) {
-    writeFiles(modDir, { 'config.json': JSON.stringify({ levels: {}, sync: settings }) });
+    writeFiles(modDir, { 'config.json': JSON.stringify({ levels: {}, generate: settings }) });
 }
 
 test('lists what the mod refers to and what that refers to, and never game Lua or packages', async () => {
@@ -114,7 +114,7 @@ test('ignore wins over include', async () => {
 test("a setting that isn't a list of paths is an error", async () => {
     setSync({ ignore: 'units/**' });
 
-    await assert.rejects(sources.resolve('my_mod'), /"sync\.ignore" .* must be a list of resource paths/);
+    await assert.rejects(sources.resolve('my_mod'), /"generate\.ignore" .* must be a list of resource paths/);
 });
 
 test("the mod's own copy of a game file isn't listed, and is the one staged", async () => {
@@ -323,7 +323,7 @@ test("a sound event in the mod's level lists the game bank that has it, but one 
 
 test('levels_package entries are listed and followed', async () => {
     writeFiles(modDir, {
-        'config.json': JSON.stringify({ levels: {}, sync: { levels_package: ['units/extra/crate'] } })
+        'config.json': JSON.stringify({ levels: {}, generate: { levels_package: ['units/extra/crate'] } })
     });
 
     await sources.resolve('my_mod');

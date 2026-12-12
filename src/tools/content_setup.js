@@ -19,7 +19,7 @@ import * as templates from './templates.js';
 //   one of each per level. The game finds terror events by that file name. It calls the level's toolcenter.lua.
 // vmb changes two Steam-owned files, only to load its own: dlc_settings.lua gets a DLCSettings.vmb entry that loads
 // vmb's package and files, and boot_assets.package lists vmb's package next to the other DLCs'. The game can only
-// load a DLC package that boot_assets.package lists. Add and sync put both back after an update.
+// load a DLC package that boot_assets.package lists. Add and generate put both back after an update.
 //
 // Don't put level packages in resource_packages/levels/debug. The game drops those levels from its level list and
 // then crashes at level end when it looks up their statistics.

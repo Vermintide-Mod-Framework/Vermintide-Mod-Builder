@@ -24,14 +24,14 @@ export default function taskHelp(taskName) {
                 '  vmb add     soundbank <mod_name> <file_path>\n\n' +
                 '  vmb update  soundbank <mod_name> [<bank_name>]\n\n' +
                 '  vmb remove  {level|soundbank} <mod_name> <asset_name>\n\n' +
-                '  vmb sync    [<mod_name1> <mod_name2>...] [--externalize] [--no-externalize]\n\n' +
+                '  vmb generate    [<mod_name1> <mod_name2>...] [--externalize] [--no-externalize]\n\n' +
                 '  vmb link    [<mod_name1> <mod_name2>...]\n\n' +
                 '  vmb build   [<mod_name1> <mod_name2>...] [--ignore-errors] [--verbose] [--clean] [--id <item_id>]\n' +
                 '                                           [--no-workshop] [--source] [--core]\n\n' +
                 '  vmb watch   [<mod_name1> <mod_name2>...] [--ignore-errors] [--verbose] [--clean] [--id <item_id>]\n' +
                 '                                           [--no-workshop] [--source] [--core]\n' +
-                '                                           [--externalize] [--no-externalize] [--no-sync] [--no-build]\n' +
-                '                                           [--no-initial-sync] [--no-initial-build]\n\n' +
+                '                                           [--externalize] [--no-externalize] [--no-generate] [--no-build]\n' +
+                '                                           [--no-initial-generate] [--no-initial-build]\n\n' +
                 '  vmb info    [<mod_name1> <mod_name2>...] [--show-cfg]\n\n' +
                 '  vmb publish <mod_name> [-d <description>] [-t <title>] [-l <language>] [-v {private|public|friends|keep_as_is}]\n' +
                 '                         [-c <content_folder>] [--tags "<tag1>; <tag2>;..."]\n' +
