@@ -95,6 +95,12 @@ test('include takes what matches and follows it, with * for part of a name', asy
     assert.ok(!files.includes('units/extra/crate.bsi'), 'only the .unit matches *.unit');
 });
 
+test('include stops on a name that matches nothing', async () => {
+    setSync({ include: ['units/extra/crate', 'units/misspelled'] });
+
+    await assert.rejects(sources.write('my_mod'), /Nothing in the game is named "units\/misspelled"/);
+});
+
 test('include without a wildcard takes the resource with every extension', async () => {
     setSync({ include: ['units/extra/crate'] });
     await sources.write('my_mod');

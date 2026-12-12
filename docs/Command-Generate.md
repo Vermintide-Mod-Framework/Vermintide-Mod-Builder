@@ -42,7 +42,7 @@ To change what gets listed, set these in the `generate` section of the mod's `co
     }
 
 - `ignore` - files to leave out, along with everything they use. Use it for files the mod loads from the game's packages.
-- `include` - files to add even though nothing uses them, e.g. a path the mod's Lua builds at runtime.
+- `include` - files to add even though nothing uses them, e.g. a path the mod's Lua builds at runtime. Generate stops on a name that matches nothing.
 
 Paths can be given with or without extension. `*` matches any part of a name, `**` any number of folders.
 

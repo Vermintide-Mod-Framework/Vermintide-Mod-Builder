@@ -24,4 +24,4 @@ game files it doesn't need. A weapon mod without levels, whose units use game ma
 - [x] `bundle_dependencies` in `config.json`, read by generate, set by `vmb add level`.
 - [x] The check with `externalize_dependencies`.
 - [x] Tests and docs.
-- [ ] The mods: the four level mods turned on, Unreal Tournament's `sources.txt` deleted.
+- [x] The mods: the four level mods turned on, Unreal Tournament's `sources.txt` deleted.

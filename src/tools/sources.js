@@ -129,6 +129,17 @@ export async function write(modName, cache = newScanCache()) {
     const { hasContent, sourceRoots } = await _getRoots();
     const settings = _generateSettings(modName);
 
+    // A misspelled name would otherwise be skipped without a word. Without the Content, it can't be checked.
+    if (hasContent) {
+        for (const pattern of settings.include) {
+            if (_filesNamed(pattern, sourceRoots, cache.listings).length === 0) {
+                throw new Error(
+                    `Nothing in the game is named "${pattern}". Fix it in "${modConfig.filePath(modName)}".`
+                );
+            }
+        }
+    }
+
     // Without the Content, the files sources.txt lists from it can't be checked, so they stay listed
     const unchecked = hasContent || !hasList(modName) ? [] : _listedNowhere(listFile, sourceRoots);
 
