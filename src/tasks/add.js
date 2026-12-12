@@ -66,7 +66,7 @@ async function addLevel(modName, args) {
     print.log(
         `\nIn Toolcenter, open Level Editor and then open levels/${modName}/${levelName}/world. ` +
             `To run the level from Toolcenter, add -auto-host-level ${levelName} -disable-tutorial-at-start to run parameters, then Compile and Run.\n` +
-            `Run vmb watch ${modName} to build the mod and generate it with the Toolcenter.\n` +
+            `Run vmb watch ${modName} while you work on the level. It builds the mod and makes Toolcenter compile your saves.\n` +
             `To play it in game, pick it through Custom Missions on the map. ` +
             `Make sure the Custom Missions Support mod appears before your mod in the list.`
     );
