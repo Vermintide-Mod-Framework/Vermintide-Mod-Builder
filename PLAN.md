@@ -16,8 +16,13 @@ that in sync, which waits for the sync scan (17 s for the inn, 35 s for the mini
   own files and the level packages, not the junctions.
 - Limit: sync's other Content writes, like a new tome in a level's Content package, still come with the full sync.
 - Docs: Command-Watch. AGENTS.md: the watch decisions.
+- `vmb link [<mod_name1> <mod_name2>...]` does the same on its own, with the same function, and nothing else. Without
+  names, it links every mod with levels in `config.json`, as sync does. It's for after moving a mod or the repo, and
+  for making Toolcenter compile a saved level without watch. It needs the Content.
+- `vmb link` needs its flags in `src/flags.js`, a usage line in help, a docs page and a line in Home.md.
 
 ## Status
 
 - [x] Watch relinks a changed mod at once, then queues sync and build.
 - [x] Tests and docs.
+- [ ] `vmb link`, with its help, docs page and tests.
