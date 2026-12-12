@@ -17,7 +17,7 @@ The program reads configuration file .vmbrc every time it starts. Some of these 
 
 Each mod has its own settings in `config.json` in its folder.
 
-- `"levels": {}` - the mod's levels. See [add](Command-Add).
+- `"levels": {}` - the mod's levels. See [add](Command-Add). A level's `"packages": []` are game packages to load with it. See [sync](Command-Sync).
 - `"soundbanks": {}` - the mod's sound banks, each with its `.bnk` file relative to the mod's folder. See [add](Command-Add).
 - `"resolve": {}` - what goes in `sources.txt`. See [sync](Command-Sync).
 - `"externalize_dependencies": false` - set to `true` to leave the game's loaded resources out of the levels package. See [sync](Command-Sync).

@@ -63,7 +63,7 @@ test("add level writes levels.lua and adds the level's Lua files, script and loc
     assert.match(levels, /definition\.package = "resource_packages\/test_mod\/levels"/);
     assert.match(
         levels,
-        /\["my_level"\] = mod\.levels:add\("my_level", with_levels_package\(mod:dofile\("levels\/test_mod\/my_level\/level"\)\)\)/
+        /\["my_level"\] = mod\.levels:add\("my_level", with_packages\(mod:dofile\("levels\/test_mod\/my_level\/level"\), \{\}\)\)/
     );
 
     assert.equal(
@@ -186,7 +186,7 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     assert.match(terrorEvents, /Application\.can_get\("lua", "levels\/test_mod\/my_level\/toolcenter"\) and require/);
     assert.match(terrorEvents, /\ttoolcenter\.terror_events\(events\)\n/);
 
-    assert.match(read(content, VMB_LEVELS), /\n\t\{ name = "my_level", mod = "test_mod" \},\n/);
+    assert.match(read(content, VMB_LEVELS), /\n\t\{ name = "my_level", mod = "test_mod", packages = \{\} \},\n/);
 
     const vmbPackage = read(content, VMB_PACKAGE);
     assert.match(vmbPackage, /"scripts\/settings\/dlcs\/vmb\/\*"/);

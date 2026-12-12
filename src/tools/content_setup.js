@@ -4,6 +4,7 @@ import * as path from '../lib/path.js';
 import * as packageFile from '../lib/package_file.js';
 import { newlineOf } from '../lib/str.js';
 
+import * as modConfig from './mod_config.js';
 import * as modPaths from './mod_paths.js';
 import * as templates from './templates.js';
 
@@ -47,8 +48,14 @@ function _terrorEventsResource(levelName) {
 // The levels in vmb_levels.lua: [{ name, mod }]
 function _readLevels() {
     return Array.from(
-        _readIfExists(modPaths.contentPath(VMB_LEVELS)).matchAll(/\{ name = "([a-z0-9_]+)", mod = "([^"]+)" \}/g),
-        ([, name, mod]) => ({ name, mod })
+        _readIfExists(modPaths.contentPath(VMB_LEVELS)).matchAll(
+            /\{ name = "([a-z0-9_]+)", mod = "([^"]+)"(?:, packages = \{([^}]*)\})? \}/g
+        ),
+        ([, name, mod, packages = '']) => ({
+            name,
+            mod,
+            packages: Array.from(packages.matchAll(/"([^"]+)"/g), ([, packageName]) => packageName)
+        })
     );
 }
 
@@ -111,7 +118,10 @@ export function register(modName, levelName, done) {
     }
 
     const others = levels.filter(level => level.name !== levelName);
-    _writeVmbFiles([...others, { name: levelName, mod: modName }], done);
+    _writeVmbFiles(
+        [...others, { name: levelName, mod: modName, packages: modConfig.levelPackages(modName, levelName) }],
+        done
+    );
     _addVmbDlcEntry(done);
     _addToBootAssets(done);
 }

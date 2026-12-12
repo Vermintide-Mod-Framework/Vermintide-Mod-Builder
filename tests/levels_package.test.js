@@ -76,10 +76,12 @@ function writeBundle(folder, packageName, resources) {
     fs.writeFileSync(`${folder}/${bundles.nameHash(packageName)}`, Buffer.concat([header, chunk]));
 }
 
-function levelSettings(levelName, packages) {
-    const list = packages.map(name => `"${name}"`).join(', ');
+// Sets the packages each level lists in config.json
+function levelPackages(packagesA, packagesB) {
     writeFiles(modDir, {
-        [`levels/${MOD}/${levelName}/level_settings.lua`]: `return {\n\tpackages = { ${list} },\n}\n`
+        'config.json': JSON.stringify({
+            levels: { level_a: { packages: packagesA }, level_b: { packages: packagesB } }
+        })
     });
 }
 
@@ -98,20 +100,6 @@ test('readTable reads the type, name and size of each resource in a bundle', () 
     assert.deepEqual(bundles.readTable(`${dir}/${bundles.nameHash('some_package')}`), [
         { type: bundles.nameHash('unit'), name: bundles.nameHash('units/a'), size: 10 },
         { type: bundles.nameHash('material'), name: bundles.nameHash('materials/b'), size: 20 }
-    ]);
-});
-
-test("a level's packages come from level.lua before level_settings.lua, and Lua comments are ignored", () => {
-    levelSettings('level_a', ['resource_packages/a']);
-    assert.deepEqual(levelsPackage.levelSettingsPackages(MOD, 'level_a'), ['resource_packages/a']);
-
-    writeFiles(modDir, {
-        [`levels/${MOD}/level_a/level.lua`]:
-            '-- packages = { "resource_packages/not_this" }\nreturn {\n\tpackages = { "resource_packages/b", \'resource_packages/c\' },\n}\n'
-    });
-    assert.deepEqual(levelsPackage.levelSettingsPackages(MOD, 'level_a'), [
-        'resource_packages/b',
-        'resource_packages/c'
     ]);
 });
 
@@ -134,7 +122,7 @@ test('the levels package lists every level and tome under the levels folder', as
 test("the levels package leaves out the levels and tomes that the mod's own package lists", async () => {
     writeFiles(modDir, {
         [`${WORLD_B}.tome`]: 'tome',
-        [MOD_PACKAGE]: `level = [\n\t"${WORLD_B}"\n]\n\ntome = [\n\t"${WORLD_B}"\n]\n`
+        [MOD_PACKAGE]: `level = [\n\t"${WORLD_B}",\n\t/* "${ROOM}" */\n]\n\ntome = [\n\t"${WORLD_B}"\n]\n`
     });
 
     await levelsPackage.write(MOD, false);
@@ -149,9 +137,11 @@ test("the levels package leaves out the levels and tomes that the mod's own pack
 });
 
 test("an externalized levels package lists what the levels use, minus what's loaded when they load", async () => {
-    levelSettings('level_a', ['resource_packages/levels/x', 'resource_packages/levels/y']);
-    levelSettings('level_b', ['resource_packages/levels/x']);
+    levelPackages(['resource_packages/levels/x', 'resource_packages/levels/y'], ['resource_packages/levels/x']);
     writeFiles(modDir, {
+        // Only the packages in config.json count
+        [`levels/${MOD}/level_a/level_settings.lua`]: 'return { packages = { "resource_packages/levels/y" } }',
+        [`levels/${MOD}/level_b/level_settings.lua`]: 'return { packages = { "resource_packages/levels/y" } }',
         [`${WORLD_A}.level`]: '"units/always" "units/from_x" "units/from_y" "units/own" "units/game" "core/units/c"',
         [`${WORLD_A}.tome`]: '',
         [`${WORLD_A}.NavData`]: '',
@@ -196,8 +186,7 @@ test("an externalized levels package lists what the levels use, minus what's loa
 });
 
 test('a game package that every level lists but the game lacks is returned', async () => {
-    levelSettings('level_a', ['resource_packages/nope']);
-    levelSettings('level_b', ['resource_packages/nope']);
+    levelPackages(['resource_packages/nope'], ['resource_packages/nope']);
 
     assert.deepEqual((await levelsPackage.write(MOD, true)).missingPackages, ['resource_packages/nope']);
 });

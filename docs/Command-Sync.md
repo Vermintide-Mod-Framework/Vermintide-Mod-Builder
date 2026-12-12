@@ -57,8 +57,18 @@ By default, the levels package brings everything the levels use. That includes c
 Set `"externalize_dependencies": true` in the mod's `config.json` to leave those out. Sync then lists everything the levels use in `levels.package`. It leaves out what's in these packages, which are loaded when the levels load:
 
 - The packages the game always has loaded.
-- The game packages that every level lists in `packages` in its `level_settings.lua`.
+- The game packages that every level lists in `packages` in `config.json`.
 - The mod's own package.
+
+A level's `packages` in `config.json` load with it, on top of the ones in its `level_settings.lua`:
+
+    "levels": {
+        "my_level": {
+            "packages": ["resource_packages/levels/inn"]
+        }
+    }
+
+Sync doesn't read the level's Lua files. A package listed only in `level_settings.lua` still loads, but sync doesn't leave out what it has.
 
 Only what's listed goes in the bundle. This can make the mod much smaller. [info](Command-Info) shows the game packages that have the most of what's left.
 

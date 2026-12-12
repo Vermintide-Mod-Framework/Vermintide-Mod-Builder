@@ -86,8 +86,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
   change, not a playable level.
 - `level_settings.lua` is read in the game and in Toolcenter test runs, so it can't use the mod or read the game's
   `LevelSettings`: test runs load it before the game defines its own levels. `packages` goes there. Test runs add them
-  to the level's Content package instead of replacing it. A `packages` field in `level.lua` only reaches the game, and
-  replaces `level_settings.lua`'s there.
+  to the level's Content package instead of replacing it. A `packages` field in `level.lua` only reaches the game.
+- A level's packages in `config.json` load on top of those in `level_settings.lua` and `level.lua`. Custom Missions
+  joins all the lists. Sync only reads `config.json`'s, since the Lua files are the modder's.
 - A new level gets question mark pictures in its folder. vmb copies them as they are, and the modder overwrites the
   PNGs. Their names include the mod's name, since level names only have to be unique within a mod.
 - A level name the game or another mod already uses is refused. The game's names come from the files it loads levels

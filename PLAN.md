@@ -36,8 +36,8 @@ commas.
 ## Status
 
 - [x] Custom Missions joins the packages of `level_settings` and the definition.
-- [ ] `packages` in `config.json`: sync writes it to `levels.lua` and `vmb_levels.lua`, and externalizing reads it.
-- [ ] Templates, `vmb info`, tests and docs.
-- [ ] The Red Moon Inn's `packages` added to its `config.json`.
-- [ ] `src/lib/sjson.js` with tests.
-- [ ] `levels_package.js` and `package_file.js` read with it.
+- [x] `packages` in `config.json`: sync writes it to `levels.lua` and `vmb_levels.lua`, and externalizing reads it.
+- [x] Templates, `vmb info`, tests and docs.
+- [x] The Red Moon Inn's `packages` added to its `config.json`.
+- [x] `src/lib/sjson.js` with tests.
+- [x] `levels_package.js` and `package_file.js` read with it.

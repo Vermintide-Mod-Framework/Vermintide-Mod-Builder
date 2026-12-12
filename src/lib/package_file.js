@@ -2,6 +2,7 @@
 
 import fs from 'node:fs';
 
+import * as sjson from './sjson.js';
 import { newlineOf } from './str.js';
 
 // Adds an entry to a list, creating the list if needed. Returns false if the entry was already there.
@@ -9,8 +10,15 @@ export function addToList(packageFile, listName, entry) {
     const text = fs.readFileSync(packageFile, 'utf8');
     const newline = newlineOf(text);
     const match = new RegExp(`(^|\\n)${listName}\\s*=\\s*\\[[^\\]]*`).exec(text);
+    let lists;
 
-    if (match?.[0].includes(`"${entry}"`)) {
+    try {
+        lists = sjson.parse(text);
+    } catch (error) {
+        throw new Error(`Can't read "${packageFile}": ${error.message}`, { cause: error });
+    }
+
+    if (Array.isArray(lists[listName]) && lists[listName].includes(entry)) {
         return false;
     }
 

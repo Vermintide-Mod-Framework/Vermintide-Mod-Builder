@@ -15,8 +15,8 @@ test('levels.lua lists every level, and none without levels', () => {
         readableName: 'My Mod',
         levelsPackage: 'resource_packages/my_mod/levels',
         levels: [
-            { name: 'a', dir: 'levels/my_mod/a' },
-            { name: 'b', dir: 'levels/my_mod/b' }
+            { name: 'a', dir: 'levels/my_mod/a', packages: [] },
+            { name: 'b', dir: 'levels/my_mod/b', packages: ['resource_packages/x', 'resource_packages/y'] }
         ]
     };
     const text = templates.render('mod/levels.lua', data);
@@ -26,7 +26,7 @@ test('levels.lua lists every level, and none without levels', () => {
     assert.match(text, /definition\.package = "resource_packages\/my_mod\/levels"/);
     assert.match(
         text,
-        /return \{\n\t\["a"\] = mod\.levels:add\("a", with_levels_package\(mod:dofile\("levels\/my_mod\/a\/level"\)\)\),\n\t\["b"\] = .*\n\}\n$/
+        /return \{\n\t\["a"\] = mod\.levels:add\("a", with_packages\(mod:dofile\("levels\/my_mod\/a\/level"\), \{\}\)\),\n\t\["b"\] = mod\.levels:add\("b", with_packages\(mod:dofile\("levels\/my_mod\/b\/level"\), \{ "resource_packages\/x", "resource_packages\/y" \}\)\),\n\}\n$/
     );
 
     const empty = templates.render('mod/levels.lua', { ...data, levels: [] });
@@ -51,12 +51,15 @@ test('the statistics file adds statistics for each level in vmb_levels.lua, then
 test('vmb_levels.lua lists one level per line, as vmb reads it back', () => {
     const text = templates.render('content/vmb_levels.lua', {
         levels: [
-            { name: 'a', mod: 'm' },
-            { name: 'b', mod: 'm' }
+            { name: 'a', mod: 'm', packages: [] },
+            { name: 'b', mod: 'm', packages: ['p/x', 'p/y'] }
         ]
     });
 
-    assert.match(text, /\nreturn \{\n\t\{ name = "a", mod = "m" \},\n\t\{ name = "b", mod = "m" \},\n\}\n$/);
+    assert.match(
+        text,
+        /\nreturn \{\n\t\{ name = "a", mod = "m", packages = \{\} \},\n\t\{ name = "b", mod = "m", packages = \{ "p\/x", "p\/y" \} \},\n\}\n$/
+    );
 });
 
 test('the template comments are left out of the files', () => {

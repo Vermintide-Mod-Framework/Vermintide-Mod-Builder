@@ -11,6 +11,7 @@ import fs from 'node:fs';
 
 import * as path from '../lib/path.js';
 import * as bundles from '../lib/bundles.js';
+import * as sjson from '../lib/sjson.js';
 
 import * as config from '../modules/config.js';
 
@@ -172,9 +173,10 @@ async function _externalized(modName, levels) {
         .flatMap(([, names]) => names);
     const inModPackage = sources.resourcesUsed(modName, modNames, roots);
 
-    // All the mod's levels share the levels package, so it can only leave out game packages that every level loads
+    // All the mod's levels share the levels package, so it can only leave out game packages that every level loads.
+    // Only the packages in config.json count. The ones the level's own Lua lists load too, but sync doesn't read it.
     const levelPackages = Object.keys(modConfig.read(modName).levels).map(levelName =>
-        levelSettingsPackages(modName, levelName)
+        modConfig.levelPackages(modName, levelName)
     );
     const sharedPackages = [...new Set(levelPackages.flat())].filter(name =>
         levelPackages.every(packages => packages.includes(name))
@@ -211,7 +213,7 @@ async function _externalized(modName, levels) {
 export async function suggestPackages(modName, count = 3) {
     const file = modPaths.levelsPackage(modName);
 
-    if (!fs.existsSync(file) || !/^IGNORE_DEPENDENCIES = true$/m.test(fs.readFileSync(file, 'utf8'))) {
+    if (_readPackage(file).IGNORE_DEPENDENCIES !== true) {
         return null;
     }
 
@@ -244,29 +246,6 @@ export async function suggestPackages(modName, count = 3) {
 
     ranked.sort((a, b) => b.count - a.count);
     return { listed: listed.size, packages: ranked.slice(0, count) };
-}
-
-// The game packages a level loads, from "packages" in its level.lua, or else in its level_settings.lua. The game uses
-// level.lua's list over level_settings.lua's. Lua comments are ignored.
-export function levelSettingsPackages(modName, levelName) {
-    const dir = modPaths.modPath(modName, modPaths.levelDir(modName, levelName));
-
-    for (const fileName of ['level.lua', 'level_settings.lua']) {
-        const file = path.combine(dir, fileName);
-
-        if (!fs.existsSync(file)) {
-            continue;
-        }
-
-        const text = fs.readFileSync(file, 'utf8').replace(/--[^\n]*/g, '');
-        const match = /\bpackages\s*=\s*\{([^}]*)\}/.exec(text);
-
-        if (match) {
-            return [...match[1].matchAll(/"([^"]+)"|'([^']+)'/g)].map(entry => entry[1] ?? entry[2]);
-        }
-    }
-
-    return [];
 }
 
 // Every .level under levels/<mod>/, without the extension. Skips folders that start with a dot and the mod's
@@ -321,19 +300,24 @@ function _text(modName, externalize, lists) {
 
 // The lists in a .package file, like { lua: ["scripts/mods/my_mod/*"] }. Empty if the file doesn't exist.
 function _readLists(file) {
-    const lists = {};
+    return Object.fromEntries(
+        Object.entries(_readPackage(file))
+            .filter(([, value]) => Array.isArray(value))
+            .map(([type, entries]) => [type, entries.filter(entry => typeof entry === 'string')])
+    );
+}
 
+// Empty if the file doesn't exist
+function _readPackage(file) {
     if (!fs.existsSync(file)) {
-        return lists;
+        return {};
     }
 
-    const text = fs.readFileSync(file, 'utf8').replace(/\/\/[^\n]*/g, '');
-
-    for (const [, type, entries] of text.matchAll(/(?:^|\n)\s*([a-z_]+)\s*=\s*\[([^\]]*)\]/g)) {
-        (lists[type] ??= []).push(...[...entries.matchAll(/"([^"]+)"/g)].map(entry => entry[1]));
+    try {
+        return sjson.parse(fs.readFileSync(file, 'utf8'));
+    } catch (error) {
+        throw new Error(`Can't read "${file}": ${error.message}`, { cause: error });
     }
-
-    return lists;
 }
 
 // The package name of each game bundle file, from the Content's package files. Without the Content, vmb info shows the

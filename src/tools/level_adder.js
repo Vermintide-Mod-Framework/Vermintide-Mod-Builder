@@ -471,7 +471,11 @@ function _writeLevelsScript(modName, levelNames, done) {
         modName,
         readableName: _readableName(modName),
         levelsPackage: levelsPackage.packageName(modName),
-        levels: levelNames.map(levelName => ({ name: levelName, dir: modPaths.levelDir(modName, levelName) }))
+        levels: levelNames.map(levelName => ({
+            name: levelName,
+            dir: modPaths.levelDir(modName, levelName),
+            packages: modConfig.levelPackages(modName, levelName)
+        }))
     });
 
     if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) {
