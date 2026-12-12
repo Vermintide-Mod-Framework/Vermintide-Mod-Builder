@@ -109,6 +109,47 @@ test("the bundle folder gets the new build even when the Workshop folder's old f
     assert.deepEqual(fs.readdirSync(`${modDir}/bundleV2`).sort(), ['0123abcd.mod_bundle', 'my_mod.mod']);
 });
 
+test("a build doesn't change the mod's own files, only its bundle folder", async t => {
+    cl.init(['build']);
+    await config.readData({ mods_dir: dir, template_dir: dir });
+    await config.parseData();
+    cfg.init();
+    writeFiles(modDir, {
+        'my_mod.mod': 'mod',
+        'config.json': '{ "levels": { "my_level": {} } }',
+        'sources.txt': '',
+        'levels/my_mod/my_level/world.level': 'level',
+        'resource_packages/my_mod/levels.package': 'level = [ "levels/my_mod/my_level/world" ]',
+        'resource_packages/my_mod/my_mod.package': 'mod = [ "my_mod" ]',
+        'scripts/mods/my_mod/levels.lua': 'levels',
+        'scripts/mods/my_mod/my_mod.lua': 'lua'
+    });
+
+    // Every file outside the bundle folder, with its contents and time
+    const modFiles = () =>
+        fs
+            .readdirSync(modDir, { recursive: true, withFileTypes: true })
+            .filter(entry => entry.isFile() && !entry.parentPath.replace(/\\/g, '/').includes('/bundleV2'))
+            .map(entry => {
+                const file = `${entry.parentPath}/${entry.name}`;
+                return [file, fs.readFileSync(file, 'utf8'), fs.statSync(file).mtimeMs];
+            })
+            .sort();
+    const before = modFiles();
+
+    t.mock.method(childProcess, 'spawn', (exe, args) => {
+        const argument = name => args[args.indexOf(name) + 1];
+        writeFiles(argument('--data-dir'), { 'processed_bundles.csv': 'bundle,resource,type,bytes\nabc,r,t,10\n' });
+        writeFiles(argument('--bundle-dir'), { '0123abcd': 'bundle' });
+        return fakeProcess(process => process.emit('close', 0));
+    });
+
+    await builder.buildMod(`${dir}/sdk`, 'my_mod', { copySource: true });
+
+    assert.ok(exists(modDir, 'bundleV2/0123abcd.mod_bundle'));
+    assert.deepEqual(modFiles(), before);
+});
+
 test('a mod without sources.txt is built from the staging folder, without its ignored_dirs', async t => {
     cl.init(['build']);
     await config.readData({ mods_dir: dir, template_dir: dir });

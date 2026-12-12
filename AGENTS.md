@@ -66,7 +66,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### Building
 
-- `vmb sync` writes every file vmb keeps in a mod. Build only compiles the mod as it is and never writes to it.
+- Sync may change the mod's files. It writes `sources.txt`, `levels.lua` and `levels.package`, and the setup in the
+  Content. Build only works with what's already there. It never changes the mod's files, only its own output: the temp
+  folder, the bundle folders and the Workshop folder. When build needs something the mod doesn't have, like
+  `levels.package`, it stops and says to run sync.
 - Sync lists the game files a mod uses in `sources.txt`, from the Content and `source_dirs`. It only reads the engine's
   source types that name resources and the mod's Lua, since a script or a note in a mod can name paths the mod doesn't
   use.
