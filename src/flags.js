@@ -68,6 +68,7 @@ const COMMAND_FLAGS = {
     remove: {},
     update: {},
     sync: SYNC_FLAGS,
+    link: {},
     'self-update': { pre: {} }
 };
 

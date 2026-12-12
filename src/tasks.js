@@ -11,6 +11,7 @@ import add from './tasks/add.js';
 import remove from './tasks/remove.js';
 import update from './tasks/update.js';
 import sync from './tasks/sync.js';
+import link from './tasks/link.js';
 import selfUpdate from './tasks/self_update.js';
 
 export const tasks = {
@@ -53,6 +54,9 @@ export const tasks = {
 
     // Writes each mod's sources.txt, levels.lua and levels.package, and sets up its levels in the Content
     sync,
+
+    // Makes the mods' links in the Content again, so Toolcenter compiles their levels
+    link,
 
     // Replaces vmb with the newest release from GitHub
     'self-update': selfUpdate

@@ -19,6 +19,7 @@ A Windows CLI program created to ease the ever-growing pain of creating, buildin
 - [update](Command-Update) - export a mod's sound banks again
 - [remove](Command-Remove) - remove a level or a sound bank from a mod
 - [sync](Command-Sync) - write the files vmb keeps in a mod, and set up its levels in the Modding Tools Content
+- [link](Command-Link) - make a mod's links in the Modding Tools Content again
 - [self-update](Command-Self-update) - update vmb to the newest release
 
 ### Parameters

@@ -1,0 +1,64 @@
+// vmb link
+
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+import * as cl from '../src/modules/cl.js';
+import * as config from '../src/modules/config.js';
+import taskLink from '../src/tasks/link.js';
+import * as levelAdder from '../src/tools/level_adder.js';
+import { makeTempDir, removeTempDir, makeContent, makeMod, writeFiles } from './helpers.js';
+
+const MOD = 'test_mod';
+const OTHER = 'other_mod';
+
+let dir, content;
+beforeEach(() => {
+    dir = makeTempDir();
+    content = `${dir}/app/content`;
+    makeContent(content);
+    writeFiles(content, { 'scripts/boot.lua': '' });
+    makeMod(`${dir}/mods/${MOD}`, MOD);
+    makeMod(`${dir}/mods/${OTHER}`, OTHER);
+
+    config.set('modsDir', `${dir}/mods`, 'contentDir', content);
+    levelAdder.addLevel(MOD, 'my_level');
+});
+afterEach(() => removeTempDir(dir));
+
+async function runLink(args = [], contentDir = `${dir}/app/`) {
+    cl.init(['link', ...args]);
+    cl.setPlainArgs(args);
+    await config.readData({
+        mods_dir: `${dir}/mods`,
+        template_dir: `${dir}/template`,
+        use_fallback: true,
+        fallback_content_dir: contentDir
+    });
+    await config.parseData();
+    config.set('contentDir', undefined);
+
+    return taskLink();
+}
+
+const linkId = modName => fs.lstatSync(`${content}/levels/${modName}`, { bigint: true }).ino;
+
+test('vmb link makes the links of every mod with levels again', async () => {
+    const before = linkId(MOD);
+
+    assert.equal(await runLink(), 0);
+    assert.notEqual(linkId(MOD), before);
+    assert.ok(!fs.existsSync(`${content}/levels/${OTHER}`));
+});
+
+test('vmb link links only the named mods, and a named mod without levels is fine', async () => {
+    const before = linkId(MOD);
+
+    assert.equal(await runLink([OTHER]), 0);
+    assert.equal(linkId(MOD), before);
+});
+
+test('vmb link fails without the Content', async () => {
+    assert.equal(await runLink([MOD], `${dir}/no_content/`), 1);
+});

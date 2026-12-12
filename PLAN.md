@@ -25,4 +25,4 @@ that in sync, which waits for the sync scan (17 s for the inn, 35 s for the mini
 
 - [x] Watch relinks a changed mod at once, then queues sync and build.
 - [x] Tests and docs.
-- [ ] `vmb link`, with its help, docs page and tests.
+- [x] `vmb link`, with its help, docs page and tests.
