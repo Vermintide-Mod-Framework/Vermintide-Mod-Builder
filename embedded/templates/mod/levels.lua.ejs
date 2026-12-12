@@ -6,11 +6,10 @@ if not mod.levels then
 	return nil
 end
 
--- The game packages in the generate section of config.json, for the mod's levels package
+-- Game packages to load with the levels, from config.json
 local packages = {<%- packages.map(name => ` "${name}"`).join(',') %><%- packages.length ? ' ' : '' %>}
 
--- Each level gets the mod's levels package, and those game packages on top of its own. Custom Missions Support loads
--- the levels package after them.
+-- Adds the levels package and the game packages to a level. Custom Missions Support loads the game packages first.
 local function with_packages(definition)
 	definition.package = "<%- levelsPackage %>"
 	definition.packages = definition.packages or {}
