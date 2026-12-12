@@ -112,7 +112,7 @@ const ALWAYS_LOADED = [
     ].map(dlc => `resource_packages/dlcs/${dlc}`)
 ];
 
-const HEADER = "// Written by vmb generate. Don't edit it. The next generate replaces it.";
+const HEADER = '// Written by vmb generate. To change it, edit config.json and run vmb generate.';
 
 // Types in the mod's own package that use no other resources
 const NO_DEPENDENCIES = ['lua', 'mod', 'package'];
@@ -310,7 +310,7 @@ function _text(modName, externalize, lists) {
     let text = `${HEADER}\n`;
 
     if (externalize) {
-        text += `// externalize_dependencies is on. Only what's listed here goes in the bundle.\n\nIGNORE_DEPENDENCIES = true\n`;
+        text += `// The bundle has only what this file lists, since externalize_dependencies is on.\n\nIGNORE_DEPENDENCIES = true\n`;
     }
 
     text += `\npackage = [\n\t"${packageName(modName)}"\n]\n`;

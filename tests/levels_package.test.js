@@ -15,7 +15,7 @@ const ROOM = `levels/${MOD}/rooms/room/world`;
 const PACKAGE = `resource_packages/${MOD}/levels`;
 const LEVELS_PACKAGE = `${PACKAGE}.package`;
 const MOD_PACKAGE = `resource_packages/${MOD}/${MOD}.package`;
-const HEADER = "// Written by vmb generate. Don't edit it. The next generate replaces it.\n";
+const HEADER = '// Written by vmb generate. To change it, edit config.json and run vmb generate.\n';
 
 let dir, modDir, contentDir, toolsDir, gameBundleDir;
 
@@ -176,7 +176,7 @@ test("an externalized levels package lists what the levels use, minus what's loa
     assert.deepEqual(result.missingPackages, []);
     assert.equal(
         read(modDir, LEVELS_PACKAGE),
-        `${HEADER}// externalize_dependencies is on. Only what's listed here goes in the bundle.\n\n` +
+        `${HEADER}// The bundle has only what this file lists, since externalize_dependencies is on.\n\n` +
             `IGNORE_DEPENDENCIES = true\n\npackage = [\n\t"${PACKAGE}"\n]\n\n` +
             `level = [\n\t"${WORLD_A}"\n\t"${WORLD_B}"\n\t"${ROOM}"\n]\n\n` +
             `material = [\n\t"materials/own"\n]\n\nnavdata = [\n\t"${WORLD_A}"\n]\n\n` +
