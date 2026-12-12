@@ -2,32 +2,40 @@
 
 The levels package, the `.package` parser and the mod's `packages` list are done. Their decisions are in AGENTS.md.
 
-## Sound banks in the levels package
+The mod's own package loads immediately, at game start. `levels.package` loads late, with the levels. Externalizing
+only decides whether `levels.package` leaves out what the game already has.
 
-A level plays sounds by event name, so sync can't find the banks a level needs. Today they're listed in the mod's own
-package, which loads at game start and can't leave anything out. The mini missions list 21 game banks there: 508 MB
-loaded from game start, and 8 of the banks are copies of ones the game always has loaded.
+## Sound banks the levels use
 
-- A mod with levels gets its banks in `levels.package`, so they load with the levels.
-- The mod's own banks: sync lists every bank in `config.json`'s `soundbanks` in `levels.package`. `vmb add soundbank`
-  stops listing the bank in the mod's own package for a mod with levels. A mod without levels keeps them there.
-- Game banks: `config.json` gets `"game_soundbanks": []`, the game banks the mod's levels need, like
-  `"wwise/level_magnus_tower"`. Missing means none. Sync lists them in `levels.package`.
-- Sync also follows both lists for `sources.txt`, as it does for what a package lists today.
-- With externalizing on, sync leaves out the banks the game has loaded and the ones the mod's own package lists, like
-  anything else.
-- A bank the mod's own package lists stays out of `levels.package`, as levels and tomes do. That's how a mod with levels
-  keeps a bank loaded from game start, for sounds outside its levels.
-- Test runs: the Content's level packages get the game banks too, next to the mod's own banks.
-- Docs: Command-Add, Command-Sync, Configuration. AGENTS.md: the sound bank decisions.
-- The level mods by hand:
-  - The Red Moon Inn: its music's `wwise_dep` leaves its own package.
-  - The mini missions: the 21 `wwise_dep` entries leave their own package for `game_soundbanks`.
+A level names sound events, like `"Play_ambience_magnus_exterior_blend"`, never a bank. The scan only follows resource
+paths, so it never finds the banks. The mini missions list 21 game banks in their own package by hand, so they load
+immediately.
+
+- The Content's `wwise/project.wwise_metadata` lists each bank's events (`banks = { <bank> = { events = [...] } }`).
+- When the scan for `levels.package` finds a string that's an event name, it follows it to the bank that has the event,
+  like any other dependency. The bank brings its metadata and streams.
+- A bank the mod's own package lists stays immediate, as anything listed there does.
+- With externalizing on, banks the game already has loaded are left out like anything else.
+- The mod's own banks are found the same way, from their own metadata.
+- The mini missions: the 21 banks leave their own package, and sync picks up the ones the levels use.
+- The Red Moon Inn: its music leaves its own package if its levels play it.
+
+## Escape hatches
+
+What a modder can do when sync gets the levels package wrong. Docs: one section in Command-Sync that lists them all.
+
+- Load something immediately: list it in the mod's own package. Sync leaves it out of `levels.package`. (Exists.)
+- Load something late that the scan can't find, like a unit or a sound the mod's scripts use during a level:
+  `config.json` gets `"levels_package": []`, resource paths that sync adds to `levels.package` and follows like a
+  level. (New.)
+- Don't bundle something the game loads anyway: `resolve.ignore`. Sync stops at it in both scans. (Exists.)
+- Load a whole game package with the levels: `packages` in `config.json`. (Exists.)
+- Bundle everything the levels use: turn off `externalize_dependencies`, or run sync with `--no-externalize`.
+  (Exists.)
 
 ## Status
 
-- [ ] Sync lists `soundbanks` and `game_soundbanks` in `levels.package`, and follows them for `sources.txt`.
-- [ ] `vmb add soundbank` and `vmb remove soundbank` for a mod with levels.
-- [ ] Test runs get the game banks.
-- [ ] Tests and docs.
-- [ ] The Red Moon Inn and the mini missions moved over.
+- [ ] The scan follows event names to their banks.
+- [ ] `levels_package` in `config.json`.
+- [ ] The escape hatch section in Command-Sync, tests and docs.
+- [ ] The mini missions and the Red Moon Inn: banks out of their own packages.
