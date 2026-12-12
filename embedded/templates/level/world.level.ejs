@@ -1,0 +1,191 @@
+<%#
+The editor's empty level with the game's skydome and environment.
+It has to be a game environment: end zones blend to its waystone_environment_01 setting, which the Modding Tools'
+environments don't have.
+The editor only reads editor_metadata and regenerates the rest on save. It won't open a level without
+editor_metadata's Flow. The skydome and environment come from Settings, the starting camera from Transients.
+GwNavGenSettings and the lack of replays lists match what the editor saves for a new level.
+-%>
+editor_metadata = {
+	Flow = {
+		Connections = [
+		]
+		Groups = [
+		]
+		Nodes = [
+		]
+	}
+	Groups = [
+	]
+	GwNavGenSettings = {
+		altitudeTolerance = 0.5
+		cellSize = 3
+		consumeAllPrototypes = true
+		consumeGwNavGenExclusiveObjectSets = true
+		consumeGwNavGenObjectSets = true
+		consumeLevelReferenceSeedPoints = true
+		consumePhysicsMesh = true
+		consumeStingrayNavMeshTriangles = false
+		consumeTerrain = true
+		consumeUnitsMode = "All units without gwnavgenexcluded script data"
+		entityHeight = 1.60000002384186
+		entityRadius = 0.379999995231628
+		generatedNavDataPath = ""
+		minNavigableSurface = 0.5
+		rasterPrecision = 0.100000001490116
+		slopeMax = 60
+		stepMax = 0.5
+		terrainSamplingInMeters = 1
+	}
+	Layers = [
+		"Default"
+	]
+	LevelObjectSets = {
+		NestedSetNamesBySetName = {
+		}
+		ObjectIdsBySetName = {
+		}
+		VisibleSetNames = [
+		]
+	}
+	LevelReferences = [
+	]
+	LightBakeSettings = {
+		ExcludedObjectSets = [
+		]
+		Layers = [
+		]
+	}
+	LuaPluginObjects = [
+	]
+	Notes = [
+	]
+	Overrides = [
+	]
+	ParticleEffects = [
+	]
+	PositionMarkers = [
+	]
+	Prototypes = [
+	]
+	Scatter = {
+		Dirty = false
+		PoolSettings = {
+		}
+		ScatterData = {
+		}
+	}
+	Settings = {
+		FrozenLayers = [
+		]
+		HiddenLayers = [
+		]
+		HiddenObjects = [
+		]
+		LastHiddenObjects = [
+		]
+		ShadingEnvironment = "environment/default_honduras_02"
+		SkydomeUnit = "units/skydome/skydome_hdr"
+	}
+	Sounds = [
+	]
+	Splines = [
+	]
+	Stories = [
+	]
+	Transients = {
+		Camera = {
+			FarRange = 1000
+			InterestPointDistance = 10
+			OrthographicPlane = {
+				W = 1
+				X = 0
+				Y = 0
+				Z = 0
+			}
+			OrthographicZoom = 10
+			Pos = {
+				X = 0
+				Y = -10
+				Z = 3
+			}
+			ProjectionType = 1
+			Rot = {
+				W = 1
+				X = 0
+				Y = 0
+				Z = 0
+			}
+			RotationSpeed = 0.003
+			TranslationSpeed = 1
+		}
+	}
+	Triggers = [
+	]
+	Units = [
+	]
+	Volumes = [
+	]
+}
+flow = {
+	nodes = [
+	]
+}
+level_references = [
+]
+level_settings = {
+	num_background_units = 1
+	shading_environment = "environment/default_honduras_02"
+}
+object_sets = {
+}
+overrides = [
+]
+particle_effects = [
+]
+prototypes = [
+]
+scatter = [
+]
+sounds = [
+]
+splines = [
+]
+stories = [
+]
+triggers = [
+]
+units = [
+	{
+		cameras = {
+		}
+		data = {
+		}
+		id = "skydome-unit"
+		lights = {
+		}
+		material = "units/skydome/skydome_hdr"
+		materials = {
+		}
+		name = ""
+		pos = [
+			0
+			0
+			0
+		]
+		rot = [
+			0
+			0
+			0
+			1
+		]
+		scl = [
+			1
+			1
+			1
+		]
+		type = "units/skydome/skydome_hdr"
+	}
+]
+volumes = [
+]

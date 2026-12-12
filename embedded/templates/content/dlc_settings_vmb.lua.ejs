@@ -1,0 +1,13 @@
+<%# Appended to dlc_settings.lua: the only change vmb makes to the Content's own files -%>
+
+-- Added by vmb. Loads vmb's levels: its package, level settings, conflict directors and statistics.
+DLCSettings.vmb = {
+	package_name = "resource_packages/dlcs/vmb",
+	level_settings = "scripts/settings/dlcs/vmb/vmb_level_settings",
+	conflict_settings_files = {
+		"scripts/settings/dlcs/vmb/vmb_conflict_settings",
+	},
+	statistics_definitions = {
+		"scripts/settings/dlcs/vmb/vmb_statistics",
+	},
+}

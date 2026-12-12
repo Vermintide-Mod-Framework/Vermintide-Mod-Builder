@@ -1,0 +1,48 @@
+<%# LevelSettings for the levels in vmb_levels.lua: the minimum settings from the Modding Tools guide, plus each level's own level_settings.lua -%>
+-- Written by vmb. LevelSettings for the levels in vmb_levels.lua.
+
+for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
+	local level_dir = "levels/" .. level.mod .. "/" .. level.name
+
+	LevelSettings[level.name] = {
+		display_name = level.name,
+		level_name = level_dir .. "/world",
+		packages = {
+			"resource_packages/levels/" .. level.mod .. "/" .. level.name,
+		},
+		level_particle_effects = {},
+		level_screen_effects = {},
+		knocked_down_setting = "knocked_down",
+		player_aux_bus_name = "environment_reverb_outside",
+		source_aux_bus_name = "environment_reverb_outside_source",
+		environment_state = "exterior",
+		ambient_sound_event = "silent_default_world_sound",
+		locations = {},
+		level_image = "level_image_any",
+		loading_ui_package_name = "loading_screen_1",
+		-- Terror events are in scripts/settings/terror_events/terror_events_<level>.lua
+		no_terror_events = false,
+	}
+
+	-- The level's packages are added to its package in the Content
+	for key, value in pairs(require(level_dir .. "/level_settings")) do
+		if key == "packages" then
+			for _, package in ipairs(value) do
+				table.insert(LevelSettings[level.name].packages, package)
+			end
+		else
+			LevelSettings[level.name][key] = value
+		end
+	end
+
+	-- So are the packages the mod's config.json lists
+	for _, package in ipairs(level.packages or {}) do
+		table.insert(LevelSettings[level.name].packages, package)
+	end
+
+	local toolcenter = Application.can_get("lua", level_dir .. "/toolcenter") and require(level_dir .. "/toolcenter")
+
+	if toolcenter and toolcenter.level_settings then
+		toolcenter.level_settings(LevelSettings[level.name])
+	end
+end

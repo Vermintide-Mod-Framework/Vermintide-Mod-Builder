@@ -1,0 +1,14 @@
+<%# The material for a UI picture. It has one entry for each item in entries. -%>
+<% for (const entry of entries) { -%>
+<%- entry.name %> = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "<%- entry.shader %>"
+	textures = {
+		diffuse_map = "<%- picture %>"
+	}
+	variables = {
+	}
+}
+<% } -%>

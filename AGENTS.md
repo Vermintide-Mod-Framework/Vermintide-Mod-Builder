@@ -1,0 +1,179 @@
+# Working on vmb
+
+vmb is a Windows CLI for making, building and uploading Vermintide 2 mods. It also sets up mods' levels in the Modding
+Tools Content, so the level editor can work on them.
+
+## Setup and checks
+
+It needs Node.js 26 and pnpm.
+
+    pnpm install
+    pnpm format
+    pnpm lint
+    pnpm test
+
+Run all three checks before every commit. The workflows run them too. `pnpm exe` builds `vmb.exe`, and `pnpm build`
+builds it with the release zip.
+
+The tests don't need the game, the Modding Tools or Steam. They work on temporary folders with a stand-in Content. Add
+tests for new behaviour in `tests/`.
+
+## Layout
+
+- `vmb.js` starts `src/vmb.js`, which reads the command line and runs a task.
+- `src/tasks/` has one file per command.
+- `src/tools/` has the work the commands share: building, resolving sources, levels, the Content setup.
+- `src/modules/` holds the settings: `cl` for the command line, `config` for `.vmbrc`, `cfg` for a mod's `itemV2.cfg`.
+- `src/flags.js` declares every flag each command takes. A flag that isn't there is an error.
+- `embedded/templates/` has the EJS templates for the files vmb writes. pkg packs `embedded` into the exe.
+- `docs/` has the wiki pages. `vmb help <command>` prints them, and `.github/workflows/wiki.yml` publishes them.
+
+## Code
+
+- ES modules, with `.js` in relative imports and `node:` before Node's own modules.
+- Prettier formats the code. Don't format by hand against it.
+- The settings modules are set up once by `vmb()`. Code reads folders and settings from them. Don't pass folders
+  through function arguments. Functions about a mod take the mod's name.
+- Don't add migration code between alpha versions.
+- In the Content, vmb keeps its setup in files of its own. It only adds two hooks to Steam's files: an entry in
+  `scripts/settings/dlc_settings.lua` and one in `resource_packages/boot_assets.package`.
+- `vmb remove` goes by `config.json`. `add` doesn't clean anything up. `generate` only deletes `levels.package`, once a
+  mod has no levels.
+- Output goes through `src/print.js`: `print.log`, `print.warn` and `print.error`, never `console` directly.
+- A task returns its exit code. vmb never calls `process.exit`: Node exits once nothing is left running, so a command
+  must not leave a process, timer or watcher open. `vmb watch` keeps running through its watchers.
+
+## A new command or flag
+
+Add the flags to `src/flags.js`, the usage line to `src/tasks/help.js`, and a page to `docs/`. Update the README if it
+covers the area. Add a decision below when it isn't obvious from the code.
+
+## Decisions
+
+### Mods
+
+- A mod's `config.json` lists its levels and sound banks, and holds `ignored_dirs`, `root_packages` and the
+  `dependencies` section: `bundle`, `externalize`, `include`, `include_with_levels`, `exclude` and `packages`. vmb goes
+  by it to know what a mod has, never by the mod's files. A missing setting, or a missing file, reads as empty.
+- vmb owns `scripts/mods/<mod>/levels.lua`, `resource_packages/<mod>/levels.package` and `sources.txt`. Generate writes
+  them whole. Everything else in a mod is the mod's. vmb makes a file only when it's missing and never edits one that
+  exists, apart from adding entries to the mod's script, package and localization.
+- `vmb create` always uploads a new Workshop item. It can't reuse an existing one.
+- The visibility isn't checked. The uploader leaves the Workshop visibility as it is for any value but `public`,
+  `friends` and `private`, and modders rely on that to keep a mod Unlisted. `keep_as_is` is the documented value.
+- `.cfg` files are libconfig, which the Modding Tools' uploader reads with `libconfig.dll`. Read and write them with
+  `src/lib/libconfig.js`, never with regexes.
+
+### Building
+
+- Generate may change the mod's files. It writes `sources.txt`, `levels.lua` and `levels.package`, and the setup in the
+  Content. Build only works with what's already there. It never changes the mod's files, only its own output: the temp
+  folder, the bundle folders and the Workshop folder. When build needs something the mod doesn't have, like
+  `levels.package`, it stops and says to run generate.
+- Generate lists the game files a mod uses in `sources.txt`, from the Content and `source_dirs`, only when the mod has
+  `dependencies.bundle` on. Whether a mod bundles the game's files or uses them from the game's packages is the
+  modder's choice, not something vmb guesses. `add level` turns it on. It only reads the engine's source types that name
+  resources and the mod's Lua, since a script or a note in a mod can name paths the mod doesn't use.
+- Every build compiles a staged copy of the mod and its `sources.txt` files in the temp folder. The copy leaves out the
+  bundle folders, `ignored_dirs`, and dot files unless `include_dot_files` is set.
+- Staging writes `bundle_stripping.sjson` with the mod's `.package` files as `root_packages`, or `config.json`'s
+  `root_packages`. With `false`, the compiler builds every package it sees, the Modding Tools' `core` ones included.
+- A build fills the mod's bundle folder before it touches the Workshop folder, so a locked Workshop file can't leave
+  the bundle folder empty.
+
+### Levels
+
+- New levels go through Custom Missions Support. Each level's definition is its `level.lua`, which the generated
+  `levels.lua` adds with `mod.levels:add`. The line that loads `levels.lua` goes under the script's `get_mod` line.
+  `levels.lua` returns nil without Custom Missions Support, and the script returns then.
+- A new level's files list every setting with the value it gets without it, and a short comment on what it does.
+  A setting whose absence means something no value can say is a comment. The goal is a modder seeing what there is to
+  change, not a playable level.
+- `level_settings.lua` is read in the game and in Toolcenter test runs, so it can't use the mod or read the game's
+  `LevelSettings`: test runs load it before the game defines its own levels. `packages` goes there. Test runs add them
+  to the level's Content package instead of replacing it. A `packages` field in `level.lua` only reaches the game.
+- `dependencies.packages` in `config.json` is one list for the whole mod: game packages that load with the levels
+  package. vmb adds it to every level's packages, which Custom Missions joins with the level's own. Generate never reads
+  the level's Lua.
+- A new level gets question mark pictures in its folder. vmb copies them as they are, and the modder overwrites the
+  PNGs. Their names include the mod's name, since level names only have to be unique within a mod.
+- A level name the game or another mod already uses is refused. The game's names come from the files it loads levels
+  from, DLCs included, not from every Lua file.
+- Every level needs its own occlusion culling tome. A package can't list one before the editor computes it, so generate
+  lists it once `world.tome` exists.
+- A mod's levels and tomes go in `levels.package`, not the mod's own package. It loads with the levels, after the game's
+  packages for the level. One package serves all the mod's levels, so shared resources aren't bundled twice.
+- With `dependencies.externalize`, `levels.package` has `IGNORE_DEPENDENCIES` and lists what the levels use, minus
+  what's loaded by then. The engine only loads a package once everything it uses is loaded, so this can't work in a
+  package that loads at game start. It's off by default, since a game update can break such a mod until generate and
+  build run again.
+- That list comes from the same scan as `sources.txt`, plus the mod's own files and the Modding Tools' `core`. It
+  doesn't follow `.texture` files, which name their source image, or the editors' own files, which name preview files.
+  A unit's `.flow` isn't listed, since it's compiled into the unit.
+- Whatever the mod's own package lists stays out of `levels.package`. That's the modder's way to keep a level out of
+  it, or to add a resource the scan missed. There's no setting for either.
+- `vmb remove` goes by `config.json` and updates it last, so a failed remove can be run again. It keeps the level's
+  folder and the Content's link to it. It runs generate afterwards. `add` and `generate` don't clean up stale levels.
+
+### The Content
+
+- The Content is only needed for levels and sound banks. Without it, generate sets up nothing there. It only searches
+  `source_dirs` and keeps the files `sources.txt` lists that it can't check.
+- Toolcenter's compiler only sees changes in a linked folder when the link is made again. Watch makes the links again
+  on every change, and `vmb link` does it on its own. Generate doesn't touch them.
+- `editor_requires.lua` is added when it's missing. Without it, the level editor's Path Generator fails.
+- Toolcenter test runs have no mods. vmb's files in the Content do what Custom Missions does in the game, then call the
+  level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `conflict_directors()`, `statistics()` and
+  `terror_events(events)`. These are separate steps because the game builds `LevelSettings` before it loads
+  `conflict_settings.lua`. vmb doesn't make `toolcenter.lua`, and checks for it with `Application.can_get`, since a
+  `require` of a missing file crashes.
+- Test runs skip two statistics Custom Missions adds: the completed difficulty, whose nil value crashed a won level,
+  and the mission streak, whose careers other DLCs add later.
+- A Content changed by a Steam update or set up by an older alpha is fixed by hand, or by link and generate. There's no
+  migration code for it.
+
+### Sound banks
+
+- `vmb add soundbank` exports a Wwise 2018.1 `.bnk` with the Modding Tools' exporter. It sets the bank's header to the
+  game's version, which the game checks, and names the metadata after the bank, so banks from different Wwise projects
+  don't overwrite each other's. An event's empty duration type becomes `"Unknown"`, as in the Modding Tools' example
+  mods.
+- `config.json` keeps each bank's `.bnk` path, relative to the mod, so `vmb update soundbank <mod>` exports every bank
+  again.
+- A level names a sound's event, never its bank. The scans look events up in the `.wwise_metadata` files, which list
+  each bank's events, and follow them to the bank. Events only Lua names aren't followed.
+- A mod with levels gets its banks in `levels.package` that way. `add soundbank` only lists a bank in the mod's own
+  package for a mod without levels.
+- `dependencies.include_with_levels` in `config.json` adds what the scan can't find to `levels.package`. The mod's own
+  package is for what loads at game start.
+
+### Watch
+
+- `vmb watch` runs generate and build, in that order, at start and on a changed mod. `--no-generate` and `--no-build`
+  turn one off. With both, watch only makes the links.
+- At start and on a change, watch first makes the mod's links in the Content again, on their own. Toolcenter needs
+  that to compile a level saved in the editor, and it shouldn't wait for the generate scan and the build.
+- It skips its own writes to `sources.txt`, `levels.lua` and `levels.package`, the editor's working files and dot
+  files. It waits until a changed file stops changing.
+
+### Releases and updates
+
+- A release only comes from a pushed version tag that matches `package.json`. A version with a `-` part is a
+  pre-release.
+- GitHub's `releases/latest` link skips pre-releases. While vmb 2 is in alpha, the README's download link names the
+  newest alpha's tag. Change it in the commit that sets the version.
+- `vmb self-update` only runs from the exe. It checks the zip's digest, then replaces `vmb.exe`, the templates,
+  `resources` and `LICENSE` in vmb's folder, renaming each aside first so a failure restores them. Template edits are
+  lost.
+- The daily update notice keeps its date in `.vmb-update-check` in the user's folder, so `.vmbrc` isn't rewritten.
+- A vmb 1 `.vmbrc` is converted when it's read. That migration is from 1.x, not between alphas.
+
+## Writing
+
+This covers comments, docs, the README, commit messages and everything vmb prints.
+
+- Use short, plain sentences. Don't chain phrases with commas and colons.
+- A message to the user says what to do and why. Don't print statements that don't help the user act.
+- Comments say what the code does or why, in a line or two.
+- Don't give a reason you haven't checked.
+- The README and the docs explain how things work. They don't list what vmb currently has.

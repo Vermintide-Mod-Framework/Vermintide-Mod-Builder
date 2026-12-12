@@ -1,0 +1,27 @@
+local mod = get_mod("<%- modName %>")
+
+local terror_events = mod:dofile("<%- levelDir %>/terror_events")
+
+-- <%- title %>'s definition for Custom Missions
+return {
+	display_name = "level_<%- levelName %>",
+	description_text = "level_<%- levelName %>_description",
+	level_name = "<%- levelResource %>",
+	-- The pictures are PNGs in the level's folder. Overwrite them with your own of the same size.
+	level_image = "<%- pictures.levelImage %>",
+	level_image_material = "<%- pictures.levelImageMaterial %>",
+	small_level_image = "<%- pictures.smallLevelImage %>",
+	small_level_image_material = "<%- pictures.smallLevelImageMaterial %>",
+	loading_screen = "<%- pictures.loadingScreen %>",
+	level_settings = mod:dofile("<%- levelDir %>/level_settings"),
+	missions = mod:dofile("<%- levelDir %>/missions"),
+	terror_events = terror_events.terror_events,
+	weighted_random_terror_events = terror_events.weighted_random_terror_events,
+
+	-- true keeps the level off the map
+	hidden = false,
+	-- The text id of the level's row on the map. Without it, the row is named after the mod.
+	-- group = "my_group",
+	-- Sorts the levels in a row
+	group_order = 0,
+}
