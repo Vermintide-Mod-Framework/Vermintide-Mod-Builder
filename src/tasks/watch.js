@@ -194,6 +194,17 @@ export default async function taskWatch() {
                 return;
             }
 
+            // Toolcenter only compiles a level saved in the editor once its link is made again, so that doesn't wait for
+            // sync and build
+            try {
+                if (await modTools.findContentDir()) {
+                    levelAdder.relinkLevels(modName).forEach(line => print.log(line));
+                }
+            } catch (relinkError) {
+                print.error(relinkError);
+                exitCode = 1;
+            }
+
             if (!queue.includes(modName)) {
                 queue.push(modName);
             }

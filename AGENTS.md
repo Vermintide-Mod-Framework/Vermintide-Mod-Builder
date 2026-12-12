@@ -150,6 +150,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 - `vmb watch` runs sync and build, in that order, at start and on a changed mod. `--no-sync` and `--no-build` turn
   one off.
+- On a change, watch first makes the mod's links in the Content again, on their own. Toolcenter needs that to compile
+  a level saved in the editor, and it shouldn't wait for the sync scan and the build.
 - It skips its own writes to `sources.txt`, `levels.lua` and `levels.package`, the editor's working files and dot
   files. It waits until a changed file stops changing.
 

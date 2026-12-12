@@ -19,5 +19,5 @@ that in sync, which waits for the sync scan (17 s for the inn, 35 s for the mini
 
 ## Status
 
-- [ ] Watch relinks a changed mod at once, then queues sync and build.
-- [ ] Tests and docs.
+- [x] Watch relinks a changed mod at once, then queues sync and build.
+- [x] Tests and docs.

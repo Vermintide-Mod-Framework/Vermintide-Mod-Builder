@@ -7,7 +7,9 @@ Automatically build all or specified mods from current directory on changes.
 
 ### Description
 
-Run these actions on a mod every time one of its files changes, in this order:
+Every time one of a mod's files changes, watch first makes the mod's links in the Modding Tools Content again, so Toolcenter compiles a level saved in the editor. That doesn't wait for sync and build, and it happens with `--no-sync` too.
+
+Then it runs these actions on the mod, in this order:
 
 - `sync` - [sync](Command-Sync). This also makes Toolcenter compile levels saved in the editor.
 - `build` - [build](Command-Build)
