@@ -32,7 +32,7 @@ Run it:
 
 A mod needs `sources.txt` to bundle the game's units, textures and so on that it uses, because the compiler only sees the mod's own folder. The files are taken from the Modding Tools Content.
 
-To have it written, set `bundle` to `true` in the `dependencies` section of the mod's `config.json`. [add level](Command-Add) turns it on.
+To have it written, set `bundle` to `true` in the `dependencies` section of the mod's `config.json`. [add level](Command-Add) turns it on, since levels use the game's files. A mod that only uses what the game has loaded doesn't need it.
 
 vmb looks for paths in quotes, like `"units/props/barrel_01"`, in the mod's `.lua` files and in its levels, units, materials and other asset files. It lists the game's files with those paths and the files they use in turn.
 
