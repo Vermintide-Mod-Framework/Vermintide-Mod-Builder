@@ -1,10 +1,10 @@
-Make the links from the Modding Tools Content to all or specified mods' levels again.
+Link the levels of all or specified mods into the Modding Tools Content again.
 
     vmb link [<mod_name1> <mod_name2>...]
 
 ### Description
 
-Make the links from the Modding Tools Content to each mod's `levels/<mod_name>` and `wwise/<mod_name>` folders again, and delete the links of mods that have no levels or are gone. If no mod name is specified, all mods with levels will be linked.
+Link each mod's `levels/<mod_name>` and `wwise/<mod_name>` folders into the Modding Tools Content again. The links are needed to open the mod's levels in the level editor and to run them from Toolcenter. If no mod name is specified, all mods with levels will be linked.
 
 Run it:
 
@@ -15,4 +15,5 @@ Run it:
 
 - [watch](Command-Watch) runs it every time a mod's files change.
 - Only mods with levels in `config.json` are linked.
+- The links of mods that have no levels or are gone are deleted.
 - Needs the Modding Tools Content.
