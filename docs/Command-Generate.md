@@ -54,9 +54,9 @@ Paths can be given with or without extension. `*` matches any part of a name, `*
 
 ### levels.package
 
-A mod's levels are loaded from `levels.package`, not from the mod's own package. The mod's own package loads when the game starts. `levels.package` loads only when one of the mod's levels is played.
+The mod's levels are kept in a separate package, `levels.package`, which only loads when one of the levels is played. The mod's own package loads when the game starts, so anything the mod needs outside its levels has to be listed there.
 
-You don't list anything in it yourself. Every level in `levels/<mod_name>` goes in it, along with what the levels use. What the mod needs outside its levels has to be in the mod's own package.
+There's nothing to list in `levels.package` yourself. It is filled with every level in `levels/<mod_name>` and everything those levels use.
 
 #### Making the mod smaller
 
