@@ -69,7 +69,10 @@ Make the bank in Wwise 2018.1, the version the game uses. Leave the `.bnk` file 
 
 The bank's files are written to `wwise/<mod_name>` in the mod.
 
-A mod without levels gets the bank in its own package. In a mod with levels, [generate](Command-Generate) puts it in `levels.package` if the levels play it. To load it when the game starts instead, list it under `wwise_dep` in the mod's own package.
+The game loads the bank:
+
+- In a mod without levels, when the game starts.
+- In a mod with levels, when one of the mod's levels starts, if the levels play the bank's sounds. For a bank that only the mod's scripts play, see [generate](Command-Generate).
 
 Adding a bank that's already in the mod replaces it. After changing banks in Wwise, update them with [update](Command-Update).
 
