@@ -4,13 +4,21 @@ Write the files vmb keeps in all or specified mods, and set up their levels in t
 
 ### Description
 
-Generate the files vmb keeps in the mod, and set up the mod's levels for the level editor and Toolcenter again, the way [add](Command-Add) did. If no mod name is specified, files will be generated for all mods.
+Generate the files vmb keeps in the mod and, for a mod with levels, in the Modding Tools Content. If no mod name is specified, files will be generated for all mods.
 
-The files are:
+In the mod's folder:
 
 - `sources.txt` - the game's files the mod uses. [build](Command-Build) compiles them along with the mod.
 - `scripts/mods/<mod_name>/levels.lua` - adds the mod's levels to Custom Missions Support.
 - `resource_packages/<mod_name>/levels.package` - the mod's levels and what they use.
+
+In the Modding Tools Content, so the levels can be opened in the level editor and run from Toolcenter:
+
+- `resource_packages/levels/<mod_name>/<level_name>.package` - the level's package.
+- `scripts/settings/terror_events/terror_events_<level_name>.lua` - the level's terror events.
+- `scripts/settings/dlcs/vmb/` and `resource_packages/dlcs/vmb.package` - vmb's own files, which add the levels of all mods to the game.
+- `scripts/settings/dlc_settings.lua` and `resource_packages/boot_assets.package` - the game's own files. An entry that loads vmb's files is added to each.
+- `editor_requires.lua` - made if it's missing. The level editor's Path Generator fails without it.
 
 Run it:
 
@@ -83,7 +91,7 @@ To change what goes in `levels.package`:
 
 ### Notes
 
-- Don't edit the files listed above. They are rewritten every time.
+- Don't edit the files in the mod's folder listed above. They are rewritten every time.
 - With `externalize`, run it and build the mod again after each game update. Until then, the mod can crash the game, because a game package may have changed.
 - With `externalize`, [info](Command-Info) shows the game packages that have the most of what's left in `levels.package`.
 - A package listed only in a level's `level_settings.lua` still loads, but what it has isn't left out. List it in `packages` too.
