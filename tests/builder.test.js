@@ -21,6 +21,18 @@ beforeEach(() => {
 });
 afterEach(() => removeTempDir(dir));
 
+// Stands in for the compiler: it writes a bundle and its list of processed bundles. Any other program vmb starts, like
+// REG, writes nothing.
+function fakeCompiler(args) {
+    if (args.includes('--data-dir')) {
+        const argument = name => args[args.indexOf(name) + 1];
+        writeFiles(argument('--data-dir'), { 'processed_bundles.csv': 'bundle,resource,type,bytes\nabc,r,t,10\n' });
+        writeFiles(argument('--bundle-dir'), { '0123abcd': 'bundle' });
+    }
+
+    return fakeProcess(process => process.emit('close', 0));
+}
+
 test('copySource skips bundle folders, ignored_dirs, previews, top-level .cfg files and dot files', async () => {
     writeFiles(modDir, {
         'config.json': '{ "ignored_dirs": ["art"] }',
@@ -56,12 +68,7 @@ test('a build with --source copies the source next to the bundles', async t => {
     writeFiles(modDir, { 'my_mod.mod': 'mod', 'scripts/mods/my_mod/my_mod.lua': 'lua' });
 
     // The compiler writes a bundle and its list of processed bundles
-    t.mock.method(childProcess, 'spawn', (exe, args) => {
-        const argument = name => args[args.indexOf(name) + 1];
-        writeFiles(argument('--data-dir'), { 'processed_bundles.csv': 'bundle,resource,type,bytes\nabc,r,t,10\n' });
-        writeFiles(argument('--bundle-dir'), { '0123abcd': 'bundle' });
-        return fakeProcess(process => process.emit('close', 0));
-    });
+    t.mock.method(childProcess, 'spawn', (exe, args) => fakeCompiler(args));
 
     await builder.buildMod(`${dir}/sdk`, 'my_mod', { copySource: true });
 
@@ -97,12 +104,7 @@ test("the bundle folder gets the new build even when the Workshop folder's old f
         syncBuiltinESMExports();
     });
 
-    t.mock.method(childProcess, 'spawn', (exe, args) => {
-        const argument = name => args[args.indexOf(name) + 1];
-        writeFiles(argument('--data-dir'), { 'processed_bundles.csv': 'bundle,resource,type,bytes\nabc,r,t,10\n' });
-        writeFiles(argument('--bundle-dir'), { '0123abcd': 'bundle' });
-        return fakeProcess(process => process.emit('close', 0));
-    });
+    t.mock.method(childProcess, 'spawn', (exe, args) => fakeCompiler(args));
 
     await assert.rejects(builder.buildMod(`${dir}/sdk`, 'my_mod', { makeWorkshopCopy: true, modId: '123' }));
 
@@ -137,12 +139,7 @@ test("a build doesn't change the mod's own files, only its bundle folder", async
             .sort();
     const before = modFiles();
 
-    t.mock.method(childProcess, 'spawn', (exe, args) => {
-        const argument = name => args[args.indexOf(name) + 1];
-        writeFiles(argument('--data-dir'), { 'processed_bundles.csv': 'bundle,resource,type,bytes\nabc,r,t,10\n' });
-        writeFiles(argument('--bundle-dir'), { '0123abcd': 'bundle' });
-        return fakeProcess(process => process.emit('close', 0));
-    });
+    t.mock.method(childProcess, 'spawn', (exe, args) => fakeCompiler(args));
 
     await builder.buildMod(`${dir}/sdk`, 'my_mod', { copySource: true });
 
@@ -164,11 +161,11 @@ test('a mod without sources.txt is built from the staging folder, without its ig
 
     let compiled;
     t.mock.method(childProcess, 'spawn', (exe, args) => {
-        const argument = name => args[args.indexOf(name) + 1];
-        compiled = argument('--source-dir');
-        writeFiles(argument('--data-dir'), { 'processed_bundles.csv': 'bundle,resource,type,bytes\nabc,r,t,10\n' });
-        writeFiles(argument('--bundle-dir'), { '0123abcd': 'bundle' });
-        return fakeProcess(process => process.emit('close', 0));
+        if (args.includes('--source-dir')) {
+            compiled = args[args.indexOf('--source-dir') + 1];
+        }
+
+        return fakeCompiler(args);
     });
 
     await builder.buildMod(`${dir}/sdk`, 'my_mod', {});
