@@ -5,8 +5,6 @@ A Windows CLI program created to ease the ever-growing pain of creating, buildin
 
 `vmb help <command>` prints a command's page.
 
-A command that takes mod names checks all of them first. If a name has no mod folder, the command stops before it does anything.
-
 ### Commands
 
 - [config](Command-Config) - view and change configuration in .vmbrc
