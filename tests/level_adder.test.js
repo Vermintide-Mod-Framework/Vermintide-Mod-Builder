@@ -103,6 +103,10 @@ test('add level gives the level default pictures, wired into level.lua and the p
         /^level_image_test_mod_my_level = \{\n[^]*shader = "gui:DIFFUSE_MAP"\n[^]*diffuse_map = "levels\/test_mod\/my_level\/level_image"\n/
     );
     assert.match(
+        read(modDir, `${LEVEL_DIR}/level_image.material`),
+        /\nlevel_image_test_mod_my_level_masked = \{\n[^]*shader = "gui_gradient:DIFFUSE_MAP:MASKED"\n/
+    );
+    assert.match(
         read(modDir, `${LEVEL_DIR}/small_level_image.material`),
         /^level_image_test_mod_my_level_small = \{\n/
     );

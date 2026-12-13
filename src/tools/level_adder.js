@@ -25,6 +25,9 @@ const LEVEL_DATA_FILES = ['level_settings', 'missions', 'terror_events'];
 
 const GUI_SHADER = 'gui:DIFFUSE_MAP';
 const GUI_POINT_SAMPLE_SHADER = 'gui:DIFFUSE_MAP:POINT_SAMPLE';
+// The shader of a picture drawn inside a list that cuts off what is scrolled out of it, as the game's own masked
+// materials use
+const GUI_MASKED_SHADER = 'gui_gradient:DIFFUSE_MAP:MASKED';
 
 // Returns a list of messages describing what was done.
 export function addLevel(modName, levelName) {
@@ -288,7 +291,11 @@ function _pictures(modName, levelName) {
         {
             picture: `${levelDir}/level_image`,
             material: names.levelImageMaterial,
-            entries: [{ name: names.levelImage, shader: GUI_SHADER }]
+            // The masked one is for lists that are scrolled, such as Okri's Challenges
+            entries: [
+                { name: names.levelImage, shader: GUI_SHADER },
+                { name: `${names.levelImage}_masked`, shader: GUI_MASKED_SHADER }
+            ]
         },
         {
             picture: `${levelDir}/small_level_image`,
