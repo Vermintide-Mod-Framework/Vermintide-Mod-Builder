@@ -135,7 +135,7 @@ export default async function taskWatch() {
     try {
         if (await modTools.findContentDir()) {
             const done = [];
-            levelAdder.removeDanglingLinks(done);
+            levelAdder.removeBrokenLinks(done);
             done.forEach(line => print.log(line));
         }
     } catch (sweepError) {

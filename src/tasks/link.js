@@ -19,7 +19,7 @@ export default async function taskLink() {
         await modTools.getContentDir();
 
         const done = [];
-        levelAdder.removeDanglingLinks(done);
+        levelAdder.removeBrokenLinks(done);
         done.forEach(line => print.log(line));
     } catch (error) {
         print.error(error);

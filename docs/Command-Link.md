@@ -6,7 +6,7 @@ Make the links from the Modding Tools Content to all or specified mods' levels a
 
 The Content links to each mod's `levels/<mod_name>` folder, and to its `wwise/<mod_name>` folder if it has one. Link makes those links again. If no mod name is specified, all mods with levels are linked.
 
-Link also deletes the links nothing needs: the links of a mod with no levels, and any link in the Content's `levels` and `wwise` folders to a folder that's gone. The level editor crashes on a link to a folder that's gone.
+Link also deletes the links nothing needs. Those are the links of a mod with no levels, and links to a mod that's gone from the mods folder. The level editor crashes on a link to a folder that's gone. Links to anywhere else are left alone.
 
 Run it:
 

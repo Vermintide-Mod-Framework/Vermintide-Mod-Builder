@@ -570,26 +570,19 @@ function _linkFolder(modName, folder, done) {
     }
 }
 
-// Deletes the link to the mod's folder. Leaves a real folder, or a link to another folder that exists, alone.
+// Deletes the link to the mod's folder. Leaves anything else alone.
 function _unlinkFolder(modName, folder, done) {
     const link = modPaths.contentPath(folder);
-    const target = _linkTargetIfLink(link);
 
-    if (target === null) {
-        return;
-    }
-
-    const isModFolder = path.fix(target).toLowerCase() === modPaths.modPath(modName, folder).toLowerCase();
-
-    if (isModFolder || !fs.existsSync(target)) {
+    if (_isModLink(modName, folder)) {
         fs.rmdirSync(link);
         done.push(`Deleted the link "${link}"`);
     }
 }
 
-// Deletes the links in the Content's levels and wwise folders that point at a folder that's gone, like a deleted mod's.
-// The level editor crashes on them.
-export function removeDanglingLinks(done) {
+// Deletes vmb's links in the Content to folders in the mods folder that are gone, like a deleted mod's. The level
+// editor crashes on them. Links to anywhere else stay, even when their folder is gone.
+export function removeBrokenLinks(done) {
     for (const folder of ['levels', 'wwise']) {
         const dir = modPaths.contentPath(folder);
 
@@ -598,15 +591,22 @@ export function removeDanglingLinks(done) {
         }
 
         for (const name of fs.readdirSync(dir)) {
-            const link = path.combine(dir, name);
-            const target = _linkTargetIfLink(link);
+            const modFolder = modPaths.modPath(name, `${folder}/${name}`);
 
-            if (target !== null && !fs.existsSync(target)) {
+            if (_isModLink(name, `${folder}/${name}`) && !fs.existsSync(modFolder)) {
+                const link = path.combine(dir, name);
                 fs.rmdirSync(link);
-                done.push(`Deleted the link "${link}" to "${path.fix(target)}", which is gone`);
+                done.push(`Deleted the link "${link}" to "${modFolder}", which is gone`);
             }
         }
     }
+}
+
+// Whether the Content has a link at folder that points at that folder in the mod
+function _isModLink(modName, folder) {
+    const target = _linkTargetIfLink(modPaths.contentPath(folder));
+
+    return target !== null && path.fix(target).toLowerCase() === modPaths.modPath(modName, folder).toLowerCase();
 }
 
 // Returns true if the link points at modFolder, false if it points at a folder that's gone (like the mod's old

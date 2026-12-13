@@ -457,19 +457,37 @@ test('removing the last level deletes the link and the empty folder of level pac
     assert.ok(!fs.existsSync(`${content}/resource_packages/levels/${MOD}`));
 });
 
-test("removeDanglingLinks deletes the Content's links to folders that are gone, like a deleted mod's", () => {
+test("removeBrokenLinks deletes vmb's links to mods that are gone from the mods folder", () => {
     addLevel();
-    fs.mkdirSync(`${dir}/gone/levels/gone`, { recursive: true });
-    fs.symlinkSync(`${dir}/gone/levels/gone`, `${content}/levels/gone`, 'junction');
-    fs.rmSync(`${dir}/gone`, { recursive: true });
+    fs.mkdirSync(`${dir}/mods/gone/levels/gone`, { recursive: true });
+    fs.symlinkSync(`${dir}/mods/gone/levels/gone`, `${content}/levels/gone`, 'junction');
+    fs.rmSync(`${dir}/mods/gone`, { recursive: true });
 
     const done = [];
-    levelAdder.removeDanglingLinks(done);
+    levelAdder.removeBrokenLinks(done);
 
-    assert.equal(done.length, 1);
-    assert.match(done[0], /^Deleted the link ".*\/levels\/gone" to ".*", which is gone$/);
+    assert.deepEqual(done, [
+        `Deleted the link "${content}/levels/gone" to "${dir}/mods/gone/levels/gone", which is gone`
+    ]);
     assert.ok(!isLinkThere(`${content}/levels/gone`));
     assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
+});
+
+test('removeBrokenLinks leaves links to anywhere else alone, even when their folder is gone', () => {
+    // A link from another tool, and a link to a mod in another mods folder
+    fs.mkdirSync(`${dir}/elsewhere/stuff`, { recursive: true });
+    fs.mkdirSync(`${dir}/other_mods/other/levels/other`, { recursive: true });
+    fs.symlinkSync(`${dir}/elsewhere/stuff`, `${content}/levels/stuff`, 'junction');
+    fs.symlinkSync(`${dir}/other_mods/other/levels/other`, `${content}/levels/other`, 'junction');
+    fs.rmSync(`${dir}/elsewhere`, { recursive: true });
+    fs.rmSync(`${dir}/other_mods`, { recursive: true });
+
+    const done = [];
+    levelAdder.removeBrokenLinks(done);
+
+    assert.deepEqual(done, []);
+    assert.ok(isLinkThere(`${content}/levels/stuff`));
+    assert.ok(isLinkThere(`${content}/levels/other`));
 });
 
 test('missingSetup is empty after add level, and names what link and generate would add back', () => {
