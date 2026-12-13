@@ -115,8 +115,6 @@ covers the area. Add a decision below when it isn't obvious from the code.
   doesn't follow `.texture` files, which name their source image, or the editors' own files, which name preview files.
   A unit's `.flow` isn't listed, since it's compiled into the unit.
 - An `include_with_levels` entry is listed in an externalized `levels.package` even when a loaded game package has it.
-  It's the modder's way to overrule vmb's list of loaded packages. What the entry uses is still left out when it's
-  loaded. The mod's own package and `exclude` keep an entry out as before.
 - Whatever the mod's own package lists stays out of `levels.package`. That's the modder's way to keep a level out of
   it, or to add a resource the scan missed. There's no setting for either.
 - `vmb remove` goes by `config.json` and updates it last, so a failed remove can be run again. It keeps the level's

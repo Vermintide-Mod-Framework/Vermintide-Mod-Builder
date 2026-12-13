@@ -85,7 +85,7 @@ The mod's own package loads when the game starts. The levels package loads later
           "include_with_levels": ["units/props/barrel_01", "wwise/level_magnus_tower"]
       }
 
-- **If the game crashes with "Resource not loaded"** for a resource the levels use, add it to `include_with_levels`. With `externalize`, generate lists it even if one of the loaded packages has it. What it uses is still left out when it's loaded, so add those too if the game names one of them next.
+- **If the game crashes with "Resource not loaded"** for a resource the levels use, add it to `include_with_levels`.
 - **To leave out something the game loads anyway**, add it to `exclude` in the `dependencies` section.
 - **To load a whole game package with the levels**, add it to `packages`.
 - **To bundle everything the levels use**, turn off `externalize`, or run generate with `--no-externalize`.
