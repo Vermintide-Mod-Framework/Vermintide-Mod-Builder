@@ -49,8 +49,7 @@ export async function buildMod(toolsDir, modName, params) {
     const dataDir = path.combine(modTempDir, 'compile');
     const buildDir = path.combine(modTempDir, 'bundle');
 
-    // Since this method, if used in publish task, doesn't use modTools.validateModNames,
-    // we need to check that .cfg file exists here
+    // A build that copies to the Workshop folder needs the .cfg for the item's id.
     // --id=<item_id> and --no-workshop allow .cfg to be absent
     const cfgPath = cfg.getPath(modName);
     const cfgExists = await pfs.accessibleFile(cfgPath);

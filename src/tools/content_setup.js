@@ -45,7 +45,7 @@ function _terrorEventsResource(levelName) {
     return `scripts/settings/terror_events/terror_events_${levelName}`;
 }
 
-// The levels in vmb_levels.lua: [{ name, mod }]
+// The levels in vmb_levels.lua: [{ name, mod, packages }]
 function _readLevels() {
     return Array.from(
         _readIfExists(modPaths.contentPath(VMB_LEVELS)).matchAll(

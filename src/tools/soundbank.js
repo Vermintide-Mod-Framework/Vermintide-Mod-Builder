@@ -18,7 +18,8 @@ import * as modTools from './mod_tools.js';
 //
 // The bank is made in Wwise 2018.1, the version the game uses. vmb runs the Modding Tools' exporter on it, which turns
 // it into the game's files, and fixes what the game can't load. The files go in the mod's wwise/<mod>, and the bank is
-// listed in config.json, the mod's package and its levels' packages in the Content.
+// listed in config.json. A mod without levels gets it in its own package. A mod with levels gets it in its levels'
+// packages in the Content.
 //
 // The Content folder comes from config: call modTools.getContentDir() first.
 

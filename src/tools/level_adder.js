@@ -169,7 +169,8 @@ export function removeLevel(modName, levelName) {
     return done;
 }
 
-// Returns what vmb generate would add to the Content for this level. Empty when it's all set up.
+// Returns what's missing in the Content for this level: the link, which vmb link makes, and what vmb generate adds.
+// Empty when it's all set up.
 export function missingSetup(modName, levelName) {
     const folder = `levels/${modName}`;
     let target = null;
@@ -267,8 +268,8 @@ function _makeLevelFiles(modName, levelName, done) {
     }
 }
 
-// The names level.lua gives Custom Missions for the level's pictures. Level names only have to be unique within a
-// mod, so they have the mod's name too.
+// The names level.lua gives Custom Missions for the level's pictures. In the game, two mods can have a level with the
+// same name, so they have the mod's name too.
 function _pictureNames(modName, levelName) {
     const levelDir = modPaths.levelDir(modName, levelName);
     const name = `${modName}_${levelName}`;

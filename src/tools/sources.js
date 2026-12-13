@@ -284,10 +284,10 @@ export async function sourceRoots() {
 }
 
 // "exclude" and "include" in config.json's dependencies section.
-// ignore: files to skip, along with everything they reference. For resources the mod loads from game packages.
+// exclude: files to skip, along with everything they reference. For resources the mod loads from game packages.
 // include: files to add even though nothing references them, like a path the mod's Lua builds at runtime.
 // Patterns are resource paths with an optional extension. * matches within a name, ** matches any number of
-// folders. ignore beats include.
+// folders. exclude beats include.
 function _generateSettings(modName) {
     const settings = {
         exclude: modConfig.dependencyList(modName, 'exclude', 'resource paths'),

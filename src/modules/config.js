@@ -70,7 +70,7 @@ const values = {
     contentDir: undefined, // The Content's "content" folder, set by modTools.getContentDir
     toolsDir: undefined, // The Modding Tools folder, set by modTools.getModToolsDir
     fallbackSteamAppsDir: undefined, // Fallback steamapps folder
-    includeDotFiles: undefined, // Whether to ignore files & folders starting with .
+    includeDotFiles: undefined, // Whether to include files & folders starting with .
     ignoredDirs: undefined, // Folders that are ignored when scanning for mods
     sourceDirs: undefined, // Folders mods can take resources from besides the Modding Tools Content
 
@@ -240,7 +240,7 @@ export async function writeData() {
     await pfs.writeFile(path.combine(values.dir, values.filename), JSON.stringify(data, null, '\t'));
 }
 
-// Returns path to .vmbrc
+// Returns the folder to read .vmbrc from
 async function _getConfigDir(filename, cwd, exeDir) {
     const homedir = path.fix(os.homedir());
 

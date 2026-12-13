@@ -60,7 +60,7 @@ export function getDir(modName) {
 
 // Creates item.cfg file
 export async function writeFile(params) {
-    // Construct tags string
+    // The .cfg's text, with the tags split into a list
     const configText = libconfig.stringify({
         title: String(params.title),
         description: String(params.description),

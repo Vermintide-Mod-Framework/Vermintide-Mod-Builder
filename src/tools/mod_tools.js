@@ -433,7 +433,7 @@ export function getParamsFromCfgData(modName, cfgPath, cfgData) {
     return { bundleDir, itemPreview, error };
 }
 
-// Returns defaultBundleDir/modName
+// Returns the default bundle folder inside the mod's folder
 export function getDefaultBundleDir(modName) {
     return path.absolutify(config.get('defaultBundleDir'), config.modDir(modName));
 }
@@ -459,7 +459,7 @@ export function getFirstModName() {
     return cl.getPlainArgs()[0] || '';
 }
 
-// Returns an array of mod names either from command line params or from scanning modDir folder
+// Returns an array of mod names either from command line params or from scanning the mods folder
 export async function getModNames() {
     // Get mod names from cl params
     let modNames = cl.getPlainArgs();

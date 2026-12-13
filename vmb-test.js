@@ -1,4 +1,4 @@
-// pnpm test:steam: creates, builds, publishes and uploads a mod named test. Needs Steam.
+// pnpm test:steam: creates, builds and uploads a mod named test, then shows its info. Needs Steam.
 
 import * as pfs from './src/lib/pfs.js';
 import { vmb } from './src/vmb.js';
