@@ -23,7 +23,6 @@ In the Modding Tools Content, so the levels can be opened in the level editor an
 Run it:
 
 - When the mod starts using something new from the game.
-- After the level editor makes a level's `world.tome`.
 - After reinstalling or updating the Modding Tools Content.
 
 [watch](Command-Watch) runs it when it starts and every time the mod's files change. [add level](Command-Add) runs it too.
@@ -54,7 +53,7 @@ Paths can be given with or without extension. `*` matches any part of a name, `*
 
 ### levels.package
 
-A mod with levels in `config.json` gets `levels.package`. It lists every `.level` under `levels/<mod_name>`, their tomes and the sound banks they play. This includes levels the mod spawns from its scripts.
+A mod with levels in `config.json` gets `levels.package`. It lists every `.level` under `levels/<mod_name>` and the sound banks they play. This includes levels the mod spawns from its scripts.
 
 The mod's own package loads when the game starts. It keeps the levels' Lua files and pictures. `levels.package` loads only with one of the mod's levels.
 
