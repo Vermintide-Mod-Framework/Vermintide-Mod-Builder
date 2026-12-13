@@ -1,11 +1,11 @@
-Export a mod's sound banks again.
+Update a mod's sound banks.
 
     vmb update soundbank <mod_name> [<bank_name>]
 
 ### Description
 
-Export sound banks added with [add](Command-Add) again, after changing them in Wwise. If no bank name is specified, all banks of the mod will be exported.
+Update the mod's sound banks from the `.bnk` files they were added from with [add](Command-Add). This is needed after changing the banks in Wwise. If no bank name is specified, all banks of the mod will be updated.
 
 ### Notes
 
-- Each bank is exported from the `.bnk` file it was added from. The path to it is kept in the mod's `config.json`.
+- The path to each bank's `.bnk` file is kept in the mod's `config.json`.

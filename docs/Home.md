@@ -16,7 +16,7 @@ A Windows CLI program created to ease the ever-growing pain of creating, buildin
 - [watch](Command-Watch) - automatically build all or specified mods on changes
 - [info](Command-Info) - show information about all or some mods
 - [add](Command-Add) - add a level or a sound bank to a mod
-- [update](Command-Update) - export a mod's sound banks again
+- [update](Command-Update) - update a mod's sound banks
 - [remove](Command-Remove) - remove a level or a sound bank from a mod
 - [generate](Command-Generate) - generate the files vmb maintains for all or specified mods
 - [link](Command-Link) - link the levels of all or specified mods into the Modding Tools Content again
