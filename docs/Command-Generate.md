@@ -54,9 +54,10 @@ Paths can be given with or without extension. `*` matches any part of a name, `*
 
 ### levels.package
 
-All levels in `levels/<mod_name>` are put in `levels.package`, together with the units, materials, sounds and other resources placed in them. The game loads this package only when one of the mod's levels is played.
+A mod with levels has two packages in `resource_packages/<mod_name>`:
 
-Resources the mod uses elsewhere, for example in the keep, aren't loaded by it. List those in the mod's own package, `resource_packages/<mod_name>/<mod_name>.package`, which loads when the game starts.
+- `<mod_name>.package` - the mod's own package. It loads when the game starts. You edit it yourself.
+- `levels.package` - loads when one of the mod's levels starts. vmb writes it. It has every level in `levels/<mod_name>` and the units, textures, sounds and other files used in them.
 
 #### Making the mod smaller
 
