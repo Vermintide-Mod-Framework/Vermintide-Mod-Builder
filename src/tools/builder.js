@@ -13,8 +13,20 @@ import * as cfg from '../modules/cfg.js';
 import * as modTools from './mod_tools.js';
 import * as modConfig from './mod_config.js';
 import * as modPaths from './mod_paths.js';
+import * as levelAdder from './level_adder.js';
 import * as levelsPackage from './levels_package.js';
 import * as sources from './sources.js';
+
+// The levels.lua that generate writes gives the mod's levels the levels package, so they wouldn't load without it.
+// A mod whose levels are only listed in config.json has no such levels.lua. It is built as it is.
+export function checkLevelsPackage(modName) {
+    const levelsPackageFile = modPaths.levelsPackage(modName);
+    const usesLevelsScript = levelsPackage.hasLevels(modName) && fs.existsSync(levelAdder.levelsScriptFile(modName));
+
+    if (usesLevelsScript && !fs.existsSync(levelsPackageFile)) {
+        throw new Error(`Run vmb generate ${modName} to write "${levelsPackageFile}". The mod's levels need it.`);
+    }
+}
 
 // Builds modName, optionally deleting its temp folder, and copies it to the bundle and workshop dirs
 export async function buildMod(toolsDir, modName, params) {
@@ -28,11 +40,7 @@ export async function buildMod(toolsDir, modName, params) {
         throw new Error(`File "${modFilePath}" not found`);
     }
 
-    // levels.lua gives the levels the levels package, so the levels wouldn't load without it
-    const levelsPackageFile = modPaths.levelsPackage(modName);
-    if (levelsPackage.hasLevels(modName) && !fs.existsSync(levelsPackageFile)) {
-        throw new Error(`Run vmb generate ${modName} to write "${levelsPackageFile}". The mod's levels need it.`);
-    }
+    checkLevelsPackage(modName);
 
     // Print if temp folder exists, optionally remove it
     const modTempDir = await _getTempDir(modName, shouldRemoveTemp);

@@ -72,6 +72,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
   Content. Build only works with what's already there. It never changes the mod's files, only its own output: the temp
   folder, the bundle folders and the Workshop folder. When build needs something the mod doesn't have, like
   `levels.package`, it stops and says to run generate.
+- Build only asks for `levels.package` when the mod has the `levels.lua` that generate writes. A modder can list levels
+  in `config.json` by hand and never run generate. Link and build then work, and the levels are the modder's to load.
 - Generate lists the game files a mod uses in `sources.txt`, from the Content and `source_dirs`, only when the mod has
   `dependencies.bundle` on. Whether a mod bundles the game's files or uses them from the game's packages is the
   modder's choice, not something vmb guesses. `add level` turns it on. It only reads the engine's source types that name

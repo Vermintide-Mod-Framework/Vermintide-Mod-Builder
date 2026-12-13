@@ -178,6 +178,19 @@ test('a mod without sources.txt is built from the staging folder, without its ig
     assert.ok(!exists(compiled, 'art'));
 });
 
+test('a build only asks for levels.package when the mod has the levels.lua that generate writes', () => {
+    writeFiles(modDir, { 'config.json': '{ "levels": { "my_level": {} } }' });
+
+    // A level listed in config.json by hand, never generated
+    builder.checkLevelsPackage('my_mod');
+
+    writeFiles(modDir, { 'scripts/mods/my_mod/levels.lua': 'levels' });
+    assert.throws(() => builder.checkLevelsPackage('my_mod'), /Run vmb generate my_mod/);
+
+    writeFiles(modDir, { 'resource_packages/my_mod/levels.package': 'level = []' });
+    builder.checkLevelsPackage('my_mod');
+});
+
 test('cleanBundleDir removes bundles, .stream and .mod files, and nothing else', async () => {
     writeFiles(dir, {
         'bundleV2/abc.mod_bundle': 'x',
