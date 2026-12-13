@@ -77,7 +77,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
   modder's choice, not something vmb guesses. `add level` turns it on. It only reads the engine's source types that name
   resources and the mod's Lua, since a script or a note in a mod can name paths the mod doesn't use.
 - Every build compiles a staged copy of the mod and its `sources.txt` files in the temp folder. The copy leaves out the
-  bundle folders, `ignored_dirs`, and dot files unless `include_dot_files` is set.
+  bundle folders, `ignored_dirs`, and dot files unless `include_dot_files` is set. It also leaves out the files the
+  level editor writes for itself: level backups, the culling scene and the navmesh generator's files. They can be tens
+  of megabytes a level, and they were copied on every build.
 - Staging writes `bundle_stripping.sjson` with the mod's `.package` files as `root_packages`, or `config.json`'s
   `root_packages`. With `false`, the compiler builds every package it sees, the Modding Tools' `core` ones included.
 - A build fills the mod's bundle folder before it touches the Workshop folder, so a locked Workshop file can't leave

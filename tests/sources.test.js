@@ -150,6 +150,28 @@ test("ignored_dirs aren't staged, since generate doesn't list what they use", as
     assert.ok(!exists(`${dir}/staging`, 'art/model.unit'));
 });
 
+test("the level editor's own files aren't staged, and ones staged before are removed", async () => {
+    const editorFiles = {
+        'levels/my_mod/my_level/world-1.level.backup': 'backup',
+        'levels/my_mod/my_level/world.umbrascene': 'scene',
+        'levels/my_mod/my_level/world.part.0.ClientInput': 'input',
+        'levels/my_mod/my_level/Generator.DataIndex': 'index',
+        'levels/my_mod/my_level/Generator.GenIO': 'io'
+    };
+
+    writeFiles(modDir, { ...editorFiles, 'levels/my_mod/my_level/world.tome': 'tome' });
+    writeFiles(`${dir}/staging`, { 'levels/my_mod/my_level/world.umbrascene': 'old scene' });
+
+    await sources.stage('my_mod', `${dir}/staging`);
+
+    for (const file of Object.keys(editorFiles)) {
+        assert.ok(!exists(`${dir}/staging`, file), file);
+    }
+
+    assert.equal(read(`${dir}/staging`, 'levels/my_mod/my_level/world.tome'), 'tome');
+    assert.ok(exists(`${dir}/staging`, 'levels/my_mod/my_level/world.level'));
+});
+
 test('single-quoted paths are followed too', async () => {
     writeFiles(modDir, { 'scripts/mods/my_mod/my_mod.lua': "spawn('units/enemies/rat/rat')\n" });
     await sources.write('my_mod');

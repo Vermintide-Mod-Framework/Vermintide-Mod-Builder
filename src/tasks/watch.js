@@ -20,15 +20,8 @@ import * as sources from '../tools/sources.js';
 // In run order. generate goes first since it writes files that build reads.
 const ACTIONS = ['generate', 'build'];
 
-// Files the level editor writes that shouldn't trigger a rebuild: backups, the culling scene, navmesh generator files
-const EDITOR_FILES = [
-    '*.level.backup',
-    '*.umbrascene',
-    'Generator.DataIndex',
-    'Generator.GenIO',
-    '*.ClientInput',
-    '*.processed'
-];
+// Files that shouldn't trigger a rebuild: the level editor's own, and *.processed files
+const UNWATCHED_FILES = [...sources.EDITOR_FILES, '*.processed'];
 
 // ms a file has to stay unchanged before we react, so we don't read a big level while the editor is still writing it
 const WRITE_FINISH_TIME = 2000;
@@ -152,7 +145,7 @@ export default async function taskWatch() {
         }
 
         const ignoredSrc = [
-            ...EDITOR_FILES.map(pattern => `${modDir}/**/${pattern}`),
+            ...UNWATCHED_FILES.map(pattern => `${modDir}/**/${pattern}`),
             ...bundleDirs.map(bundleDir => `${bundleDir}/**`),
             ...ignoredDirs.map(ignoredDir => `${ignoredDir}/**`)
         ];

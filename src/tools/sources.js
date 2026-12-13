@@ -27,6 +27,16 @@ const STRIPPING_FILE = 'bundle_stripping.sjson';
 // The compiler only reads top-level files from its source folder, and game units' flow won't compile without these
 const TOP_LEVEL_FILES = ['global.script_flow_nodes'];
 
+// Files the level editor writes for itself: level backups, the culling scene and the navmesh generator's files.
+// They aren't staged, and watch doesn't build when they change.
+export const EDITOR_FILES = [
+    '*.level.backup',
+    '*.umbrascene',
+    'Generator.DataIndex',
+    'Generator.GenIO',
+    '*.ClientInput'
+];
+
 // Game code and packages, not resources. Without this, a mod's requires of game scripts would pull them into its bundle.
 const SKIPPED_EXTENSIONS = ['.lua', '.package'];
 
@@ -345,7 +355,9 @@ export async function stage(modName, stagingDir) {
 
     // Lower-case relative path -> { relative, file }. Windows paths ignore case, so neither does this.
     // The mod's files come last, so they win over game files with the same path.
-    const modFiles = _modFiles(modDir, skippedDirs).map(file => ({ relative: _relative(modDir, file), file }));
+    const modFiles = _modFiles(modDir, skippedDirs)
+        .filter(file => !_isEditorFile(file))
+        .map(file => ({ relative: _relative(modDir, file), file }));
     const needed = new Map([...gameFiles, ...modFiles].map(source => [source.relative.toLowerCase(), source]));
 
     // vmb writes its own, so a copy in the mod isn't staged
@@ -517,6 +529,17 @@ function _relative(dir, file) {
 
 function _isSkipped(file) {
     return SKIPPED_EXTENSIONS.includes(path.extname(file).toLowerCase());
+}
+
+// Whether a file's name matches one of EDITOR_FILES. A pattern is a whole name, or * and the end of one.
+function _isEditorFile(file) {
+    const name = path.basename(file).toLowerCase();
+
+    return EDITOR_FILES.some(pattern => {
+        const lowerPattern = pattern.toLowerCase();
+
+        return lowerPattern.startsWith('*') ? name.endsWith(lowerPattern.slice(1)) : name === lowerPattern;
+    });
 }
 
 // The resource paths and the other quoted names in a file. Read once per scan cache.
