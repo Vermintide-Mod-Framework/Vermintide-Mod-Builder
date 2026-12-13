@@ -227,6 +227,18 @@ test('remove soundbank deletes its files and takes it out of config.json and the
     assert.throws(() => soundbank.removeSoundbank(MOD, 'beeps'), /has no bank "beeps" in its config\.json/);
 });
 
+test('removing the last bank of a mod without levels deletes its link in the Content', () => {
+    add('beeps');
+    add('boops');
+
+    soundbank.removeSoundbank(MOD, 'beeps');
+    assert.ok(exists(content, `${WWISE}/boops.wwise_bank`));
+
+    const done = soundbank.removeSoundbank(MOD, 'boops');
+    assert.ok(done.includes(`Deleted the link "${content}/${WWISE}"`));
+    assert.ok(!fs.existsSync(`${content}/${WWISE}`));
+});
+
 test("remove soundbank goes by config.json, not by the mod's files", () => {
     writeFiles(modDir, { [`${WWISE}/other.wwise_dep`]: '', [`${WWISE}/other.wwise_bank`]: 'bank' });
 

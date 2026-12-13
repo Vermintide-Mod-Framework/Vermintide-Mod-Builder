@@ -150,6 +150,14 @@ export function unregister(modName, levelName, done) {
         }
     }
 
+    // The mod's folder of level packages, once its last level is gone
+    const packageDir = modPaths.contentPath(path.dirname(_packageResource(modName, levelName)));
+
+    if (fs.existsSync(packageDir) && fs.readdirSync(packageDir).length === 0) {
+        fs.rmdirSync(packageDir);
+        done.push(`Deleted "${packageDir}"`);
+    }
+
     _writeVmbFiles(
         levels.filter(level => level.name !== levelName),
         done

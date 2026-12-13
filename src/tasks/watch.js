@@ -132,6 +132,17 @@ export default async function taskWatch() {
         isRunning = false;
     };
 
+    try {
+        if (await modTools.findContentDir()) {
+            const done = [];
+            levelAdder.removeDanglingLinks(done);
+            done.forEach(line => print.log(line));
+        }
+    } catch (sweepError) {
+        print.error(sweepError);
+        exitCode = 1;
+    }
+
     for (const { modName, modDir } of mods) {
         const bundleDirs = await modTools.getBundleDirs(modName);
 

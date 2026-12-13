@@ -27,6 +27,9 @@ beforeEach(() => {
 });
 afterEach(() => removeTempDir(dir));
 
+// existsSync follows a link, so a link to a folder that's gone looks missing
+const isLinkThere = link => fs.lstatSync(link, { throwIfNoEntry: false }) !== undefined;
+
 async function runLink(args = [], contentDir = `${dir}/app/`) {
     cl.init(['link', ...args]);
     cl.setPlainArgs(args);
@@ -64,6 +67,13 @@ test('vmb link does nothing when one of the names has no mod folder', async () =
 
     assert.equal(await runLink([MOD, 'not_a_mod']), 1);
     assert.equal(linkId(MOD), before);
+});
+
+test('vmb link deletes the link of a mod whose folder was deleted', async () => {
+    fs.rmSync(`${dir}/mods/${MOD}`, { recursive: true });
+
+    assert.equal(await runLink(), 0);
+    assert.ok(!isLinkThere(`${content}/levels/${MOD}`));
 });
 
 test('vmb link fails without the Content', async () => {

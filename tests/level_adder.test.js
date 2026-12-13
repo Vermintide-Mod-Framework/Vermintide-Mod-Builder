@@ -32,6 +32,9 @@ beforeEach(() => {
 
 afterEach(() => removeTempDir(dir));
 
+// existsSync follows a link, so a link to a folder that's gone looks missing
+const isLinkThere = link => fs.lstatSync(link, { throwIfNoEntry: false }) !== undefined;
+
 function addLevel(levelName = LEVEL) {
     return levelAdder.addLevel(MOD, levelName);
 }
@@ -414,19 +417,59 @@ test('relinkLevels makes the links again, so Toolcenter notices changes', () => 
     assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
 });
 
-test('relinkLevels makes the links again, and leaves a mod without levels alone', () => {
+test('relinkLevels deletes the links of a mod without levels', () => {
+    writeFiles(modDir, { [`wwise/${MOD}/beeps.bnk`]: '' });
+    fs.mkdirSync(`${content}/wwise`);
     addLevel();
-    const linkId = () => fs.lstatSync(`${content}/levels/${MOD}`, { bigint: true }).ino;
-    const before = linkId();
-
-    assert.deepEqual(levelAdder.relinkLevels(MOD), { hasLevels: true, done: [`Linked ${MOD}`] });
-    assert.notEqual(linkId(), before);
-    assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
+    assert.ok(exists(content, `wwise/${MOD}`));
 
     modConfig.write(MOD, { levels: {} });
-    const unlinked = linkId();
+    assert.deepEqual(levelAdder.relinkLevels(MOD), {
+        hasLevels: false,
+        done: [`Deleted the link "${content}/levels/${MOD}"`, `Deleted the link "${content}/wwise/${MOD}"`]
+    });
+    assert.ok(!fs.existsSync(`${content}/levels/${MOD}`));
+    assert.ok(!fs.existsSync(`${content}/wwise/${MOD}`));
+    assert.ok(exists(modDir, `levels/${MOD}/${LEVEL}/world.level`));
+
     assert.deepEqual(levelAdder.relinkLevels(MOD), { hasLevels: false, done: [] });
-    assert.equal(linkId(), unlinked);
+});
+
+test('relinkLevels keeps the sound bank link of a mod with banks and no levels', () => {
+    writeFiles(modDir, { [`wwise/${MOD}/beeps.bnk`]: '' });
+    fs.mkdirSync(`${content}/wwise`);
+    addLevel();
+
+    modConfig.write(MOD, { levels: {}, soundbanks: { beeps: { file: 'beeps.bnk' } } });
+    levelAdder.relinkLevels(MOD);
+
+    assert.ok(!fs.existsSync(`${content}/levels/${MOD}`));
+    assert.equal(linkTarget(`wwise/${MOD}`), `${modDir}/wwise/${MOD}`.toLowerCase());
+});
+
+test('removing the last level deletes the link and the empty folder of level packages', () => {
+    addLevel();
+
+    const done = levelAdder.removeLevel(MOD, LEVEL);
+
+    assert.ok(done.includes(`Deleted the link "${content}/levels/${MOD}"`));
+    assert.ok(!fs.existsSync(`${content}/levels/${MOD}`));
+    assert.ok(!fs.existsSync(`${content}/resource_packages/levels/${MOD}`));
+});
+
+test("removeDanglingLinks deletes the Content's links to folders that are gone, like a deleted mod's", () => {
+    addLevel();
+    fs.mkdirSync(`${dir}/gone/levels/gone`, { recursive: true });
+    fs.symlinkSync(`${dir}/gone/levels/gone`, `${content}/levels/gone`, 'junction');
+    fs.rmSync(`${dir}/gone`, { recursive: true });
+
+    const done = [];
+    levelAdder.removeDanglingLinks(done);
+
+    assert.equal(done.length, 1);
+    assert.match(done[0], /^Deleted the link ".*\/levels\/gone" to ".*", which is gone$/);
+    assert.ok(!isLinkThere(`${content}/levels/gone`));
+    assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
 });
 
 test('missingSetup is empty after add level, and names what link and generate would add back', () => {

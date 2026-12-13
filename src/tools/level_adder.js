@@ -146,6 +146,8 @@ export function removeLevel(modName, levelName) {
     modConfig.write(modName, settings);
     done.push(`Removed the level from "${modConfig.filePath(modName)}"`);
 
+    unlinkUnused(modName, done);
+
     // Names only the files that are there
     const levelFolder = modPaths.modPath(modName, modPaths.levelDir(modName, levelName));
     const loadingScreen = modPaths.modPath(modName, `${_pictures(modName, levelName).at(-1).material}.material`);
@@ -510,9 +512,8 @@ export function levelsScriptFile(modName) {
     return modPaths.modPath(modName, `${_levelsScript(modName)}.lua`);
 }
 
-// The game only loads sound banks from wwise, so the mod's banks need a link there too
-// Makes the mod's links in the Content again, for a mod with levels in config.json. The Content folder has to be in
-// config. Returns whether the mod has levels, and a list of messages.
+// Makes the mod's links in the Content again, for a mod with levels in config.json. Deletes the links the mod no
+// longer needs. The Content folder has to be in config. Returns whether the mod has levels, and a list of messages.
 export function relinkLevels(modName) {
     const done = [];
     const hasLevels = Object.keys(modConfig.read(modName).levels).length > 0;
@@ -520,9 +521,28 @@ export function relinkLevels(modName) {
     if (hasLevels) {
         _linkLevels(modName, done);
         done.push(`Linked ${modName}`);
+    } else {
+        unlinkUnused(modName, done);
     }
 
     return { hasLevels, done };
+}
+
+// Deletes the mod's links in the Content that nothing in config.json needs: levels/<mod> once the mod has no levels,
+// and wwise/<mod> once it has no levels and no sound banks. A dangling link crashes the level editor, so the mod's
+// folder can then be deleted.
+export function unlinkUnused(modName, done) {
+    const settings = modConfig.read(modName);
+    const hasLevels = Object.keys(settings.levels).length > 0;
+    const hasSoundbanks = Object.keys(settings.soundbanks).length > 0;
+
+    if (!hasLevels) {
+        _unlinkFolder(modName, `levels/${modName}`, done);
+    }
+
+    if (!hasLevels && !hasSoundbanks) {
+        _unlinkFolder(modName, `wwise/${modName}`, done);
+    }
 }
 
 function _linkLevels(modName, done) {
@@ -547,6 +567,45 @@ function _linkFolder(modName, folder, done) {
 
     if (!linked) {
         done.push(`Linked "${link}" to "${modFolder}"`);
+    }
+}
+
+// Deletes the link to the mod's folder. Leaves a real folder, or a link to another folder that exists, alone.
+function _unlinkFolder(modName, folder, done) {
+    const link = modPaths.contentPath(folder);
+    const target = _linkTargetIfLink(link);
+
+    if (target === null) {
+        return;
+    }
+
+    const isModFolder = path.fix(target).toLowerCase() === modPaths.modPath(modName, folder).toLowerCase();
+
+    if (isModFolder || !fs.existsSync(target)) {
+        fs.rmdirSync(link);
+        done.push(`Deleted the link "${link}"`);
+    }
+}
+
+// Deletes the links in the Content's levels and wwise folders that point at a folder that's gone, like a deleted mod's.
+// The level editor crashes on them.
+export function removeDanglingLinks(done) {
+    for (const folder of ['levels', 'wwise']) {
+        const dir = modPaths.contentPath(folder);
+
+        if (!fs.existsSync(dir)) {
+            continue;
+        }
+
+        for (const name of fs.readdirSync(dir)) {
+            const link = path.combine(dir, name);
+            const target = _linkTargetIfLink(link);
+
+            if (target !== null && !fs.existsSync(target)) {
+                fs.rmdirSync(link);
+                done.push(`Deleted the link "${link}" to "${path.fix(target)}", which is gone`);
+            }
+        }
     }
 }
 
@@ -579,4 +638,13 @@ function _linkTarget(link) {
     }
 
     return fs.readlinkSync(link);
+}
+
+// Returns the link's target, or null if there's no link there
+function _linkTargetIfLink(link) {
+    try {
+        return fs.lstatSync(link).isSymbolicLink() ? fs.readlinkSync(link) : null;
+    } catch {
+        return null;
+    }
 }

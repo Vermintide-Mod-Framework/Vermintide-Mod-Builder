@@ -180,6 +180,8 @@ export function removeSoundbank(modName, bankName) {
     modConfig.write(modName, settings);
     done.push(`Removed the bank from "${modConfig.filePath(modName)}"`);
 
+    levelAdder.unlinkUnused(modName, done);
+
     return done;
 }
 
