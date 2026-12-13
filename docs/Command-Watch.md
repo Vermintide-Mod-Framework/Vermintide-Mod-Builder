@@ -14,8 +14,7 @@ Then it runs these actions on the mod, in this order:
 - `generate` - [generate](Command-Generate)
 - `build` - [build](Command-Build)
 
-When it starts, it makes the links and runs the actions once for each mod, to catch up on changes made while it wasn't running. It also deletes the links nothing needs, as [link](Command-Link) does.
-
+When it starts, it makes the links and runs the actions once for each mod, to catch up on changes made while it wasn't running.
 ### Parameters
 
 `--no-generate`, `--no-build` - skip an action. With both, watch only makes the links.
