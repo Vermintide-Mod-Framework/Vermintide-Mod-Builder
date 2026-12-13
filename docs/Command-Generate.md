@@ -1,10 +1,10 @@
-Write the files vmb keeps in all or specified mods, and set up their levels in the Modding Tools Content.
+Generate the files vmb maintains for all or specified mods.
 
     vmb generate [<mod_name1> <mod_name2>...] [--externalize] [--no-externalize]
 
 ### Description
 
-Generate the files vmb keeps in the mod and, for a mod with levels, in the Modding Tools Content. If no mod name is specified, files will be generated for all mods.
+Generate the files vmb maintains in the mod's folder and, for a mod with levels, in the Modding Tools Content. These files are needed to bundle the game's assets with the mod and to load the mod's levels. If no mod name is specified, files will be generated for all mods.
 
 In the mod's folder:
 
