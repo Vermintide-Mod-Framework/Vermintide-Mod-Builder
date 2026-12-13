@@ -18,7 +18,7 @@ At start, the links are made and the actions are run once for each mod, to catch
 
 `--no-generate`, `--no-build` - skips an action. With both, only the links are made.
 
-`--no-initial-generate`, `--no-initial-build` - skips an action at start. It still runs on changes.
+`--no-initial-generate`, `--no-initial-build` - skips an action at start.
 
 `--externalize`, `--no-externalize` - see [generate](Command-Generate).
 

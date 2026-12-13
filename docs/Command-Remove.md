@@ -8,7 +8,6 @@ Undo [add](Command-Add) for the level or the sound bank with that name.
 
 ### Notes
 
-- A level's folder is kept. Delete it yourself if you don't need it. Until then, the level stays in `levels.package`, which lists every level in the mod's levels folder.
-- Removing a level runs [generate](Command-Generate) afterwards.
+- A level's folder is kept. Delete it yourself if you don't need it.
 - If vmb can't remove a level's texts from the mod's localization file, it says which ones to remove yourself.
 - A sound bank's files are deleted, apart from ones another bank uses.
