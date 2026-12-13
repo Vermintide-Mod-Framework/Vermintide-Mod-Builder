@@ -7,20 +7,18 @@ Automatically build all or specified mods from current directory on changes.
 
 ### Description
 
-Every time one of a mod's files changes, watch first makes the mod's links in the Modding Tools Content again, so Toolcenter compiles a level saved in the editor. That doesn't wait for generate and build, and it happens with `--no-generate` too.
-
-Then it runs these actions on the mod, in this order:
+Every time one of a mod's files changes, make the mod's links in the Modding Tools Content again, so Toolcenter compiles a level saved in the editor. Then run these actions on the mod, in this order:
 
 - `generate` - [generate](Command-Generate)
 - `build` - [build](Command-Build)
 
-When it starts, it makes the links and runs the actions once for each mod, to catch up on changes made while it wasn't running.
+At start, the links are made and the actions are run once for each mod, to catch up on changes made while it wasn't running.
 
 ### Parameters
 
-`--no-generate`, `--no-build` - skip an action. With both, watch only makes the links.
+`--no-generate`, `--no-build` - skips an action. With both, only the links are made.
 
-`--no-initial-generate`, `--no-initial-build` - skip an action when watch starts. It still runs on changes.
+`--no-initial-generate`, `--no-initial-build` - skips an action at start. It still runs on changes.
 
 `--externalize`, `--no-externalize` - see [generate](Command-Generate).
 

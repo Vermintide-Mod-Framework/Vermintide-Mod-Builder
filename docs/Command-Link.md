@@ -4,19 +4,15 @@ Make the links from the Modding Tools Content to all or specified mods' levels a
 
 ### Description
 
-The Content links to each mod's `levels/<mod_name>` folder, and to its `wwise/<mod_name>` folder if it has one. Link makes those links again. If no mod name is specified, all mods with levels are linked.
-
-Link also deletes the links of mods that have no levels or are gone.
+Make the links from the Modding Tools Content to each mod's `levels/<mod_name>` and `wwise/<mod_name>` folders again, and delete the links of mods that have no levels or are gone. If no mod name is specified, all mods with levels will be linked.
 
 Run it:
 
-- After moving a mod's folder or the folder of all your mods. The old links point at a folder that's gone, and the level editor crashes on them.
-- After deleting a mod's folder.
-- To make Toolcenter compile a level you saved in the editor, without running [watch](Command-Watch). Toolcenter only notices changes in a linked folder when the link is made again. Compile in Toolcenter afterwards.
-
-[watch](Command-Watch) does the same every time a mod's files change. [add level](Command-Add) makes the links for a new level.
+- After moving or deleting a mod's folder, or moving the folder of all your mods. The level editor crashes on a link to a folder that's gone.
+- To make Toolcenter compile a level you saved in the editor, if [watch](Command-Watch) isn't running. Compile in Toolcenter afterwards.
 
 ### Notes
 
+- [watch](Command-Watch) runs it every time a mod's files change.
 - Only mods with levels in `config.json` are linked.
 - Needs the Modding Tools Content.
