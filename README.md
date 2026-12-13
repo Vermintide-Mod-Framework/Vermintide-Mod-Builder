@@ -13,7 +13,7 @@ Made in [Node.js](https://nodejs.org/en/). Compiled with [pkg](https://github.co
 
 1. Vermintide Modding Tools must be installed. Look for these in the Tools section of your Steam library:
    1. **Warhammer: Vermintide 2 - Modding Tools** - required
-   2. **Warhammer: Vermintide 2 - Modding Tools Content** - optional, install it if you want to have access to the game's content and not just scripts
+   2. **Warhammer: Vermintide 2 - Modding Tools Content** - optional, install it if you want to have access to the game's assets and not just scripts
 2. Steam must be running for creating, publishing and uploading mods.
 3. Subscribe to [Vermintide Mod Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=1369573612) and [Custom Missions Support](https://steamcommunity.com/sharedfiles/filedetails/?id=3848240563) on Steam workshop and make sure that they are listed first in the mod list within the launcher, in this order.
 
@@ -36,8 +36,8 @@ VMB exists to tie together a few disparate pieces that make modding in Vermintid
 - **The game** loads the mods you're subscribed to on the Steam Workshop. The game's launcher lets you choose which mods to enable and in what order.
 - **Vermintide Mod Framework (VMF)** is a mod that your mods are built on. It has to be first in the mod list.
 - **Custom Missions Support** is a mod that puts missions from your mods on the map. It goes after VMF and before other mods.
-- **Modding Tools** house the compiler that creates bundles the game can recognize. `vmb build` builds your mods using the compiler. Then it copies the result to their Workshop folders, so you can try them in the game before uploading.
-- **Modding Tools Content** has the game's own source files, like its units, textures, levels, etc. **It is a complete copy of the game, separate from the one the mods work in.** To use the game's assets, `vmb generate` lists the files your mod uses, and `vmb build` compiles them along with it. **By default, the copies of the assets are included in the bundle - they are not reused from the game.** Levels can reuse what the game has loaded with `externalize` in the `dependencies` section of `config.json`. See [generate](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki/Command-Generate).
+- **Modding Tools** house the compiler that creates bundles the game can recognize. `vmb build` builds your mods using the compiler. Then it copies the bundles to their Workshop folders, so you can try them in the game before uploading.
+- **Modding Tools Content** has the source files of the game's assets, like its units, textures, levels, etc. **It is a complete copy of the game, separate from the one the mods work in.** To use the game's assets, `vmb generate` lists the ones your mod uses, and `vmb build` bundles them with the mod. **By default, the assets are bundled - they are not reused from the game.** With `externalize` in the `dependencies` section of `config.json`, the assets the game already has loaded are not bundled with the mod's levels. See [generate](https://github.com/Vermintide-Mod-Framework/Vermintide-Mod-Builder/wiki/Command-Generate).
 - **Toolcenter** and all of its tools (level editor, unit editor, etc.) live in Modding Tools but work inside the Content. `vmb add level` links your mod's levels into it, so you can edit them and run them there, and `vmb watch` keeps the link alive while you work on the level. **Toolcenter runs the game without mods**.
 
 ## Usage
