@@ -270,3 +270,28 @@ test('include_with_levels entries go in the levels package, and one that names n
     });
     await assert.rejects(levelsPackage.write(MOD, false), /Nothing in the mod or the game is named "units\/nothing"/);
 });
+
+test('an externalized levels package lists an include_with_levels entry the game has loaded, but not what it uses', async () => {
+    writeFiles(modDir, {
+        'config.json': JSON.stringify({
+            levels: { level_a: {}, level_b: {} },
+            dependencies: { include_with_levels: ['units/forced'] }
+        }),
+        [`${WORLD_A}.level`]: '"units/always"'
+    });
+    writeFiles(contentDir, {
+        'units/always.unit': '',
+        'units/forced.unit': '"materials/forced"',
+        'materials/forced.material': ''
+    });
+    writeBundle(gameBundleDir, 'resource_packages/ingame', [
+        ['unit', 'units/always', 1],
+        ['unit', 'units/forced', 1],
+        ['material', 'materials/forced', 1]
+    ]);
+
+    await levelsPackage.write(MOD, true);
+
+    assert.match(read(modDir, LEVELS_PACKAGE), /\nunit = \[\n\t"units\/forced"\n\]\n/);
+    assert.doesNotMatch(read(modDir, LEVELS_PACKAGE), /materials\/forced/);
+});

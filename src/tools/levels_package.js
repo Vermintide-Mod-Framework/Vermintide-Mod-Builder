@@ -192,12 +192,13 @@ async function _withDependencies(modName, levels, entries, cache) {
     return lists;
 }
 
-// The resources the levels and include_with_levels use that the game hasn't loaded when they load, by type
+// The resources the levels and include_with_levels use that the game hasn't loaded when they load, by type. The
+// include_with_levels entries themselves are listed either way.
 async function _externalized(modName, levels, entries, cache) {
     const roots = [...(await sources.sourceRoots()), path.combine(await modTools.getModToolsDir(), 'sdk')];
 
     // Throws for an entry that names nothing
-    sources.resourcesNamed(modName, entries, roots, cache);
+    const named = sources.resourcesNamed(modName, entries, roots, cache);
 
     const used = sources.resourcesUsed(modName, [...levels, ...entries], roots, cache);
 
@@ -229,7 +230,10 @@ async function _externalized(modName, levels, entries, cache) {
     const lists = {};
 
     for (const [key, { type, name }] of used) {
-        if (!inModPackage.has(key) && !loaded.has(`${bundles.nameHash(type)}:${bundles.nameHash(name)}`)) {
+        // An include_with_levels entry is listed even if a loaded game package has it. What it uses isn't.
+        const isLoaded = !named.has(key) && loaded.has(`${bundles.nameHash(type)}:${bundles.nameHash(name)}`);
+
+        if (!inModPackage.has(key) && !isLoaded) {
             (lists[type] ??= []).push(name);
         }
     }
