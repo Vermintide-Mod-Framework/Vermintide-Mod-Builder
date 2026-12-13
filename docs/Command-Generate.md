@@ -54,23 +54,25 @@ Paths can be given with or without extension. `*` matches any part of a name, `*
 
 ### levels.package
 
-A mod with levels in `config.json` gets `levels.package`. It lists every `.level` under `levels/<mod_name>`, their tomes and the sound banks they play. This includes levels the mod spawns from its scripts.
+A mod's levels are loaded from `levels.package`, not from the mod's own package. The mod's own package loads when the game starts. `levels.package` loads only when one of the mod's levels is played.
 
-The mod's own package loads when the game starts. It keeps the levels' Lua files and pictures. `levels.package` loads only with one of the mod's levels.
+You don't list anything in it yourself. Every level in `levels/<mod_name>` goes in it, along with what the levels use. What the mod needs outside its levels has to be in the mod's own package.
 
-By default, `levels.package` brings everything the levels use, including copies of resources the game already has loaded. To leave those out, set `externalize` to `true` in the `dependencies` section of the mod's `config.json`. This can make the mod much smaller. What's in these packages is then left out:
+#### Making the mod smaller
+
+By default, the mod is bundled with a copy of everything its levels use, even what the game already has loaded. To leave that out, set `externalize` to `true` in the `dependencies` section of the mod's `config.json`. Resources from these packages are then not bundled:
 
 - The packages the game always has loaded.
 - The game packages in `packages` in the `dependencies` section.
 - The mod's own package.
 
-To load game packages with the mod's levels, list them in `packages`:
+To load a game package with the mod's levels, so that what it has isn't bundled, list it in `packages`:
 
     "dependencies": {
         "packages": ["resource_packages/levels/inn"]
     }
 
-To change what goes in `levels.package`:
+#### Changing what's in it
 
 - **To load something when the game starts**, list it in the mod's own package. Do this for a level that isn't played through Custom Missions, and for a sound bank the mod plays outside its levels.
 - **To load something with the levels that vmb can't find**, like a unit or a sound bank the mod's scripts use during a level, list it in `include_with_levels` in the `dependencies` section:
