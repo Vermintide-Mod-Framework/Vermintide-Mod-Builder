@@ -10,7 +10,7 @@ In the mod's folder:
 
 - `sources.txt` - the game's files the mod uses. [build](Command-Build) compiles them along with the mod.
 - `scripts/mods/<mod_name>/levels.lua` - adds the mod's levels to Custom Missions Support.
-- `resource_packages/<mod_name>/levels.package` - the mod's levels and what they use.
+- `resource_packages/<mod_name>/levels.package` - the mod's levels and the resources used in them.
 
 In the Modding Tools Content, so the levels can be opened in the level editor and run from Toolcenter:
 
@@ -32,7 +32,7 @@ Run it:
 
 A mod needs `sources.txt` to bundle the game's units, textures and so on that it uses, because the compiler only sees the mod's own folder. The files are taken from the Modding Tools Content.
 
-To have it written, set `bundle` to `true` in the `dependencies` section of the mod's `config.json`. [add level](Command-Add) turns it on, since levels use the game's files. A mod that only has scripts doesn't need it on, since it doesn't use the Content.
+`sources.txt` is only written when `bundle` is set to `true` in the `dependencies` section of the mod's `config.json`. [add level](Command-Add) turns `bundle` on, since levels use the game's files. A mod that only has scripts doesn't need `bundle` on, since scripts don't use the Content.
 
 vmb looks for paths in quotes, like `"units/props/barrel_01"`, in the mod's `.lua` files and in its levels, units, materials and other asset files. It lists the game's files with those paths and the files they use in turn.
 
@@ -56,24 +56,24 @@ Paths can be given with or without extension. `*` matches any part of a name, `*
 
 A mod with levels has two packages in `resource_packages/<mod_name>`:
 
-- `<mod_name>.package` - the mod's own package. It loads when the game starts. You edit it yourself.
-- `levels.package` - loads when one of the mod's levels starts. vmb writes it. It has every level in `levels/<mod_name>` and the units, textures, sounds and other files used in them.
+- `<mod_name>.package` - the mod's own package. Edited by hand. Loads when the game starts.
+- `levels.package` - written by vmb. Loads when one of the mod's levels starts. Contains every level in `levels/<mod_name>` and the units, textures, sounds and other files the levels use.
 
 #### Making the mod smaller
 
-By default, the mod is bundled with a copy of everything its levels use, even what the game already has loaded. To leave that out, set `externalize` to `true` in the `dependencies` section of the mod's `config.json`. Resources from these packages are then not bundled:
+By default, every game resource the levels use is copied into the mod, including resources the game already has loaded. To stop copying those, set `externalize` to `true` in the `dependencies` section of the mod's `config.json`. Resources from these packages are then not copied:
 
 - The packages the game always has loaded.
 - The game packages in `packages` in the `dependencies` section.
 - The mod's own package.
 
-To load a game package with the mod's levels, so that what it has isn't bundled, list it in `packages`:
+If the levels use resources from a game package that isn't always loaded, add that package to `packages`. The game then loads the package together with the mod's levels:
 
     "dependencies": {
         "packages": ["resource_packages/levels/inn"]
     }
 
-#### Changing what's in it
+#### Changing the contents of levels.package
 
 - **To load something when the game starts**, list it in the mod's own package. Do this for a level that isn't played through Custom Missions, and for a sound bank the mod plays outside its levels.
 - **To load something with the levels that vmb can't find**, like a unit or a sound bank the mod's scripts use during a level, list it in `include_with_levels` in the `dependencies` section:
@@ -88,15 +88,15 @@ To load a game package with the mod's levels, so that what it has isn't bundled,
 
 ### Parameters
 
-`--externalize` - leaves what the game already has loaded out of `levels.package`. You can also enable this by setting `externalize` in the mod's `config.json` to `true`.
+`--externalize` - doesn't copy resources the game already has loaded into the mod. You can also enable this by setting `externalize` in the mod's `config.json` to `true`.
 
-`--no-externalize` - bundles everything the levels use, even if `externalize` is set in the mod's `config.json`.
+`--no-externalize` - copies every resource the levels use into the mod, even if `externalize` is set in the mod's `config.json`.
 
 ### Notes
 
 - Don't edit the files in the mod's folder listed above. They are rewritten every time.
-- With `externalize`, run it and build the mod again after each game update. Until then, the mod can crash the game, because a game package may have changed.
-- With `externalize`, [info](Command-Info) shows the game packages that have the most of what's left in `levels.package`.
-- A package listed only in a level's `level_settings.lua` still loads, but what it has isn't left out. List it in `packages` too.
+- With `externalize`, run `generate` and `build` again after each game update. Until then, the mod can crash the game, because a game package may have changed.
+- With `externalize`, [info](Command-Info) shows which game packages contain the most of the resources that are still copied into the mod.
+- A game package listed only in a level's `level_settings.lua` is loaded, but the package's resources are still copied into the mod. List the package in `packages` as well.
 - To look in other folders besides the Content, add them to `source_dirs` in .vmbrc.
 - If the Modding Tools Content isn't installed, only `source_dirs` are searched, and the levels aren't set up in the Content. Files already in `sources.txt` that can't be found there stay listed. `externalize` needs the Content.
