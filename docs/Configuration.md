@@ -26,4 +26,4 @@ Each mod has its own settings in `config.json` in its folder.
   - `"exclude": []` - entries to keep out of `sources.txt`, along with what they use.
   - `"packages": []` - game packages to load with the mod's levels.
 - `"ignored_dirs": []` - folders in the mod that [build](Command-Build), [watch](Command-Watch) and [generate](Command-Generate) skip.
-- `"root_packages"` - the packages the compiler builds, along with what they use, like `["resource_packages/my_mod/my_mod"]`. `false` builds every package, including the core packages of the Modding Tools. Without it, the roots are the mod's own `.package` files. vmb writes them to `bundle_stripping.sjson` when it builds, so a `bundle_stripping.sjson` in the mod is ignored.
+- `"root_packages"` - only needed to build other packages than the mod's own `.package` files, which are built by default. Set it to a list like `["resource_packages/my_mod/my_mod"]` to build just those packages, or to `false` to build every package, including the core packages of the Modding Tools. A `bundle_stripping.sjson` in the mod is ignored.
