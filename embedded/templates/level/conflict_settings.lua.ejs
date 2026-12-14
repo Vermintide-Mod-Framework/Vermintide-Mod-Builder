@@ -1,0 +1,14 @@
+-- <%- title %>'s entries in the game's conflict tables, by table and then by name. The tables a level can add to:
+-- conflict_directors, horde_compositions, horde_compositions_pacing, horde_wave_compositions, horde_settings,
+-- pack_spawning_settings, pack_distributions, roaming_settings, boss_settings, intensity_settings, specials_settings and
+-- pacing_settings, for the game's ConflictDirectors, HordeCompositions and so on. The names are shared with the game's
+-- entries and other mods' entries, so pick names they don't have. Use a conflict director by its name in
+-- conflict_settings in level_settings.lua, or in a path marker's roaming_set in the level editor.
+return {
+	-- The game's default director without hordes, for example
+	-- conflict_directors = {
+	-- 	my_level_no_hordes = table.merge(table.shallow_copy(ConflictDirectors.default), {
+	-- 		horde = HordeSettings.disabled,
+	-- 	}),
+	-- },
+}

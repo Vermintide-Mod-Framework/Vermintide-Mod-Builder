@@ -1,16 +1,74 @@
-<%# Listed in DLCSettings.vmb's conflict_settings_files. The game loads those before it sets every director's name and breeds. -%>
--- Written by vmb. Adds the conflict directors in the conflict_directors.lua of the levels in vmb_levels.lua.
+<%# Listed in DLCSettings.vmb's conflict_settings_files. The game loads those after it sets up its hordes, and before it sets every other conflict table entry's name, a director's breeds and the pack spawning dice. So this file only sets up the hordes. The tables are the ones Custom Missions lets a level add to. -%>
+-- Written by vmb. Adds the entries in the conflict_settings.lua of the levels in vmb_levels.lua to the game's conflict
+-- tables.
+
+-- The key in a level's conflict_settings.lua and the game's table
+local TABLES = {
+	{ "horde_compositions", "HordeCompositions" },
+	{ "horde_compositions_pacing", "HordeCompositionsPacing" },
+	{ "horde_wave_compositions", "HordeWaveCompositions" },
+	{ "horde_settings", "HordeSettings" },
+	{ "pack_spawning_settings", "PackSpawningSettings" },
+	{ "pack_distributions", "PackDistributions" },
+	{ "roaming_settings", "RoamingSettings" },
+	{ "boss_settings", "BossSettings" },
+	{ "intensity_settings", "IntensitySettings" },
+	{ "specials_settings", "SpecialsSettings" },
+	{ "pacing_settings", "PacingSettings" },
+	{ "conflict_directors", "ConflictDirectors" },
+}
+
+-- The dice that pick a horde variant by weight, and whether a variant has breeds that can't come out of horde spawners
+local function set_up_horde_variants(variants)
+	local weights = {}
+
+	for j, variant in ipairs(variants) do
+		weights[j] = variant.weight
+
+		for k = 1, #variant.breeds, 2 do
+			if not Breeds[variant.breeds[k]].can_use_horde_spawners then
+				variant.must_use_hidden_spawners = true
+			end
+		end
+	end
+
+	variants.loaded_probs = {
+		LoadedDice.create(weights),
+	}
+end
+
+local function set_up_hordes(table_name, setting)
+	if table_name == "HordeCompositions" then
+		for _, variants in ipairs(setting) do
+			set_up_horde_variants(variants)
+		end
+	elseif table_name == "HordeCompositionsPacing" then
+		set_up_horde_variants(setting)
+	elseif table_name == "HordeSettings" then
+		for _, variants in pairs(setting.compositions_pacing or {}) do
+			if not variants.loaded_probs then
+				set_up_horde_variants(variants)
+			end
+		end
+	end
+end
 
 for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
-	local file = "levels/" .. level.mod .. "/" .. level.name .. "/conflict_directors"
-	local directors = Application.can_get("lua", file) and require(file)
+	local file = "levels/" .. level.mod .. "/" .. level.name .. "/conflict_settings"
+	local conflict_settings = Application.can_get("lua", file) and require(file)
 
-	if type(directors) == "table" then
-		for name, director in pairs(directors) do
-			if rawget(ConflictDirectors, name) then
-				print("[vmb] Left out the conflict director " .. name .. " of " .. level.name .. ". Another director has its name.")
-			else
-				ConflictDirectors[name] = director
+	if type(conflict_settings) == "table" then
+		for _, conflict_table in ipairs(TABLES) do
+			local key, table_name = conflict_table[1], conflict_table[2]
+			local game_table = rawget(_G, table_name)
+
+			for name, setting in pairs(conflict_settings[key] or {}) do
+				if rawget(game_table, name) then
+					print("[vmb] Left out " .. name .. " in " .. table_name .. " of " .. level.name .. ". The game or another level has its name.")
+				else
+					set_up_hordes(table_name, setting)
+					game_table[name] = setting
+				end
 			end
 		end
 	end

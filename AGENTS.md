@@ -140,12 +140,15 @@ covers the area. Add a decision below when it isn't obvious from the code.
   level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `statistics()` and `terror_events(events)`. vmb
   doesn't make `toolcenter.lua`, and checks for it with `Application.can_get`, since a `require` of a missing file
   crashes.
-- A level's own conflict directors are in its `conflict_directors.lua`, finished directors by name, so Custom Missions
-  and Toolcenter read the same file. Neither builds a director or picks one for the level. They only add the
-  directors, as the game adds its own: the name and `contained_breeds` are set by the game in Toolcenter, and by Custom
-  Missions in the game. The level picks one with `conflict_settings` in `level_settings.lua`, and a path marker's
-  `roaming_set` picks one for a zone. The editor writes that name into `world_spawn_zones.lua`, so the names are used
-  as they are, the same in Toolcenter and the game. `toolcenter.lua` has no function for conflict directors.
+- A level's entries in the game's conflict tables are in its `conflict_settings.lua`: data by table, then entry name,
+  so Custom Missions and Toolcenter read the same file. Each table's key is the game table's name in snake_case
+  (`conflict_directors` for `ConflictDirectors`), like the keys of the level's other files. Only the tables Custom Missions knows how to set up are
+  allowed, the same list in both. Each new entry gets the set-up the game gives its own. In Toolcenter the game does
+  most of it, since vmb's file loads with the DLC conflict files: vmb only sets up the hordes, which the game sets up
+  before. A name the game already has is left out. Neither picks a director for the level: `conflict_settings` in
+  `level_settings.lua` does, and a path marker's `roaming_set` picks one for a zone. The editor writes that name into
+  `world_spawn_zones.lua`, so the names are used as they are, the same in Toolcenter and the game. `toolcenter.lua`
+  has no function for conflict settings.
 - Test runs skip two statistics Custom Missions adds: the completed difficulty, whose nil value crashed a won level,
   and the mission streak, whose careers other DLCs add later.
 - A Content changed by a Steam update or set up by an older alpha is fixed by hand, or by link and generate. There's no
