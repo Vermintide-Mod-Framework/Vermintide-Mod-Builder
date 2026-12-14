@@ -1,5 +1,14 @@
 -- <%- title %>'s LevelSettings
 return {
+	-- Text ids in the mod's localization file
+	display_name = "level_<%- levelName %>",
+	description_text = "level_<%- levelName %>_description",
+	level_name = "<%- levelResource %>",
+	-- The picture on the map and the small picture in the lobby browser. They are PNGs in the level's folder. Overwrite
+	-- them with your own of the same size.
+	level_image = "<%- pictures.levelImage %>",
+	small_level_image = "<%- pictures.smallLevelImage %>",
+
 	-- Overrides the default conflict directors with one from conflict_settings.lua's ConflictDirectors, such as
 	-- "disabled" for a level without any bosses or specials, or with one from conflict_directors.lua
 	conflict_settings = "default",

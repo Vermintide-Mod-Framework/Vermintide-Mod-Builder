@@ -20,8 +20,8 @@ Other types of assets (models, textures, materials, units, etc.) can be added th
 The level is created in `levels/<mod_name>/<level_name>` with these files:
 
 - `world.level` - the level itself. In Toolcenter, open Level Editor and then open `levels/<mod_name>/<level_name>/world`.
-- `level.lua` - how the level appears on the map: its name, description, pictures and so on.
-- `level_settings.lua` - the level's settings in the game.
+- `level.lua` - the level's entry for Custom Missions: its place on the map, its achievements and the level's other files.
+- `level_settings.lua` - the level's settings in the game, including its name, description and pictures.
 - `missions.lua` - the level's missions.
 - `terror_events.lua` - the level's terror events.
 - `conflict_directors.lua` - the level's own conflict directors, by name.

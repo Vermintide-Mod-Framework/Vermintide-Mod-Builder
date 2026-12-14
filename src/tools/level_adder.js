@@ -270,7 +270,7 @@ function _makeLevelFiles(modName, levelName, done) {
     }
 }
 
-// The names level.lua gives Custom Missions for the level's pictures. In the game, two mods can have a level with the
+// The names level.lua and level_settings.lua give Custom Missions for the level's pictures. In the game, two mods can have a level with the
 // same name, so they have the mod's name too.
 function _pictureNames(modName, levelName) {
     const levelDir = modPaths.levelDir(modName, levelName);

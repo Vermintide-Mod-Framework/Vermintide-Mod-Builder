@@ -62,7 +62,15 @@ test("add level makes the level's files and lists it in config.json", () => {
         assert.ok(exists(modDir, `${LEVEL_DIR}/${file}`), file);
     }
     assert.match(read(modDir, `${LEVEL_DIR}/world.level`), /^editor_metadata = \{/);
-    assert.match(read(modDir, `${LEVEL_DIR}/level.lua`), /level_name = "levels\/test_mod\/my_level\/world"/);
+    // The level's LevelSettings fields are all in level_settings.lua, none in level.lua
+    const levelSettings = read(modDir, `${LEVEL_DIR}/level_settings.lua`);
+    assert.match(levelSettings, /\tlevel_name = "levels\/test_mod\/my_level\/world",\n/);
+    assert.match(levelSettings, /\tdisplay_name = "level_my_level",\n/);
+    assert.match(levelSettings, /\tdescription_text = "level_my_level_description",\n/);
+    assert.doesNotMatch(
+        read(modDir, `${LEVEL_DIR}/level.lua`),
+        /display_name|description_text|level_name|\tlevel_image =/
+    );
     assert.match(
         read(modDir, `${LEVEL_DIR}/level.lua`),
         /conflict_directors = mod:dofile\("levels\/test_mod\/my_level\/conflict_directors"\)/
@@ -133,10 +141,12 @@ test('add level gives the level default pictures, wired into level.lua and the p
     assert.match(loadingScreen, /shader = "gui:DIFFUSE_MAP:POINT_SAMPLE"/);
     assert.equal(loadingScreen.match(/diffuse_map = "levels\/test_mod\/my_level\/loading_screen"/g).length, 2);
 
+    const levelSettings = read(modDir, `${LEVEL_DIR}/level_settings.lua`);
+    assert.match(levelSettings, /\tlevel_image = "level_image_test_mod_my_level",\n/);
+    assert.match(levelSettings, /\tsmall_level_image = "level_image_test_mod_my_level_small",\n/);
+
     const level = read(modDir, `${LEVEL_DIR}/level.lua`);
-    assert.match(level, /\tlevel_image = "level_image_test_mod_my_level",\n/);
     assert.match(level, /\tlevel_image_material = "levels\/test_mod\/my_level\/level_image",\n/);
-    assert.match(level, /\tsmall_level_image = "level_image_test_mod_my_level_small",\n/);
     assert.match(level, /\tsmall_level_image_material = "levels\/test_mod\/my_level\/small_level_image",\n/);
     assert.match(level, /\tloading_screen = "loading_screen_test_mod_my_level",\n/);
 
@@ -184,6 +194,15 @@ test("test runs add level_settings.lua's packages to the level's package in the 
         read(content, VMB_LEVEL_SETTINGS),
         /if key == "packages" then\n\t\t\tfor _, package in ipairs\(value\) do\n\t\t\t\ttable\.insert\(LevelSettings\[level\.name\]\.packages, package\)/
     );
+});
+
+test("test runs show the game's pictures in place of the level's own", () => {
+    addLevel();
+
+    const text = read(content, VMB_LEVEL_SETTINGS);
+    const afterSettings = text.slice(text.indexOf('require(level_dir .. "/level_settings")'));
+    assert.match(afterSettings, /LevelSettings\[level\.name\]\.level_image = "level_image_any"\n/);
+    assert.match(afterSettings, /LevelSettings\[level\.name\]\.small_level_image = nil\n/);
 });
 
 test("add level keeps the modder's own pictures", () => {

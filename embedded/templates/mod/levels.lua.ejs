@@ -11,11 +11,16 @@ local packages = {<%- packages.map(name => ` "${name}"`).join(',') %><%- package
 
 -- Adds the levels package and the game packages to a level. Custom Missions Support loads the game packages first.
 local function with_packages(definition)
-	definition.package = "<%- levelsPackage %>"
-	definition.packages = definition.packages or {}
+	local settings = definition.level_settings
 
-	for _, package_name in ipairs(packages) do
-		table.insert(definition.packages, package_name)
+	definition.package = "<%- levelsPackage %>"
+
+	if settings then
+		settings.packages = settings.packages or {}
+
+		for _, package_name in ipairs(packages) do
+			table.insert(settings.packages, package_name)
+		end
 	end
 
 	return definition

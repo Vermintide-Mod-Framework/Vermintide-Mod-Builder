@@ -18,7 +18,6 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 		environment_state = "exterior",
 		ambient_sound_event = "silent_default_world_sound",
 		locations = {},
-		level_image = "level_image_any",
 		loading_ui_package_name = "loading_screen_1",
 		-- Terror events are in scripts/settings/terror_events/terror_events_<level>.lua
 		no_terror_events = false,
@@ -39,6 +38,10 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 	for _, package in ipairs(level.packages or {}) do
 		table.insert(LevelSettings[level.name].packages, package)
 	end
+
+	-- A picture of the mod's own needs Custom Missions to be shown, so the level gets the game's pictures
+	LevelSettings[level.name].level_image = "level_image_any"
+	LevelSettings[level.name].small_level_image = nil
 
 	local toolcenter = Application.can_get("lua", level_dir .. "/toolcenter") and require(level_dir .. "/toolcenter")
 

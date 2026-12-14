@@ -27,6 +27,9 @@ test('levels.lua lists every level, and none without levels', () => {
     assert.match(text, /definition\.package = "resource_packages\/my_mod\/levels"/);
     assert.match(text, /\nlocal packages = \{ "resource_packages\/x", "resource_packages\/y" \}\n/);
     assert.match(templates.render('mod/levels.lua', { ...data, packages: [] }), /\nlocal packages = \{\}\n/);
+    // The game packages are level settings, so they go in level_settings
+    assert.match(text, /table\.insert\(settings\.packages, package_name\)/);
+    assert.doesNotMatch(text, /definition\.packages/);
     assert.match(
         text,
         /return \{\n\t\["a"\] = mod\.levels:add\("a", with_packages\(mod:dofile\("levels\/my_mod\/a\/level"\)\)\),\n\t\["b"\] = .*\n\}\n$/
