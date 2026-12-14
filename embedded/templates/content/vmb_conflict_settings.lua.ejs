@@ -1,6 +1,6 @@
 <%# Listed in DLCSettings.vmb's conflict_settings_files. The game loads those after it sets up its hordes, and before it sets every other conflict table entry's name, a director's breeds and the pack spawning dice. So this file only sets up the hordes. The tables are the ones Custom Missions lets a level add to. -%>
 -- Written by vmb. Adds the entries in the conflict_settings.lua of the levels in vmb_levels.lua to the game's conflict
--- tables.
+-- tables, then calls settings_loaded in the levels' toolcenter.lua.
 
 -- The key in a level's conflict_settings.lua and the game's table
 local TABLES = {
@@ -63,13 +63,20 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 			local game_table = rawget(_G, table_name)
 
 			for name, setting in pairs(conflict_settings[key] or {}) do
-				if rawget(game_table, name) then
-					print("[vmb] Left out " .. name .. " in " .. table_name .. " of " .. level.name .. ". The game or another level has its name.")
-				else
-					set_up_hordes(table_name, setting)
-					game_table[name] = setting
-				end
+				set_up_hordes(table_name, setting)
+				game_table[name] = setting
 			end
 		end
+	end
+end
+
+-- Then each level's toolcenter.lua can add to the game's other tables. This is the last of vmb's files the game loads at
+-- boot: after its dialogue, missions and patrol formations, and before its network lookups.
+for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
+	local file = "levels/" .. level.mod .. "/" .. level.name .. "/toolcenter"
+	local toolcenter = Application.can_get("lua", file) and require(file)
+
+	if toolcenter and toolcenter.settings_loaded then
+		toolcenter.settings_loaded()
 	end
 end

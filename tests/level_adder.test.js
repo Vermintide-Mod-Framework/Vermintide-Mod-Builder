@@ -249,14 +249,14 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         assert.match(read(content, file), /Application\.can_get\("lua", /, file);
     }
 
-    // The entries in a level's conflict_settings.lua are added to the known tables by their names, and a name that's
-    // taken is left out. Only the hordes are set up here. vmb doesn't pick the level's director.
+    // The entries in a level's conflict_settings.lua are added to the known tables by their names, replacing any of the
+    // same name. Only the hordes are set up here. vmb doesn't pick the level's director.
     const conflictSettings = read(content, VMB_CONFLICT_SETTINGS);
+    assert.doesNotMatch(conflictSettings, /rawget\(game_table, name\)/);
     for (const line of [
         'local file = "levels/" .. level.mod .. "/" .. level.name .. "/conflict_settings"',
         'local conflict_settings = Application.can_get("lua", file) and require(file)',
         'for name, setting in pairs(conflict_settings[key] or {}) do',
-        'if rawget(game_table, name) then',
         'game_table[name] = setting',
         'variants.loaded_probs = {'
     ]) {
@@ -271,7 +271,12 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     ]) {
         assert.ok(conflictSettings.includes(`\t{ "${key}", "${table}" },\n`), table);
     }
-    assert.doesNotMatch(conflictSettings, /toolcenter|LevelSettings|BreedPacks|contained_breeds/);
+    assert.doesNotMatch(conflictSettings, /LevelSettings|BreedPacks|contained_breeds/);
+    // The last file at boot calls each level's settings_loaded, after the conflict entries
+    assert.ok(
+        conflictSettings.indexOf('toolcenter.settings_loaded()') >
+            conflictSettings.indexOf('game_table[name] = setting')
+    );
     assert.match(
         read(content, 'scripts/settings/dlc_settings.lua'),
         /\nDLCSettings\.vmb = \{\n\tpackage_name = "resource_packages\/dlcs\/vmb",[\s\S]*\tconflict_settings_files = \{\n\t\t"scripts\/settings\/dlcs\/vmb\/vmb_conflict_settings",\n\t\},/

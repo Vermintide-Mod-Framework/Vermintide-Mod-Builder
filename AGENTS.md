@@ -137,15 +137,20 @@ covers the area. Add a decision below when it isn't obvious from the code.
   so several mods folders can share one Content.
 - `editor_requires.lua` is added when it's missing. Without it, the level editor's Path Generator fails.
 - Toolcenter test runs have no mods. vmb's files in the Content do what Custom Missions does in the game, then call the
-  level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `statistics()` and `terror_events(events)`. vmb
-  doesn't make `toolcenter.lua`, and checks for it with `Application.can_get`, since a `require` of a missing file
-  crashes.
+  level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `statistics()`, `terror_events(events)` and
+  `settings_loaded()`. vmb doesn't make `toolcenter.lua`, and checks for it with `Application.can_get`, since a
+  `require` of a missing file crashes.
+- `settings_loaded()` is for the game's tables vmb doesn't set up, like dialogue and patrol formations. In the game a
+  mod's script adds to those. Toolcenter has no mods, so the level needs a point at boot where the tables exist. The
+  game loads level settings first, from `darkness_system.lua` while it loads its entity systems, before
+  `DialogueSettings` exists. So `vmb_conflict_settings.lua` calls it: the last vmb file the game loads at boot, from
+  `state_ingame.lua` once the entity systems and statistics are loaded, and before the network lookups.
 - A level's entries in the game's conflict tables are in its `conflict_settings.lua`: data by table, then entry name,
   so Custom Missions and Toolcenter read the same file. Each table's key is the game table's name in snake_case
   (`conflict_directors` for `ConflictDirectors`), like the keys of the level's other files. Only the tables Custom Missions knows how to set up are
   allowed, the same list in both. Each new entry gets the set-up the game gives its own. In Toolcenter the game does
   most of it, since vmb's file loads with the DLC conflict files: vmb only sets up the hordes, which the game sets up
-  before. A name the game already has is left out. Neither picks a director for the level: `conflict_settings` in
+  before. An entry replaces one of the same name, as a DLC's would: the user didn't want names checked. Neither picks a director for the level: `conflict_settings` in
   `level_settings.lua` does, and a path marker's `roaming_set` picks one for a zone. The editor writes that name into
   `world_spawn_zones.lua`, so the names are used as they are, the same in Toolcenter and the game. `toolcenter.lua`
   has no function for conflict settings.
