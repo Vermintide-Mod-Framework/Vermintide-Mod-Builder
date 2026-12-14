@@ -1,6 +1,6 @@
 <%# Listed in DLCSettings.vmb's conflict_settings_files. The game loads those after it sets up its hordes, and before it sets every other conflict table entry's name, a director's breeds and the pack spawning dice. So this file only sets up the hordes. The tables are the ones Custom Missions lets a level add to. -%>
 -- Written by vmb. Adds the entries in the conflict_settings.lua of the levels in vmb_levels.lua to the game's conflict
--- tables, then calls settings_loaded in the levels' toolcenter.lua.
+-- tables, adds their dialogue.lua, then calls settings_loaded in their toolcenter.lua.
 
 -- The key in a level's conflict_settings.lua and the game's table
 local TABLES = {
@@ -10,6 +10,7 @@ local TABLES = {
 	{ "horde_settings", "HordeSettings" },
 	{ "pack_spawning_settings", "PackSpawningSettings" },
 	{ "pack_distributions", "PackDistributions" },
+	{ "patrol_formations", "PatrolFormationSettings" },
 	{ "roaming_settings", "RoamingSettings" },
 	{ "boss_settings", "BossSettings" },
 	{ "intensity_settings", "IntensitySettings" },
@@ -70,9 +71,18 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 	end
 end
 
--- Then each level's toolcenter.lua can add to the game's other tables. This is the last of vmb's files the game loads at
--- boot: after its dialogue, missions and patrol formations, and before its network lookups.
+-- Then each level's dialogue.lua and toolcenter.lua. This is the last of vmb's files the game loads at boot: after its
+-- dialogue, missions and patrol formations, and before its network lookups.
 for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
+	local dialogue_file = "levels/" .. level.mod .. "/" .. level.name .. "/dialogue"
+	local dialogue = Application.can_get("lua", dialogue_file) and require(dialogue_file)
+
+	-- The dialogue system reads these by the level's name when the level starts
+	if type(dialogue) == "table" then
+		DialogueSettings.level_specific_load_files[level.name] = dialogue.files
+		DialogueSettings.blocked_auto_load_files[level.name] = dialogue.block_auto_load_files or nil
+	end
+
 	local file = "levels/" .. level.mod .. "/" .. level.name .. "/toolcenter"
 	local toolcenter = Application.can_get("lua", file) and require(file)
 

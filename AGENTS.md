@@ -140,11 +140,13 @@ covers the area. Add a decision below when it isn't obvious from the code.
   level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `statistics()`, `terror_events(events)` and
   `settings_loaded()`. vmb doesn't make `toolcenter.lua`, and checks for it with `Application.can_get`, since a
   `require` of a missing file crashes.
-- `settings_loaded()` is for the game's tables vmb doesn't set up, like dialogue and patrol formations. In the game a
-  mod's script adds to those. Toolcenter has no mods, so the level needs a point at boot where the tables exist. The
-  game loads level settings first, from `darkness_system.lua` while it loads its entity systems, before
-  `DialogueSettings` exists. So `vmb_conflict_settings.lua` calls it: the last vmb file the game loads at boot, from
-  `state_ingame.lua` once the entity systems and statistics are loaded, and before the network lookups.
+- `settings_loaded()` is for the game's tables vmb doesn't set up. In the game a mod's script adds to those. Toolcenter
+  has no mods, so the level needs a point at boot where the tables exist. The game loads level settings first, from
+  `darkness_system.lua` while it loads its entity systems, before `DialogueSettings` exists. So
+  `vmb_conflict_settings.lua` calls it: the last vmb file the game loads at boot, from `state_ingame.lua` once the
+  entity systems and statistics are loaded, and before the network lookups. A level's `dialogue.lua` is added there
+  too, by the level's name, since the dialogue system reads it when the level starts. Custom Missions adds it by the
+  level's key.
 - A level's entries in the game's conflict tables are in its `conflict_settings.lua`: data by table, then entry name,
   so Custom Missions and Toolcenter read the same file. Each table's key is the game table's name in snake_case
   (`conflict_directors` for `ConflictDirectors`), like the keys of the level's other files. Only the tables Custom Missions knows how to set up are

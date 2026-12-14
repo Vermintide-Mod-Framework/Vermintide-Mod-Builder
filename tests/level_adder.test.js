@@ -57,7 +57,8 @@ test("add level makes the level's files and lists it in config.json", () => {
         'level_settings.lua',
         'missions.lua',
         'terror_events.lua',
-        'conflict_settings.lua'
+        'conflict_settings.lua',
+        'dialogue.lua'
     ]) {
         assert.ok(exists(modDir, `${LEVEL_DIR}/${file}`), file);
     }
@@ -77,6 +78,13 @@ test("add level makes the level's files and lists it in config.json", () => {
     );
     // An empty table: the level adds nothing to the game's conflict tables
     assert.match(read(modDir, `${LEVEL_DIR}/conflict_settings.lua`), /\nreturn \{\n(\t--[^\n]*\n)*\}\n$/);
+    assert.match(
+        read(modDir, `${LEVEL_DIR}/level.lua`),
+        /dialogue = mod:dofile\("levels\/test_mod\/my_level\/dialogue"\)/
+    );
+    const dialogue = read(modDir, `${LEVEL_DIR}/dialogue.lua`);
+    assert.match(dialogue, /\tfiles = \{\},\n/);
+    assert.match(dialogue, /\tblock_auto_load_files = false,\n/);
     assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
     assert.equal(modConfig.read(MOD).dependencies.bundle, true);
 });
@@ -267,9 +275,17 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         ['conflict_directors', 'ConflictDirectors'],
         ['horde_compositions', 'HordeCompositions'],
         ['horde_settings', 'HordeSettings'],
-        ['pack_spawning_settings', 'PackSpawningSettings']
+        ['pack_spawning_settings', 'PackSpawningSettings'],
+        ['patrol_formations', 'PatrolFormationSettings']
     ]) {
         assert.ok(conflictSettings.includes(`\t{ "${key}", "${table}" },\n`), table);
+    }
+    // The level's dialogue.lua goes in DialogueSettings by the level's name
+    for (const line of [
+        'DialogueSettings.level_specific_load_files[level.name] = dialogue.files',
+        'DialogueSettings.blocked_auto_load_files[level.name] = dialogue.block_auto_load_files or nil'
+    ]) {
+        assert.ok(conflictSettings.includes(line), line);
     }
     assert.doesNotMatch(conflictSettings, /LevelSettings|BreedPacks|contained_breeds/);
     // The last file at boot calls each level's settings_loaded, after the conflict entries

@@ -24,7 +24,8 @@ The level is created in `levels/<mod_name>/<level_name>` with these files:
 - `level_settings.lua` - the level's settings in the game, including its name, description and pictures.
 - `missions.lua` - the level's missions.
 - `terror_events.lua` - the level's terror events.
-- `conflict_settings.lua` - the level's entries in the game's conflict tables, such as its own conflict directors and hordes.
+- `conflict_settings.lua` - the level's entries in the game's conflict tables, such as its own conflict directors, hordes and patrol formations.
+- `dialogue.lua` - the level's dialogue files.
 
 To run the level from Toolcenter, add `-auto-host-level <level_name> -disable-tutorial-at-start` to run parameters, then Compile and Run.
 
@@ -47,7 +48,7 @@ Toolcenter runs the game without mods, so your mod's scripts don't run there. If
 - `level_settings(settings)` - change the level's settings. `settings` is the level's entry in `LevelSettings`.
 - `statistics()` - add statistics to `StatisticsDefinitions`.
 - `terror_events(events)` - change the level's terror events. `events` is the table from `terror_events.lua`.
-- `settings_loaded()` - add to the game's other tables, like `DialogueSettings` or `PatrolFormationSettings`. It runs once the game has loaded its settings.
+- `settings_loaded()` - add to the game's other tables. It runs once the game has loaded its settings.
 
 ### Sound banks
 
