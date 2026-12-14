@@ -1,6 +1,7 @@
 <%# Listed in DLCSettings.vmb's conflict_settings_files. The game loads those after it sets up its hordes, and before it sets every other conflict table entry's name, a director's breeds and the pack spawning dice. So this file only sets up the hordes. The tables are the ones Custom Missions lets a level add to. -%>
 -- Written by vmb. Adds the entries in the conflict_settings.lua of the levels in vmb_levels.lua to the game's conflict
--- tables, adds their mission_templates.lua and dialogue.lua, then calls settings_loaded in their toolcenter.lua.
+-- tables, adds their missions.lua, mission_templates.lua and dialogue.lua, then calls settings_loaded in their
+-- toolcenter.lua.
 
 -- The key in a level's conflict_settings.lua and the game's table
 local TABLES = {
@@ -71,9 +72,21 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 	end
 end
 
--- Then each level's mission_templates.lua, dialogue.lua and toolcenter.lua. This is the last of vmb's files the game
--- loads at boot: after its mission templates, dialogue and patrol formations, and before its network lookups.
+-- Then each level's missions.lua, mission_templates.lua, dialogue.lua and toolcenter.lua. This is the last of vmb's
+-- files the game loads at boot: after its missions, mission templates, dialogue and patrol formations, and before its
+-- network lookups, which give each mission its network id.
 for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
+	local missions_file = "levels/" .. level.mod .. "/" .. level.name .. "/missions"
+	local missions = Application.can_get("lua", missions_file) and require(missions_file)
+
+	-- Named as the game names its own (missions.lua)
+	if type(missions) == "table" then
+		for name, mission in pairs(missions) do
+			mission.name = name
+			Missions[name] = mission
+		end
+	end
+
 	local templates_file = "levels/" .. level.mod .. "/" .. level.name .. "/mission_templates"
 	local templates = Application.can_get("lua", templates_file) and require(templates_file)
 

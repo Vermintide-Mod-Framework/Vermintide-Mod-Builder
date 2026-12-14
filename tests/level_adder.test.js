@@ -237,7 +237,9 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         /lua = \[\n\t"levels\/test_mod\/my_level\/\*"\n\]/
     );
     const terrorEvents = read(content, `scripts/settings/terror_events/terror_events_${LEVEL}.lua`);
-    assert.match(terrorEvents, /local_require\("levels\/test_mod\/my_level\/missions"\)/);
+    // The game skips this file for a level with no_terror_events, so the missions are added elsewhere
+    assert.match(terrorEvents, /local_require\("levels\/test_mod\/my_level\/terror_events"\)/);
+    assert.doesNotMatch(terrorEvents, /missions/);
     assert.match(terrorEvents, /Application\.can_get\("lua", "levels\/test_mod\/my_level\/toolcenter"\) and require/);
     assert.match(terrorEvents, /\ttoolcenter\.terror_events\(events\)\n/);
 
@@ -286,8 +288,12 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     ]) {
         assert.ok(conflictSettings.includes(`\t{ "${key}", "${table}" },\n`), table);
     }
-    // The level's dialogue.lua goes in DialogueSettings by the level's name, and its mission templates in MissionTemplates
+    // The level's missions go in Missions, its mission templates in MissionTemplates, and its dialogue.lua in
+    // DialogueSettings by the level's name
     for (const line of [
+        'local missions_file = "levels/" .. level.mod .. "/" .. level.name .. "/missions"',
+        'mission.name = name',
+        'Missions[name] = mission',
         'MissionTemplates[name] = template',
         'DialogueSettings.level_specific_load_files[level.name] = dialogue.files',
         'DialogueSettings.blocked_auto_load_files[level.name] = dialogue.block_auto_load_files or nil'
