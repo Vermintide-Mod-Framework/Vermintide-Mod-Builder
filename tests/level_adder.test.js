@@ -18,7 +18,7 @@ const VMB_LEVELS = 'scripts/settings/dlcs/vmb/vmb_levels.lua';
 const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
 const VMB_LEVEL_SETTINGS = 'scripts/settings/dlcs/vmb/vmb_level_settings.lua';
 const VMB_STATISTICS = 'scripts/settings/dlcs/vmb/vmb_statistics.lua';
-const VMB_CONFLICT_SETTINGS = 'scripts/settings/dlcs/vmb/vmb_conflict_settings.lua';
+const VMB_LEVEL_DATA = 'scripts/settings/dlcs/vmb/vmb_level_data.lua';
 
 let dir, content, modDir;
 
@@ -267,8 +267,8 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
 
     // The entries in a level's conflict_settings.lua are added to the known tables by their names, replacing any of the
     // same name. Only the hordes are set up here. vmb doesn't pick the level's director.
-    const conflictSettings = read(content, VMB_CONFLICT_SETTINGS);
-    assert.doesNotMatch(conflictSettings, /rawget\(game_table, name\)/);
+    const levelData = read(content, VMB_LEVEL_DATA);
+    assert.doesNotMatch(levelData, /rawget\(game_table, name\)/);
     for (const line of [
         'local file = "levels/" .. level.mod .. "/" .. level.name .. "/conflict_settings"',
         'local conflict_settings = Application.can_get("lua", file) and require(file)',
@@ -276,7 +276,7 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         'game_table[name] = setting',
         'variants.loaded_probs = {'
     ]) {
-        assert.ok(conflictSettings.includes(line), line);
+        assert.ok(levelData.includes(line), line);
     }
     // Each table's key is the game table's name in snake_case
     for (const [key, table] of [
@@ -286,7 +286,7 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         ['pack_spawning_settings', 'PackSpawningSettings'],
         ['patrol_formations', 'PatrolFormationSettings']
     ]) {
-        assert.ok(conflictSettings.includes(`\t{ "${key}", "${table}" },\n`), table);
+        assert.ok(levelData.includes(`\t{ "${key}", "${table}" },\n`), table);
     }
     // The level's missions go in Missions, its mission templates in MissionTemplates, and its dialogue.lua in
     // DialogueSettings by the level's name
@@ -298,17 +298,14 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         'DialogueSettings.level_specific_load_files[level.name] = dialogue.files',
         'DialogueSettings.blocked_auto_load_files[level.name] = dialogue.block_auto_load_files or nil'
     ]) {
-        assert.ok(conflictSettings.includes(line), line);
+        assert.ok(levelData.includes(line), line);
     }
-    assert.doesNotMatch(conflictSettings, /LevelSettings|BreedPacks|contained_breeds/);
+    assert.doesNotMatch(levelData, /LevelSettings|BreedPacks|contained_breeds/);
     // The last file at boot calls each level's settings_loaded, after the conflict entries
-    assert.ok(
-        conflictSettings.indexOf('toolcenter.settings_loaded()') >
-            conflictSettings.indexOf('game_table[name] = setting')
-    );
+    assert.ok(levelData.indexOf('toolcenter.settings_loaded()') > levelData.indexOf('game_table[name] = setting'));
     assert.match(
         read(content, 'scripts/settings/dlc_settings.lua'),
-        /\nDLCSettings\.vmb = \{\n\tpackage_name = "resource_packages\/dlcs\/vmb",[\s\S]*\tconflict_settings_files = \{\n\t\t"scripts\/settings\/dlcs\/vmb\/vmb_conflict_settings",\n\t\},/
+        /\nDLCSettings\.vmb = \{\n\tpackage_name = "resource_packages\/dlcs\/vmb",[\s\S]*\tconflict_settings_files = \{\n\t\t"scripts\/settings\/dlcs\/vmb\/vmb_level_data",\n\t\},/
     );
 
     assert.match(

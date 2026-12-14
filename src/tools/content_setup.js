@@ -14,7 +14,7 @@ import * as templates from './templates.js';
 //
 // Steam owns the Content and restores its files on updates, so vmb keeps its setup in files of its own:
 //   scripts/settings/dlcs/vmb/vmb_levels.lua: every vmb level, its mod and its mods folder, from all mods folders
-//   scripts/settings/dlcs/vmb/vmb_level_settings.lua, vmb_conflict_settings.lua and vmb_statistics.lua: go over
+//   scripts/settings/dlcs/vmb/vmb_level_settings.lua, vmb_statistics.lua and vmb_level_data.lua: go over
 //   vmb_levels.lua when the game loads them, and call each level's toolcenter.lua
 //   resource_packages/dlcs/vmb.package, loaded at boot: each level's package and its Lua
 //   resource_packages/levels/<mod>/<level>.package and scripts/settings/terror_events/terror_events_<level>.lua,
@@ -31,7 +31,7 @@ import * as templates from './templates.js';
 const VMB_LEVELS = 'scripts/settings/dlcs/vmb/vmb_levels.lua';
 const VMB_LEVEL_SETTINGS = 'scripts/settings/dlcs/vmb/vmb_level_settings.lua';
 const VMB_STATISTICS = 'scripts/settings/dlcs/vmb/vmb_statistics.lua';
-const VMB_CONFLICT_SETTINGS = 'scripts/settings/dlcs/vmb/vmb_conflict_settings.lua';
+const VMB_LEVEL_DATA = 'scripts/settings/dlcs/vmb/vmb_level_data.lua';
 const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
 const DLC_SETTINGS_FILE = 'scripts/settings/dlc_settings.lua';
 const VMB_DLC_ENTRY_START = 'DLCSettings.vmb = {';
@@ -277,7 +277,7 @@ function _vmbFiles(levels) {
     return {
         [VMB_LEVELS]: templates.render('content/vmb_levels.lua', { levels: sorted }),
         [VMB_LEVEL_SETTINGS]: templates.render('content/vmb_level_settings.lua'),
-        [VMB_CONFLICT_SETTINGS]: templates.render('content/vmb_conflict_settings.lua'),
+        [VMB_LEVEL_DATA]: templates.render('content/vmb_level_data.lua'),
         [VMB_STATISTICS]: templates.render('content/vmb_statistics.lua'),
         [VMB_PACKAGE]: templates.render('content/vmb.package', { levels: packageLevels })
     };
