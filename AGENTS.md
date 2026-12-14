@@ -140,11 +140,12 @@ covers the area. Add a decision below when it isn't obvious from the code.
   level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `statistics()` and `terror_events(events)`. vmb
   doesn't make `toolcenter.lua`, and checks for it with `Application.can_get`, since a `require` of a missing file
   crashes.
-- A level's own conflict director is in its `conflict_director.lua`, plain data like `terror_events.lua`, so Custom
-  Missions and Toolcenter read the same file. An empty table means the level has none. `vmb_conflict_settings.lua`
-  builds the director and sets the level's `conflict_settings`. The game loads both `LevelSettings` and the conflict
-  settings at boot (`Game.require_game_scripts`), so that's still before a level starts. `toolcenter.lua` has no
-  function for conflict directors.
+- A level's own conflict directors are in its `conflict_directors.lua`, finished directors by name, so Custom Missions
+  and Toolcenter read the same file. Neither builds a director or picks one for the level. They only add the
+  directors, as the game adds its own: the name and `contained_breeds` are set by the game in Toolcenter, and by Custom
+  Missions in the game. The level picks one with `conflict_settings` in `level_settings.lua`, and a path marker's
+  `roaming_set` picks one for a zone. The editor writes that name into `world_spawn_zones.lua`, so the names are used
+  as they are, the same in Toolcenter and the game. `toolcenter.lua` has no function for conflict directors.
 - Test runs skip two statistics Custom Missions adds: the completed difficulty, whose nil value crashed a won level,
   and the mission streak, whose careers other DLCs add later.
 - A Content changed by a Steam update or set up by an older alpha is fixed by hand, or by link and generate. There's no

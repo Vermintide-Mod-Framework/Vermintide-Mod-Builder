@@ -21,7 +21,7 @@ import * as templates from './templates.js';
 // Generated files come from the EJS templates in embedded/templates.
 
 // Plain Lua tables next to level.lua. Editor test runs load them too.
-const LEVEL_DATA_FILES = ['level_settings', 'missions', 'terror_events', 'conflict_director'];
+const LEVEL_DATA_FILES = ['level_settings', 'missions', 'terror_events', 'conflict_directors'];
 
 const GUI_SHADER = 'gui:DIFFUSE_MAP';
 const GUI_POINT_SAMPLE_SHADER = 'gui:DIFFUSE_MAP:POINT_SAMPLE';

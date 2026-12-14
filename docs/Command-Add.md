@@ -24,7 +24,7 @@ The level is created in `levels/<mod_name>/<level_name>` with these files:
 - `level_settings.lua` - the level's settings in the game.
 - `missions.lua` - the level's missions.
 - `terror_events.lua` - the level's terror events.
-- `conflict_director.lua` - the level's own conflict director: the fields it changes in the game's default one.
+- `conflict_directors.lua` - the level's own conflict directors, by name.
 
 To run the level from Toolcenter, add `-auto-host-level <level_name> -disable-tutorial-at-start` to run parameters, then Compile and Run.
 

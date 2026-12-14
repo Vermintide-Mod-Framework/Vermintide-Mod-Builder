@@ -57,7 +57,7 @@ test("add level makes the level's files and lists it in config.json", () => {
         'level_settings.lua',
         'missions.lua',
         'terror_events.lua',
-        'conflict_director.lua'
+        'conflict_directors.lua'
     ]) {
         assert.ok(exists(modDir, `${LEVEL_DIR}/${file}`), file);
     }
@@ -65,10 +65,10 @@ test("add level makes the level's files and lists it in config.json", () => {
     assert.match(read(modDir, `${LEVEL_DIR}/level.lua`), /level_name = "levels\/test_mod\/my_level\/world"/);
     assert.match(
         read(modDir, `${LEVEL_DIR}/level.lua`),
-        /conflict_director = mod:dofile\("levels\/test_mod\/my_level\/conflict_director"\)/
+        /conflict_directors = mod:dofile\("levels\/test_mod\/my_level\/conflict_directors"\)/
     );
-    // An empty table: the level uses the conflict director its level_settings.lua names
-    assert.match(read(modDir, `${LEVEL_DIR}/conflict_director.lua`), /\nreturn \{\n(\t--[^\n]*\n)*\}\n$/);
+    // An empty table: the level has no directors of its own
+    assert.match(read(modDir, `${LEVEL_DIR}/conflict_directors.lua`), /\nreturn \{\n(\t--[^\n]*\n)*\}\n$/);
     assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
     assert.equal(modConfig.read(MOD).dependencies.bundle, true);
 });
@@ -230,16 +230,18 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         assert.match(read(content, file), /Application\.can_get\("lua", /, file);
     }
 
-    // A level's conflict_director.lua with fields gives it its own director, named after the level
+    // The directors in a level's conflict_directors.lua are added by their names, and a name that's taken is left out.
+    // vmb doesn't pick the level's director.
+    const conflictSettings = read(content, VMB_CONFLICT_SETTINGS);
     for (const line of [
-        'local fields = Application.can_get("lua", level_dir .. "/conflict_director") and require(level_dir .. "/conflict_director")',
-        'if type(fields) == "table" and next(fields) then',
-        'ConflictDirectors[level.name] = director',
-        'LevelSettings[level.name].conflict_settings = level.name'
+        'local file = "levels/" .. level.mod .. "/" .. level.name .. "/conflict_directors"',
+        'local directors = Application.can_get("lua", file) and require(file)',
+        'if rawget(ConflictDirectors, name) then',
+        'ConflictDirectors[name] = director'
     ]) {
-        assert.ok(read(content, VMB_CONFLICT_SETTINGS).includes(line), line);
+        assert.ok(conflictSettings.includes(line), line);
     }
-    assert.doesNotMatch(read(content, VMB_CONFLICT_SETTINGS), /toolcenter/);
+    assert.doesNotMatch(conflictSettings, /toolcenter|LevelSettings/);
     assert.match(
         read(content, 'scripts/settings/dlc_settings.lua'),
         /\nDLCSettings\.vmb = \{\n\tpackage_name = "resource_packages\/dlcs\/vmb",[\s\S]*\tconflict_settings_files = \{\n\t\t"scripts\/settings\/dlcs\/vmb\/vmb_conflict_settings",\n\t\},/
