@@ -58,7 +58,8 @@ test("add level makes the level's files and lists it in config.json", () => {
         'missions.lua',
         'terror_events.lua',
         'conflict_settings.lua',
-        'dialogue.lua'
+        'dialogue.lua',
+        'mission_templates.lua'
     ]) {
         assert.ok(exists(modDir, `${LEVEL_DIR}/${file}`), file);
     }
@@ -85,6 +86,11 @@ test("add level makes the level's files and lists it in config.json", () => {
     const dialogue = read(modDir, `${LEVEL_DIR}/dialogue.lua`);
     assert.match(dialogue, /\tfiles = \{\},\n/);
     assert.match(dialogue, /\tblock_auto_load_files = false,\n/);
+    assert.match(
+        read(modDir, `${LEVEL_DIR}/level.lua`),
+        /mission_templates = mod:dofile\("levels\/test_mod\/my_level\/mission_templates"\)/
+    );
+    assert.match(read(modDir, `${LEVEL_DIR}/mission_templates.lua`), /\nreturn \{\n\}\n$/);
     assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
     assert.equal(modConfig.read(MOD).dependencies.bundle, true);
 });
@@ -280,8 +286,9 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     ]) {
         assert.ok(conflictSettings.includes(`\t{ "${key}", "${table}" },\n`), table);
     }
-    // The level's dialogue.lua goes in DialogueSettings by the level's name
+    // The level's dialogue.lua goes in DialogueSettings by the level's name, and its mission templates in MissionTemplates
     for (const line of [
+        'MissionTemplates[name] = template',
         'DialogueSettings.level_specific_load_files[level.name] = dialogue.files',
         'DialogueSettings.blocked_auto_load_files[level.name] = dialogue.block_auto_load_files or nil'
     ]) {

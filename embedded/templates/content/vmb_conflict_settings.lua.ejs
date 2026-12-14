@@ -1,6 +1,6 @@
 <%# Listed in DLCSettings.vmb's conflict_settings_files. The game loads those after it sets up its hordes, and before it sets every other conflict table entry's name, a director's breeds and the pack spawning dice. So this file only sets up the hordes. The tables are the ones Custom Missions lets a level add to. -%>
 -- Written by vmb. Adds the entries in the conflict_settings.lua of the levels in vmb_levels.lua to the game's conflict
--- tables, adds their dialogue.lua, then calls settings_loaded in their toolcenter.lua.
+-- tables, adds their mission_templates.lua and dialogue.lua, then calls settings_loaded in their toolcenter.lua.
 
 -- The key in a level's conflict_settings.lua and the game's table
 local TABLES = {
@@ -71,9 +71,18 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 	end
 end
 
--- Then each level's dialogue.lua and toolcenter.lua. This is the last of vmb's files the game loads at boot: after its
--- dialogue, missions and patrol formations, and before its network lookups.
+-- Then each level's mission_templates.lua, dialogue.lua and toolcenter.lua. This is the last of vmb's files the game
+-- loads at boot: after its mission templates, dialogue and patrol formations, and before its network lookups.
 for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
+	local templates_file = "levels/" .. level.mod .. "/" .. level.name .. "/mission_templates"
+	local templates = Application.can_get("lua", templates_file) and require(templates_file)
+
+	if type(templates) == "table" then
+		for name, template in pairs(templates) do
+			MissionTemplates[name] = template
+		end
+	end
+
 	local dialogue_file = "levels/" .. level.mod .. "/" .. level.name .. "/dialogue"
 	local dialogue = Application.can_get("lua", dialogue_file) and require(dialogue_file)
 
