@@ -61,7 +61,7 @@ A mod with levels has two packages in `resource_packages/<mod_name>`:
 - `<mod_name>.package` - the mod's own package. Edited by hand. Loads when the game starts.
 - `levels.package` - written by vmb. Loads when one of the mod's levels starts. Contains every level in `levels/<mod_name>` and the assets the levels use.
 
-To have an asset loaded all the time, and not only during the mod's levels, list the asset in the mod's own package. Do this for a sound bank the mod plays outside its levels, and for a level that isn't played through Custom Missions.
+To have an asset loaded all the time, and not only during the mod's levels, list the asset in the mod's own package.
 
 To load a game package together with the mod's levels, add the game package to `packages` in the `dependencies` section:
 
