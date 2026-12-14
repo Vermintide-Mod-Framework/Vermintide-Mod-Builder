@@ -45,7 +45,6 @@ A new level comes with placeholder pictures. To use your own, replace them with 
 Toolcenter runs the game without mods, so your mod's scripts don't run there. If the level needs code to work in Toolcenter, put it in a `toolcenter.lua` in the level's folder. It returns a table with any of these functions:
 
 - `level_settings(settings)` - change the level's settings. `settings` is the level's entry in `LevelSettings`.
-- `conflict_directors()` - add conflict directors to `ConflictDirectors`.
 - `statistics()` - add statistics to `StatisticsDefinitions`.
 - `terror_events(events)` - change the level's terror events. `events` is the table from `terror_events.lua`.
 

@@ -1,6 +1,5 @@
 <%# Listed in DLCSettings.vmb's conflict_settings_files. The game loads those before it works out every director's breeds and names. It loads LevelSettings before them, also at boot, so a level's conflict_settings can still be set here. -%>
--- Written by vmb. Adds the conflict directors of the levels in vmb_levels.lua from their conflict_director.lua, then
--- calls conflict_directors in the levels' toolcenter.lua.
+-- Written by vmb. Adds the conflict directors of the levels in vmb_levels.lua from their conflict_director.lua.
 
 for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 	local level_dir = "levels/" .. level.mod .. "/" .. level.name
@@ -20,11 +19,5 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 
 		ConflictDirectors[level.name] = director
 		LevelSettings[level.name].conflict_settings = level.name
-	end
-
-	local toolcenter = Application.can_get("lua", level_dir .. "/toolcenter") and require(level_dir .. "/toolcenter")
-
-	if toolcenter and toolcenter.conflict_directors then
-		toolcenter.conflict_directors()
 	end
 end

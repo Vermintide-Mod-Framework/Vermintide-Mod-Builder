@@ -222,8 +222,7 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
 
     for (const [file, step] of [
         [VMB_LEVEL_SETTINGS, /toolcenter\.level_settings\(LevelSettings\[level\.name\]\)/],
-        [VMB_STATISTICS, /toolcenter\.statistics\(\)/],
-        [VMB_CONFLICT_SETTINGS, /toolcenter\.conflict_directors\(\)/]
+        [VMB_STATISTICS, /toolcenter\.statistics\(\)/]
     ]) {
         assert.match(read(content, file), /require\("scripts\/settings\/dlcs\/vmb\/vmb_levels"\)/, file);
         assert.match(read(content, file), step, file);
@@ -240,6 +239,7 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     ]) {
         assert.ok(read(content, VMB_CONFLICT_SETTINGS).includes(line), line);
     }
+    assert.doesNotMatch(read(content, VMB_CONFLICT_SETTINGS), /toolcenter/);
     assert.match(
         read(content, 'scripts/settings/dlc_settings.lua'),
         /\nDLCSettings\.vmb = \{\n\tpackage_name = "resource_packages\/dlcs\/vmb",[\s\S]*\tconflict_settings_files = \{\n\t\t"scripts\/settings\/dlcs\/vmb\/vmb_conflict_settings",\n\t\},/

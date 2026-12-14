@@ -137,14 +137,14 @@ covers the area. Add a decision below when it isn't obvious from the code.
   so several mods folders can share one Content.
 - `editor_requires.lua` is added when it's missing. Without it, the level editor's Path Generator fails.
 - Toolcenter test runs have no mods. vmb's files in the Content do what Custom Missions does in the game, then call the
-  level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `conflict_directors()`, `statistics()` and
-  `terror_events(events)`. These are separate steps because the game builds `LevelSettings` before it loads
-  `conflict_settings.lua`. vmb doesn't make `toolcenter.lua`, and checks for it with `Application.can_get`, since a
-  `require` of a missing file crashes.
+  level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `statistics()` and `terror_events(events)`. vmb
+  doesn't make `toolcenter.lua`, and checks for it with `Application.can_get`, since a `require` of a missing file
+  crashes.
 - A level's own conflict director is in its `conflict_director.lua`, plain data like `terror_events.lua`, so Custom
   Missions and Toolcenter read the same file. An empty table means the level has none. `vmb_conflict_settings.lua`
   builds the director and sets the level's `conflict_settings`. The game loads both `LevelSettings` and the conflict
-  settings at boot (`Game.require_game_scripts`), so that's still before a level starts.
+  settings at boot (`Game.require_game_scripts`), so that's still before a level starts. `toolcenter.lua` has no
+  function for conflict directors.
 - Test runs skip two statistics Custom Missions adds: the completed difficulty, whose nil value crashed a won level,
   and the mission streak, whose careers other DLCs add later.
 - A Content changed by a Steam update or set up by an older alpha is fixed by hand, or by link and generate. There's no
