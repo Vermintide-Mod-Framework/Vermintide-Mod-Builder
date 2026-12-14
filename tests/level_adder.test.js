@@ -51,11 +51,24 @@ function linkTarget(relative) {
 test("add level makes the level's files and lists it in config.json", () => {
     addLevel();
 
-    for (const file of ['world.level', 'level.lua', 'level_settings.lua', 'missions.lua', 'terror_events.lua']) {
+    for (const file of [
+        'world.level',
+        'level.lua',
+        'level_settings.lua',
+        'missions.lua',
+        'terror_events.lua',
+        'conflict_director.lua'
+    ]) {
         assert.ok(exists(modDir, `${LEVEL_DIR}/${file}`), file);
     }
     assert.match(read(modDir, `${LEVEL_DIR}/world.level`), /^editor_metadata = \{/);
     assert.match(read(modDir, `${LEVEL_DIR}/level.lua`), /level_name = "levels\/test_mod\/my_level\/world"/);
+    assert.match(
+        read(modDir, `${LEVEL_DIR}/level.lua`),
+        /conflict_director = mod:dofile\("levels\/test_mod\/my_level\/conflict_director"\)/
+    );
+    // An empty table: the level uses the conflict director its level_settings.lua names
+    assert.match(read(modDir, `${LEVEL_DIR}/conflict_director.lua`), /\nreturn \{\n(\t--[^\n]*\n)*\}\n$/);
     assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
     assert.equal(modConfig.read(MOD).dependencies.bundle, true);
 });
@@ -216,6 +229,16 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         assert.match(read(content, file), step, file);
         // A level without a toolcenter.lua is fine
         assert.match(read(content, file), /Application\.can_get\("lua", /, file);
+    }
+
+    // A level's conflict_director.lua with fields gives it its own director, named after the level
+    for (const line of [
+        'local fields = Application.can_get("lua", level_dir .. "/conflict_director") and require(level_dir .. "/conflict_director")',
+        'if type(fields) == "table" and next(fields) then',
+        'ConflictDirectors[level.name] = director',
+        'LevelSettings[level.name].conflict_settings = level.name'
+    ]) {
+        assert.ok(read(content, VMB_CONFLICT_SETTINGS).includes(line), line);
     }
     assert.match(
         read(content, 'scripts/settings/dlc_settings.lua'),

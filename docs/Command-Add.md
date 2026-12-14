@@ -24,6 +24,7 @@ The level is created in `levels/<mod_name>/<level_name>` with these files:
 - `level_settings.lua` - the level's settings in the game.
 - `missions.lua` - the level's missions.
 - `terror_events.lua` - the level's terror events.
+- `conflict_director.lua` - the level's own conflict director: the fields it changes in the game's default one.
 
 To run the level from Toolcenter, add `-auto-host-level <level_name> -disable-tutorial-at-start` to run parameters, then Compile and Run.
 
@@ -47,19 +48,6 @@ Toolcenter runs the game without mods, so your mod's scripts don't run there. If
 - `conflict_directors()` - add conflict directors to `ConflictDirectors`.
 - `statistics()` - add statistics to `StatisticsDefinitions`.
 - `terror_events(events)` - change the level's terror events. `events` is the table from `terror_events.lua`.
-
-For example, to give the level its own conflict director:
-
-    return {
-        level_settings = function(settings)
-            settings.conflict_settings = "my_level"
-        end,
-
-        conflict_directors = function()
-            ConflictDirectors.my_level = table.clone(ConflictDirectors.default)
-            ConflictDirectors.my_level.horde = HordeSettings.disabled
-        end,
-    }
 
 ### Sound banks
 
