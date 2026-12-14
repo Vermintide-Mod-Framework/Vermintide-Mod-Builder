@@ -2,11 +2,12 @@ import * as print from '../print.js';
 
 import * as cl from '../modules/cl.js';
 
+import * as contentSetup from '../tools/content_setup.js';
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
 
-// Makes the mods' links in the Content again, and deletes the ones nothing needs. Without mod names, links every mod
-// that has levels.
+// Makes the mods' links in the Content again, and deletes the ones nothing needs. Removes the levels that are gone
+// from the Content. Without mod names, links every mod that has levels.
 export default async function taskLink() {
     let exitCode = 0;
     const named = cl.getPlainArgs().length > 0;
@@ -20,6 +21,7 @@ export default async function taskLink() {
 
         const done = [];
         levelAdder.removeBrokenLinks(done);
+        contentSetup.removeGoneLevels(done);
         done.forEach(line => print.log(line));
     } catch (error) {
         print.error(error);

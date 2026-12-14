@@ -76,6 +76,15 @@ test('vmb link deletes the link of a mod whose folder was deleted', async () => 
     assert.ok(!isLinkThere(`${content}/levels/${MOD}`));
 });
 
+test('vmb link removes the levels of a mod whose folder was deleted from the Content', async () => {
+    fs.rmSync(`${dir}/mods/${MOD}`, { recursive: true });
+
+    assert.equal(await runLink(), 0);
+    assert.ok(!fs.readFileSync(`${content}/scripts/settings/dlcs/vmb/vmb_levels.lua`, 'utf8').includes('my_level'));
+    assert.ok(!fs.existsSync(`${content}/resource_packages/levels/${MOD}`));
+    assert.ok(!fs.existsSync(`${content}/scripts/settings/terror_events/terror_events_my_level.lua`));
+});
+
 test('vmb link fails without the Content', async () => {
     assert.equal(await runLink([MOD], `${dir}/no_content/`), 1);
 });

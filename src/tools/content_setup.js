@@ -4,6 +4,8 @@ import * as path from '../lib/path.js';
 import * as packageFile from '../lib/package_file.js';
 import { newlineOf } from '../lib/str.js';
 
+import * as config from '../modules/config.js';
+
 import * as modConfig from './mod_config.js';
 import * as modPaths from './mod_paths.js';
 import * as templates from './templates.js';
@@ -11,7 +13,7 @@ import * as templates from './templates.js';
 // Sets vmb's levels up in the Modding Tools Content so Toolcenter and the level editor can run them.
 //
 // Steam owns the Content and restores its files on updates, so vmb keeps its setup in files of its own:
-//   scripts/settings/dlcs/vmb/vmb_levels.lua: every vmb level and its mod, from all mods
+//   scripts/settings/dlcs/vmb/vmb_levels.lua: every vmb level, its mod and its mods folder, from all mods folders
 //   scripts/settings/dlcs/vmb/vmb_level_settings.lua, vmb_conflict_settings.lua and vmb_statistics.lua: go over
 //   vmb_levels.lua when the game loads them, and call each level's toolcenter.lua
 //   resource_packages/dlcs/vmb.package, loaded at boot: each level's package and its Lua
@@ -45,18 +47,23 @@ function _terrorEventsResource(levelName) {
     return `scripts/settings/terror_events/terror_events_${levelName}`;
 }
 
-// The levels in vmb_levels.lua: [{ name, mod, packages }]
+// The levels in vmb_levels.lua: [{ name, mod, modsDir, packages }]
 function _readLevels() {
     return Array.from(
         _readIfExists(modPaths.contentPath(VMB_LEVELS)).matchAll(
-            /\{ name = "([a-z0-9_]+)", mod = "([^"]+)"(?:, packages = \{([^}]*)\})? \}/g
+            /\{ name = "([a-z0-9_]+)", mod = "([^"]+)", mods_dir = "([^"]+)"(?:, packages = \{([^}]*)\})? \}/g
         ),
-        ([, name, mod, packages = '']) => ({
+        ([, name, mod, modsDir, packages = '']) => ({
             name,
             mod,
+            modsDir,
             packages: Array.from(packages.matchAll(/"([^"]+)"/g), ([, packageName]) => packageName)
         })
     );
+}
+
+function _isCurrentModsDir(modsDir) {
+    return modsDir.toLowerCase() === path.fix(config.get('modsDir')).toLowerCase();
 }
 
 // Throws if a game level or another mod's level already uses the name
@@ -105,11 +112,12 @@ export function register(modName, levelNames, done) {
 
     // Every level of the mod gets its packages from config.json, the ones already there too
     const packages = modConfig.packages(modName);
+    const modsDir = path.fix(config.get('modsDir'));
     const others = _readLevels()
         .filter(level => !levelNames.includes(level.name))
-        .map(level => (level.mod === modName ? { ...level, packages } : level));
+        .map(level => (level.mod === modName ? { ...level, modsDir, packages } : level));
 
-    _writeVmbFiles([...others, ...levelNames.map(name => ({ name, mod: modName, packages }))], done);
+    _writeVmbFiles([...others, ...levelNames.map(name => ({ name, mod: modName, modsDir, packages }))], done);
     _addVmbDlcEntry(done);
     _addToBootAssets(done);
 }
@@ -138,6 +146,57 @@ function _addLevelFiles(modName, levelName, done) {
 export function unregister(modName, levelName, done) {
     const levels = _readLevels();
 
+    _deleteLevelFiles(modName, levelName, done);
+
+    _writeVmbFiles(
+        levels.filter(level => level.name !== levelName),
+        done
+    );
+}
+
+// Takes out the levels of this mods folder that are gone: the mod's folder was deleted, or the level isn't in the
+// mod's config.json anymore. Levels from other mods folders are left alone.
+export function removeGoneLevels(done) {
+    const levels = _readLevels();
+    const gone = [];
+
+    for (const level of levels) {
+        const reason = _goneReason(level);
+
+        if (reason) {
+            gone.push(level);
+            _deleteLevelFiles(level.mod, level.name, done);
+            done.push(`Removed ${level.mod}'s level "${level.name}" from the Content, since ${reason}`);
+        }
+    }
+
+    if (gone.length > 0) {
+        _writeVmbFiles(
+            levels.filter(level => !gone.includes(level)),
+            done
+        );
+    }
+}
+
+// Why the level is gone, or null if it isn't. A config.json that can't be read counts as listing the level.
+function _goneReason(level) {
+    if (!_isCurrentModsDir(level.modsDir)) {
+        return null;
+    }
+
+    if (!fs.existsSync(modPaths.modPath(level.mod))) {
+        return `the mod's folder is gone`;
+    }
+
+    try {
+        return Object.hasOwn(modConfig.read(level.mod).levels, level.name) ? null : `config.json doesn't list it`;
+    } catch {
+        return null;
+    }
+}
+
+// The level's package and terror events file, and the mod's folder of level packages once it's empty
+function _deleteLevelFiles(modName, levelName, done) {
     for (const relative of [
         `${_packageResource(modName, levelName)}.package`,
         `${_terrorEventsResource(levelName)}.lua`
@@ -157,11 +216,6 @@ export function unregister(modName, levelName, done) {
         fs.rmdirSync(packageDir);
         done.push(`Deleted "${packageDir}"`);
     }
-
-    _writeVmbFiles(
-        levels.filter(level => level.name !== levelName),
-        done
-    );
 }
 
 // The Content doesn't ship editor_requires.lua, and without it the level editor's Path Generator fails.

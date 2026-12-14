@@ -3,6 +3,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import * as config from '../src/modules/config.js';
+import * as contentSetup from '../src/tools/content_setup.js';
 import * as levelAdder from '../src/tools/level_adder.js';
 import * as modConfig from '../src/tools/mod_config.js';
 import { makeTempDir, writeFiles, read, exists, removeTempDir, makeContent, makeMod } from './helpers.js';
@@ -194,7 +195,11 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     assert.match(terrorEvents, /Application\.can_get\("lua", "levels\/test_mod\/my_level\/toolcenter"\) and require/);
     assert.match(terrorEvents, /\ttoolcenter\.terror_events\(events\)\n/);
 
-    assert.match(read(content, VMB_LEVELS), /\n\t\{ name = "my_level", mod = "test_mod", packages = \{\} \},\n/);
+    assert.ok(
+        read(content, VMB_LEVELS).includes(
+            `\n\t{ name = "my_level", mod = "test_mod", mods_dir = "${dir}/mods", packages = {} },\n`
+        )
+    );
 
     const vmbPackage = read(content, VMB_PACKAGE);
     assert.match(vmbPackage, /"scripts\/settings\/dlcs\/vmb\/\*"/);
@@ -637,4 +642,51 @@ test("generate writes vmb_levels.lua once for all the mod's levels", () => {
 
     assert.equal(done.filter(line => line.includes('vmb_levels.lua')).length, 1);
     assert.equal(read(content, VMB_LEVELS).match(/packages = \{ "resource_packages\/x" \}/g).length, 2);
+});
+
+const isInContent = levelName =>
+    read(content, VMB_LEVELS).includes(`name = "${levelName}"`) ||
+    exists(content, `resource_packages/levels/${MOD}/${levelName}.package`) ||
+    exists(content, `scripts/settings/terror_events/terror_events_${levelName}.lua`) ||
+    read(content, VMB_PACKAGE).includes(`levels/${MOD}/${levelName}`);
+
+test('generate removes a level that config.json no longer lists from the Content', () => {
+    addLevel('other_level');
+    addLevel();
+    const settings = modConfig.read(MOD);
+    delete settings.levels.other_level;
+    modConfig.write(MOD, settings);
+
+    const { done } = levelAdder.generateLevels(MOD, true);
+
+    assert.ok(!isInContent('other_level'));
+    assert.ok(isInContent(LEVEL));
+    assert.ok(
+        done.includes(`Removed ${MOD}'s level "other_level" from the Content, since config.json doesn't list it`)
+    );
+});
+
+test("generate removes the levels of a mod whose folder was deleted, and frees the level's name", () => {
+    addLevel();
+    fs.rmSync(modDir, { recursive: true });
+    makeMod(`${dir}/mods/other_mod`, 'other_mod');
+
+    const { done } = levelAdder.generateLevels('other_mod', true);
+
+    assert.ok(!isInContent(LEVEL));
+    assert.ok(!exists(content, `resource_packages/levels/${MOD}`));
+    assert.ok(done.includes(`Removed ${MOD}'s level "${LEVEL}" from the Content, since the mod's folder is gone`));
+    assert.doesNotThrow(() => levelAdder.addLevel('other_mod', LEVEL));
+});
+
+test('the levels of another mods folder are kept, even when that folder is gone', () => {
+    addLevel();
+    fs.rmSync(modDir, { recursive: true });
+    config.set('modsDir', `${dir}/other_mods`);
+
+    const done = [];
+    contentSetup.removeGoneLevels(done);
+
+    assert.deepEqual(done, []);
+    assert.ok(isInContent(LEVEL));
 });

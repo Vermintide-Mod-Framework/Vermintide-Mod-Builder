@@ -54,14 +54,14 @@ test('the statistics file adds statistics for each level in vmb_levels.lua, then
 test('vmb_levels.lua lists one level per line, as vmb reads it back', () => {
     const text = templates.render('content/vmb_levels.lua', {
         levels: [
-            { name: 'a', mod: 'm', packages: [] },
-            { name: 'b', mod: 'm', packages: ['p/x', 'p/y'] }
+            { name: 'a', mod: 'm', modsDir: 'C:/mods', packages: [] },
+            { name: 'b', mod: 'm', modsDir: 'C:/mods', packages: ['p/x', 'p/y'] }
         ]
     });
 
     assert.match(
         text,
-        /\nreturn \{\n\t\{ name = "a", mod = "m", packages = \{\} \},\n\t\{ name = "b", mod = "m", packages = \{ "p\/x", "p\/y" \} \},\n\}\n$/
+        /\nreturn \{\n\t\{ name = "a", mod = "m", mods_dir = "C:\/mods", packages = \{\} \},\n\t\{ name = "b", mod = "m", mods_dir = "C:\/mods", packages = \{ "p\/x", "p\/y" \} \},\n\}\n$/
     );
 });
 

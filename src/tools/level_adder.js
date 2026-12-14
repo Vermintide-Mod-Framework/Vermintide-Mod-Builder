@@ -97,12 +97,14 @@ export function removeSoundbankFromLevels(modName, bankResource, done) {
 }
 
 // Rewrites levels.lua for every level in config.json. With the Content, also re-adds anything missing there, apart from
-// the links, which vmb link makes. Returns the level names and messages.
+// the links, which vmb link makes, and removes the levels that are gone. Returns the level names and messages.
 export function generateLevels(modName, hasContent) {
     const done = [];
     const levelNames = Object.keys(modConfig.read(modName).levels);
 
     if (hasContent) {
+        contentSetup.removeGoneLevels(done);
+
         for (const levelName of levelNames) {
             contentSetup.checkLevelKeyFree(modName, levelName);
         }

@@ -11,6 +11,7 @@ import * as config from '../modules/config.js';
 
 import * as modTools from '../tools/mod_tools.js';
 import * as builder from '../tools/builder.js';
+import * as contentSetup from '../tools/content_setup.js';
 import * as levelAdder from '../tools/level_adder.js';
 import * as modConfig from '../tools/mod_config.js';
 import * as modPaths from '../tools/mod_paths.js';
@@ -136,6 +137,7 @@ export default async function taskWatch() {
         if (await modTools.findContentDir()) {
             const done = [];
             levelAdder.removeBrokenLinks(done);
+            contentSetup.removeGoneLevels(done);
             done.forEach(line => print.log(line));
         }
     } catch (sweepError) {

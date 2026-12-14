@@ -132,6 +132,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
   no banks. Remove, link and watch do it. Link and watch also delete vmb's links to a mod that's gone from the mods
   folder, since the level editor crashes on them. vmb only deletes its own links: `levels/<name>` or `wwise/<name>`
   pointing at that folder of `<name>` in the current mods folder. Links to anywhere else are someone else's.
+- `vmb_levels.lua` records each level's mods folder. Generate, link and watch take a level out of the Content when its
+  mod's folder is gone or its `config.json` no longer lists it. They only do this for levels of the current mods folder,
+  so several mods folders can share one Content.
 - `editor_requires.lua` is added when it's missing. Without it, the level editor's Path Generator fails.
 - Toolcenter test runs have no mods. vmb's files in the Content do what Custom Missions does in the game, then call the
   level's `toolcenter.lua`, if it has one: `level_settings(settings)`, `conflict_directors()`, `statistics()` and
