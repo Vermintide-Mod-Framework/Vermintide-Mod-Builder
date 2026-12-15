@@ -75,9 +75,9 @@ If the levels need an asset that isn't in `levels.package`, like a unit or a sou
         "include_with_levels": ["units/props/barrel_01", "wwise/level_magnus_tower"]
     }
 
-#### Making the bundle smaller
+#### Assets the game already has loaded
 
-By default, every asset the levels use is bundled, including assets the game already has loaded. To not bundle those, set `externalize` to `true` in the `dependencies` section of the mod's `config.json`. Assets from these packages are then not bundled:
+A new mod has `externalize` on in the `dependencies` section of its `config.json`. Assets from these packages are then not bundled:
 
 - The packages the game always has loaded.
 - The game packages in `packages`.
@@ -88,6 +88,8 @@ With `externalize` on:
 - Run `generate` and `build` again after each game update. Until then, the mod can crash the game, because a game package may have changed.
 - A game package listed only in a level's `level_settings.lua` is loaded, but the game package's assets are still bundled. List the game package in `packages` as well.
 - [info](Command-Info) shows which game packages contain the most of the assets that are still bundled.
+
+To bundle every asset the levels use, set `externalize` to `false`.
 
 ### Parameters
 

@@ -18,15 +18,6 @@ export async function generateMod(modName) {
     const cache = sources.newScanCache();
     const bundle = modConfig.bundle(modName);
     const externalize = externalizeFlag() ?? modConfig.externalize(modName);
-
-    // The externalized levels package lists game files, which only get compiled when they're bundled
-    if (externalize && !bundle) {
-        throw new Error(
-            `Set "bundle": true in the dependencies section of "${modConfig.filePath(modName)}". ` +
-                '"externalize" needs it.'
-        );
-    }
-
     const hasContent = !!(await modTools.findContentDir());
     const { levelNames, done } = levelAdder.generateLevels(modName, hasContent);
 

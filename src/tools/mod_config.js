@@ -115,12 +115,14 @@ export function write(modName, settings) {
     fs.writeFileSync(filePath(modName), JSON.stringify(settings, null, '\t') + '\n');
 }
 
-// Writes an empty config. Returns false if the mod already has one.
+// Writes an empty config with externalize on. Returns false if the mod already has one.
 export function create(modName) {
     if (fs.existsSync(filePath(modName))) {
         return false;
     }
 
-    write(modName, read(modName));
+    const settings = read(modName);
+    settings.dependencies.externalize = true;
+    write(modName, settings);
     return true;
 }

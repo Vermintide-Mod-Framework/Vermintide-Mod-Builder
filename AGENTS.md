@@ -111,8 +111,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
   packages for the level. One package serves all the mod's levels, so shared resources aren't bundled twice.
 - With `dependencies.externalize`, `levels.package` has `IGNORE_DEPENDENCIES` and lists what the levels use, minus
   what's loaded by then. The engine only loads a package once everything it uses is loaded, so this can't work in a
-  package that loads at game start. It's off by default, since a game update can break such a mod until generate and
-  build run again.
+  package that loads at game start. `vmb create` turns it on, since most modders never change the setting. A game
+  update can break such a mod until generate and build run again. A `config.json` without it reads as off. Generate
+  doesn't check that `bundle` is on: adding a level turns it on.
 - That list comes from the same scan as `sources.txt`, plus the mod's own files and the Modding Tools' `core`. It
   doesn't follow `.texture` files, which name their source image, or the editors' own files, which name preview files.
   A unit's `.flow` isn't listed, since it's compiled into the unit.

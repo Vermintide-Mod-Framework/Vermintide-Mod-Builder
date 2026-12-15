@@ -49,12 +49,12 @@ test('missing sections are read as empty, and the others as they are', () => {
     });
 });
 
-test('create writes the empty sections once', () => {
+test('create writes the empty sections once, with externalize on', () => {
     assert.equal(modConfig.create('my_mod'), true);
     assert.equal(
         read(modDir, 'config.json'),
         '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"ignored_dirs": [],\n\t"dependencies": {\n\t\t"bundle": false,\n' +
-            '\t\t"externalize": false,\n\t\t"include": [],\n\t\t"include_with_levels": [],\n\t\t"exclude": [],\n' +
+            '\t\t"externalize": true,\n\t\t"include": [],\n\t\t"include_with_levels": [],\n\t\t"exclude": [],\n' +
             '\t\t"packages": []\n\t}\n}\n'
     );
 

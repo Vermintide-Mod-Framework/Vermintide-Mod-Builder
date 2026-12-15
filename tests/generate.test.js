@@ -75,11 +75,3 @@ test('vmb generate writes sources.txt only with dependencies.bundle on', async (
     assert.equal(await runSync([MOD]), 0);
     assert.ok(fs.existsSync(sourcesFile));
 });
-
-test('vmb generate stops when externalizing is on and bundling is off', async () => {
-    writeFiles(`${dir}/mods/${MOD}`, {
-        'config.json': JSON.stringify({ levels: { my_level: {} }, dependencies: { externalize: true } })
-    });
-
-    assert.equal(await runSync([MOD]), 1);
-});
