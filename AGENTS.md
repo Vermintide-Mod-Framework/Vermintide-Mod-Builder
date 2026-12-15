@@ -171,7 +171,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
   don't overwrite each other's. An event's empty duration type becomes `"Unknown"`, as in the Modding Tools' example
   mods.
 - `config.json` keeps each bank's `.bnk` path, relative to the mod, so `vmb update soundbank <mod>` exports every bank
-  again. A bank vmb didn't export is listed without one. Everything else treats it as any bank, and update skips it.
+  again. A bank vmb didn't export is listed without one, and update skips it.
 - A level names a sound's event, never its bank. The scans look events up in the `.wwise_metadata` files, which list
   each bank's events, and follow them to the bank. Events only Lua names aren't followed.
 - A mod with levels gets its banks in `levels.package` that way. `add soundbank` only lists a bank in the mod's own

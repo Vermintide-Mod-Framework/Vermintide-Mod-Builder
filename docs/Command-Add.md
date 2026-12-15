@@ -59,14 +59,14 @@ Make the bank in Wwise 2018.1, the version the game uses. Leave the `.bnk` file 
 
 The bank's files are written to `wwise/<mod_name>` in the mod.
 
+A bank can also be listed under `soundbanks` in the mod's `config.json` without a file, like `"my_bank": {}`. Its files must then already be in `wwise/<mod_name>`. [update](Command-Update) skips such a bank.
+
 The game loads the bank:
 
 - In a mod without levels, when the game starts.
 - In a mod with levels, when one of the mod's levels starts, if the levels play the bank's sounds. For a bank that only the mod's scripts play, see [generate](Command-Generate).
 
 Adding a bank that's already in the mod replaces it. After changing banks in Wwise, update them with [update](Command-Update).
-
-A bank you already have as the game's files, and not as a Wwise project, can't be added. Put its files in `wwise/<mod_name>` as vmb writes them, and list the bank under `soundbanks` in the mod's `config.json` without a file, like `"my_bank": {}`. vmb then treats it as any other bank, but can't update it.
 
 ### Notes
 

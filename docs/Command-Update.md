@@ -9,4 +9,4 @@ Update the mod's sound banks from the `.bnk` files they were added from with [ad
 ### Notes
 
 - The path to each bank's `.bnk` file is kept in the mod's `config.json`.
-- A bank listed without a `.bnk` file isn't updated. See [add](Command-Add).
+- A bank listed without a `.bnk` file isn't updated.
