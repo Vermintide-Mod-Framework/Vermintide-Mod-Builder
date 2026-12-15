@@ -17,7 +17,7 @@ The program reads configuration file .vmbrc every time it starts. Some of these 
 Each mod has its own settings in `config.json` in its folder.
 
 - `"levels": {}` - the mod's levels. See [add](Command-Add).
-- `"soundbanks": {}` - the mod's sound banks, each with its `.bnk` file relative to the mod's folder. See [add](Command-Add).
+- `"soundbanks": {}` - the mod's sound banks, each with its `.bnk` file relative to the mod's folder. A bank that wasn't made in Wwise has no file. See [add](Command-Add).
 - `"dependencies": {}` - the game files the mod uses. See [generate](Command-Generate).
   - `"bundle": false` - set to `true` to write `sources.txt`, so the game files the mod uses are bundled with it.
   - `"externalize": false` - set to `true` to leave the game's loaded resources out of the levels package. It needs `bundle`.

@@ -66,6 +66,8 @@ The game loads the bank:
 
 Adding a bank that's already in the mod replaces it. After changing banks in Wwise, update them with [update](Command-Update).
 
+A bank you already have as the game's files, and not as a Wwise project, can't be added. Put its files in `wwise/<mod_name>` as vmb writes them, and list the bank under `soundbanks` in the mod's `config.json` without a file, like `"my_bank": {}`. vmb then treats it as any other bank, but can't update it.
+
 ### Notes
 
 - A new level also gets added to the mod's script, package and localization file. If vmb can't add to the script or the localization file, it leaves the file as it is and prints the lines to add yourself.

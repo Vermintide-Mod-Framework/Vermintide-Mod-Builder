@@ -65,26 +65,33 @@ export function bankFromFile(file) {
 }
 
 // Returns the banks to export again from their files in config.json, as [{ bankName, bankFile }]. Without a bank name,
-// that's every bank of the mod.
+// that's every bank of the mod that has a file. A bank without one wasn't exported by vmb, so it can't be again.
 export function banksToUpdate(modName, bankName) {
     const soundbanks = modConfig.read(modName).soundbanks;
-    const bankNames = bankName ? [bankName] : Object.keys(soundbanks);
 
-    if (bankNames.length === 0) {
-        throw new Error(`${modName} has no banks in its ${modConfig.CONFIG_FILE}. Add one with vmb add soundbank.`);
+    if (bankName && !soundbanks[bankName]) {
+        throw new Error(`${modName} has no bank "${bankName}" in its ${modConfig.CONFIG_FILE}`);
     }
 
-    return bankNames.map(name => {
-        if (!soundbanks[name]) {
-            throw new Error(`${modName} has no bank "${name}" in its ${modConfig.CONFIG_FILE}`);
-        }
+    if (bankName && !soundbanks[bankName].file) {
+        throw new Error(
+            `The bank "${bankName}" has no .bnk file in ${modName}'s ${modConfig.CONFIG_FILE}, so vmb can't export it again. ` +
+                `Add it from Wwise with vmb add soundbank.`
+        );
+    }
 
-        if (!soundbanks[name].file) {
-            throw new Error(`The bank "${name}" has no file in ${modName}'s ${modConfig.CONFIG_FILE}`);
-        }
+    const bankNames = bankName ? [bankName] : Object.keys(soundbanks).filter(name => soundbanks[name].file);
 
-        return { bankName: name, bankFile: path.fix(path.resolve(config.modDir(modName), soundbanks[name].file)) };
-    });
+    if (bankNames.length === 0) {
+        throw new Error(
+            `${modName} has no banks with a .bnk file in its ${modConfig.CONFIG_FILE}. Add one with vmb add soundbank.`
+        );
+    }
+
+    return bankNames.map(name => ({
+        bankName: name,
+        bankFile: path.fix(path.resolve(config.modDir(modName), soundbanks[name].file))
+    }));
 }
 
 // Exports the banks into the mod with the Modding Tools' exporter, and prints what was done

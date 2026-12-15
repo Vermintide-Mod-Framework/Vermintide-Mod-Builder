@@ -255,7 +255,7 @@ test('add soundbank names the bank after its file', () => {
 test('update soundbank exports one bank or every bank again from config.json', () => {
     const bnk = generate('beeps');
 
-    assert.throws(() => soundbank.banksToUpdate(MOD), /has no banks in its config\.json/);
+    assert.throws(() => soundbank.banksToUpdate(MOD), /has no banks with a \.bnk file in its config\.json/);
     assert.throws(() => soundbank.banksToUpdate(MOD, 'beeps'), /has no bank "beeps" in its config\.json/);
 
     add('beeps');
@@ -270,7 +270,34 @@ test('update soundbank exports one bank or every bank again from config.json', (
         { bankName: 'boops', bankFile: bnk }
     ]);
 
-    // A bank listed by hand, without a file
-    writeFiles(modDir, { 'config.json': '{ "soundbanks": { "old": {} } }' });
-    assert.throws(() => soundbank.banksToUpdate(MOD, 'old'), /"old" has no file/);
+    // A bank listed by hand, without a file, isn't exported again
+    writeFiles(modDir, {
+        'config.json': read(modDir, 'config.json').replace('"soundbanks": {', '"soundbanks": {\n"made": {},')
+    });
+    assert.deepEqual(soundbank.banksToUpdate(MOD), [
+        { bankName: 'beeps', bankFile: bnk },
+        { bankName: 'boops', bankFile: bnk }
+    ]);
+    assert.throws(() => soundbank.banksToUpdate(MOD, 'made'), /"made" has no \.bnk file/);
+
+    writeFiles(modDir, { 'config.json': '{ "soundbanks": { "made": {} } }' });
+    assert.throws(() => soundbank.banksToUpdate(MOD), /has no banks with a \.bnk file/);
+});
+
+test('a bank listed without a file is in the level packages, and remove soundbank deletes it', () => {
+    levelAdder.addLevel(MOD, LEVEL);
+    writeFiles(modDir, {
+        'config.json': read(modDir, 'config.json').replace('"soundbanks": {}', '"soundbanks": { "made": {} }'),
+        [`${WWISE}/made.wwise_dep`]: `win32 = {\n\tbanks = [\n\t\t"${WWISE}/made"\n\t]\n\tmetadata = "${WWISE}/made"\n}`,
+        [`${WWISE}/made.wwise_bank`]: 'bank',
+        [`${WWISE}/made.wwise_metadata`]: 'events = {\n}'
+    });
+
+    levelAdder.generateLevels(MOD, true);
+    assert.match(read(content, LEVEL_PACKAGE), /"wwise\/test_mod\/made"/);
+
+    soundbank.removeSoundbank(MOD, 'made');
+    assert.deepEqual(wwiseFiles(), []);
+    assert.doesNotMatch(read(content, LEVEL_PACKAGE), /made/);
+    assert.deepEqual(Object.keys(modConfig.read(MOD).soundbanks), []);
 });
