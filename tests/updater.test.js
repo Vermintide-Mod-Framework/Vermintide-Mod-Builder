@@ -217,6 +217,25 @@ test('update installs the newest release, and says when vmb is up to date', asyn
     ]);
 });
 
+test('a failed update says where to download vmb by hand', async () => {
+    writeFiles(dir, { 'vmb/vmb.exe': 'old exe' });
+    const zipData = releaseZip({ 'vmb.exe': 'new exe' });
+    fakeGitHub([release('2.0.0-alpha7', { zip: true, digest: sha256(Buffer.from('other')) })], zipData);
+    catchPrinted();
+
+    await assert.rejects(
+        updater.update(`${dir}/vmb`, '2.0.0-alpha6', true),
+        /doesn't match its SHA-256.*\nDownload vmb by hand from https:\/\/example\.com\/releases\/tag\/2\.0\.0-alpha7$/s
+    );
+    assert.equal(read(dir, 'vmb/vmb.exe'), 'old exe');
+
+    mock.method(globalThis, 'fetch', () => Promise.resolve({ ok: false, status: 503 }));
+    await assert.rejects(
+        updater.update(`${dir}/vmb`, '2.0.0-alpha6', true),
+        /\nDownload vmb by hand from https:\/\/github\.com\/Vermintide-Mod-Framework\/Vermintide-Mod-Builder\/releases$/
+    );
+});
+
 const checkFile = () => JSON.parse(read(dir, '.vmb-update-check'));
 
 test('the check asks GitHub once a day and saves the newest release and pre-release', async () => {

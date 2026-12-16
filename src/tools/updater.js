@@ -12,6 +12,7 @@ import * as print from '../print.js';
 
 export const REPOSITORY = 'Vermintide-Mod-Framework/Vermintide-Mod-Builder';
 const RELEASES_URL = `https://api.github.com/repos/${REPOSITORY}/releases`;
+const RELEASES_PAGE = `https://github.com/${REPOSITORY}/releases`;
 
 // Files and folders that an update replaces in the vmb folder. The mods folder is not listed, so the user's mods stay.
 const REPLACED = ['vmb.exe', '.template', '.template-vmf', 'resources', 'LICENSE'];
@@ -188,10 +189,15 @@ function _checkWritable(exeDir) {
     } catch (error) {
         throw new Error(
             `vmb can't write in its folder "${exeDir}", so it can't update itself. ` +
-                `Move vmb to a folder you can write to, or update it by hand.`,
+                `Move vmb to a folder you can write to.`,
             { cause: error }
         );
     }
+}
+
+// The error with a line that says where to download vmb by hand
+function _withLink(error, url) {
+    return new Error(`${error.message}\nDownload vmb by hand from ${url}`, { cause: error });
 }
 
 // Moves each name in REPLACED from stagingDir into exeDir. Existing files are renamed aside first and restored if any
@@ -261,9 +267,14 @@ export function removeAsideFiles(exeDir) {
 
 // Updates vmb in exeDir to the newest release
 export async function update(exeDir, currentVersion, includePre) {
-    _checkWritable(exeDir);
+    let releases;
 
-    const releases = await _fetchReleases();
+    try {
+        releases = await _fetchReleases();
+    } catch (error) {
+        throw _withLink(error, RELEASES_PAGE);
+    }
+
     const release = newestRelease(releases, currentVersion, includePre);
 
     if (!release) {
@@ -278,17 +289,23 @@ export async function update(exeDir, currentVersion, includePre) {
         return null;
     }
 
-    const zip = releaseZip(release);
-    print.log(`Downloading vmb ${release.tag_name}`);
-    const zipData = await download(zip);
-
-    const stagingDir = path.fix(fs.mkdtempSync(path.combine(exeDir, '.vmb-update-')));
-
     try {
-        extract(zipData, stagingDir);
-        replace(exeDir, stagingDir);
-    } finally {
-        _removeQuietly(stagingDir);
+        _checkWritable(exeDir);
+
+        const zip = releaseZip(release);
+        print.log(`Downloading vmb ${release.tag_name}`);
+        const zipData = await download(zip);
+
+        const stagingDir = path.fix(fs.mkdtempSync(path.combine(exeDir, '.vmb-update-')));
+
+        try {
+            extract(zipData, stagingDir);
+            replace(exeDir, stagingDir);
+        } finally {
+            _removeQuietly(stagingDir);
+        }
+    } catch (error) {
+        throw _withLink(error, release.html_url);
     }
 
     print.log(`Updated vmb from ${currentVersion} to ${release.tag_name}`);
