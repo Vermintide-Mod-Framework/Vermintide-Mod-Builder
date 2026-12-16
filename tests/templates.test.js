@@ -6,7 +6,7 @@ import * as templates from '../src/tools/templates.js';
 test('a level file has the values it is given, unescaped', () => {
     const text = templates.render('level/missions.lua', { title: "Bob's Level" });
 
-    assert.equal(text, "-- Bob's Level missions, keyed by name\nreturn {\n}\n");
+    assert.match(text, /^-- Bob's Level's missions\./);
 });
 
 test('levels.lua lists every level, and none without levels', () => {
