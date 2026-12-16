@@ -1,6 +1,38 @@
--- <%- title %>'s own mission templates, by name. A mission in missions.lua uses one by its name in mission_template_name.
--- Each template is a table of functions, like the game's in scripts/entity_system/systems/mission/mission_templates.lua:
--- init, update, update_text, evaluate_mission, create_sync_data and sync. An entry replaces the game's template of the
--- same name.
+-- <%- title %>'s mission templates. A mission in missions.lua uses one by its name in mission_template_name.
 return {
+	-- A mission that's done the first time it's updated, like the game's simple template
+	-- my_level_simple = {
+	-- 	init = function (mission_data, unit)
+	-- 		local mission_text = Localize(mission_data.text)
+	--
+	-- 		return {
+	-- 			done = false,
+	-- 			flow_update = true,
+	-- 			info_slate_type = "mission_objective",
+	-- 			manual_update = true,
+	-- 			update_sound = true,
+	-- 			mission_text = mission_text,
+	-- 			unit = unit,
+	-- 			mission_data = mission_data,
+	-- 			text = mission_text,
+	-- 		}
+	-- 	end,
+	-- 	update = function (data, dt)
+	-- 		data.done = true
+	--
+	-- 		return true
+	-- 	end,
+	-- 	update_text = function (data)
+	-- 		return
+	-- 	end,
+	-- 	evaluate_mission = function (data, dt)
+	-- 		return data.done, data.done and 1 or 0
+	-- 	end,
+	-- 	create_sync_data = function (data)
+	-- 		return {}
+	-- 	end,
+	-- 	sync = function (data, sync_data)
+	-- 		return
+	-- 	end,
+	-- },
 }

@@ -90,7 +90,7 @@ test("add level makes the level's files and lists it in config.json", () => {
         read(modDir, `${LEVEL_DIR}/level.lua`),
         /mission_templates = mod:dofile\("levels\/test_mod\/my_level\/mission_templates"\)/
     );
-    assert.match(read(modDir, `${LEVEL_DIR}/mission_templates.lua`), /\nreturn \{\n\}\n$/);
+    assert.match(read(modDir, `${LEVEL_DIR}/mission_templates.lua`), /\nreturn \{\n(\t--[^\n]*\n)*\}\n$/);
     assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
     assert.equal(modConfig.read(MOD).dependencies.bundle, true);
 });
