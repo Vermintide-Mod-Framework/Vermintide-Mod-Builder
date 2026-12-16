@@ -1,10 +1,22 @@
--- <%- title %>'s entries in the game's conflict tables, by table and then by name. The tables a level can add to:
--- conflict_directors, horde_compositions, horde_compositions_pacing, horde_wave_compositions, horde_settings,
--- pack_spawning_settings, pack_distributions, patrol_formations, roaming_settings, boss_settings, intensity_settings,
--- specials_settings and pacing_settings, for the game's ConflictDirectors, HordeCompositions, PatrolFormationSettings and
--- so on. An entry replaces the game's or another
--- mod's entry of the same name. Use a conflict director by its name in conflict_settings in level_settings.lua, or in a
--- path marker's roaming_set in the level editor.
+-- <%- title %>'s conflict settings. Each of these keys adds entries to the game's table next to it:
+--
+-- conflict_directors         ConflictDirectors
+-- horde_compositions         HordeCompositions
+-- horde_compositions_pacing  HordeCompositionsPacing
+-- horde_wave_compositions    HordeWaveCompositions
+-- horde_settings             HordeSettings
+-- pack_spawning_settings     PackSpawningSettings
+-- pack_distributions         PackDistributions
+-- patrol_formations          PatrolFormationSettings
+-- roaming_settings           RoamingSettings
+-- boss_settings              BossSettings
+-- intensity_settings         IntensitySettings
+-- specials_settings          SpecialsSettings
+-- pacing_settings            PacingSettings
+--
+-- An entry replaces the game's or another mod's entry with the same name.
+-- To use a conflict director, put its name in conflict_settings in level_settings.lua. A path marker's roaming_set in
+-- the level editor can name one too.
 return {
 	-- The game's default director without hordes, for example
 	-- conflict_directors = {
