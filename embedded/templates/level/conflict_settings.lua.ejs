@@ -16,7 +16,7 @@
 --
 -- To use a conflict director, put its name in conflict_settings in level_settings.lua.
 return {
-	-- The game's default director without hordes, for example
+	-- Example: the game's default director without hordes
 	-- conflict_directors = {
 	-- 	my_level_no_hordes = table.merge(table.shallow_copy(ConflictDirectors.default), {
 	-- 		horde = HordeSettings.disabled,
