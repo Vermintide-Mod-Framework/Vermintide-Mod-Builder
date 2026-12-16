@@ -77,13 +77,13 @@ If the levels need an asset that isn't in `levels.package`, like a unit or a sou
 
 #### Assets the game already has loaded
 
-The levels don't bundle assets the game has already loaded when they load. Those are the assets in:
+`externalize` in the `dependencies` section of the mod's `config.json` keeps assets the game has already loaded out of the levels' bundle. It's on by default. Those are the assets in:
 
 - The packages the game always has loaded.
 - The game packages in `packages`.
 - The mod's own package.
 
-`externalize` in the `dependencies` section of the mod's `config.json` is on by default. With it on:
+With it on:
 
 - Run `generate` and `build` again after each game update. Until then, the mod can crash the game, because a game package may have changed.
 - A game package listed only in a level's `level_settings.lua` is loaded, but the game package's assets are still bundled. List the game package in `packages` as well.
