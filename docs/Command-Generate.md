@@ -77,25 +77,29 @@ If the levels need an asset that isn't in `levels.package`, like a unit or a sou
 
 #### Assets the game already has loaded
 
-`externalize` in the `dependencies` section of the mod's `config.json` keeps assets the game has already loaded out of the levels' bundle. It's on by default. Those are the assets in:
+By default, `levels.package` leaves out the assets the game already has loaded when the levels start. These are the assets in:
 
 - The packages the game always has loaded.
 - The game packages in `packages`.
 - The mod's own package.
 
-With it on:
+This makes the mod smaller, but `generate` and `build` need to be run again after each game update. Until then, the mod can crash the game, because a game package may have changed.
 
-- Run `generate` and `build` again after each game update. Until then, the mod can crash the game, because a game package may have changed.
-- A game package listed only in a level's `level_settings.lua` is loaded, but the game package's assets are still bundled. List the game package in `packages` as well.
-- [info](Command-Info) shows which game packages contain the most of the assets that are still bundled.
+To bundle every asset the levels use, set `externalize` to `false` in the `dependencies` section of the mod's `config.json`:
 
-To bundle every asset the levels use, set `externalize` to `false`.
+    "dependencies": {
+        "externalize": false
+    }
+
+A game package listed only in a level's `level_settings.lua` is loaded, but its assets are still bundled. List the game package in `packages` as well.
+
+[info](Command-Info) shows which game packages contain the most of the assets that are still bundled.
 
 ### Parameters
 
-`--externalize` - doesn't bundle assets the game already has loaded. You can also enable this by setting `externalize` in the mod's `config.json` to `true`.
+`--externalize` - doesn't bundle assets the game already has loaded, even if `externalize` is set to `false` in the mod's `config.json`.
 
-`--no-externalize` - bundles every asset the levels use, even if `externalize` is set in the mod's `config.json`.
+`--no-externalize` - bundles every asset the levels use, even if `externalize` is set to `true` in the mod's `config.json`.
 
 ### Notes
 
