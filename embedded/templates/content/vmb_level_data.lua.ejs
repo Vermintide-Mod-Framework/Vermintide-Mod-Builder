@@ -1,15 +1,19 @@
 <%# Listed in DLCSettings.vmb's conflict_settings_files, the last list of files the game loads at boot that vmb can add to. The game loads those after it sets up its hordes, and before it sets every other conflict table entry's name, a director's breeds and the pack spawning dice. So this file only sets up the hordes. The tables are the ones Custom Missions lets a level add to. -%>
--- Written by vmb. Adds the entries in the conflict_settings.lua of the levels in vmb_levels.lua to the game's conflict
--- tables, adds their missions.lua, mission_templates.lua and dialogue.lua, then calls settings_loaded in their
--- toolcenter.lua.
+-- Written by vmb. Adds the entries in the conflict_settings.lua and game_tables.lua of the levels in vmb_levels.lua to
+-- the game's tables, adds their missions.lua, mission_templates.lua and dialogue.lua, then calls settings_loaded in
+-- their toolcenter.lua.
 
--- Loads the game's area damage templates before a level's conflict_settings.lua uses them. require runs the file
--- once, so the game's own require of it finds the same table.
+-- Loads the game's area damage templates before a level's game_tables.lua uses them. require runs the file once, so
+-- the game's own require of it finds the same table.
 require("scripts/unit_extensions/weapons/area_damage/area_damage_templates")
 
--- The key in a level's conflict_settings.lua and the game's table
-local TABLES = {
+-- The key in a level's game_tables.lua and the game's table
+local GAME_TABLES = {
 	{ "area_damage_templates", "AreaDamageTemplates.templates" },
+}
+
+-- The key in a level's conflict_settings.lua and the game's table
+local CONFLICT_TABLES = {
 	{ "horde_compositions", "HordeCompositions" },
 	{ "horde_compositions_pacing", "HordeCompositionsPacing" },
 	{ "horde_wave_compositions", "HordeWaveCompositions" },
@@ -60,25 +64,32 @@ local function set_up_hordes(table_name, setting)
 	end
 end
 
-for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
-	local file = "levels/" .. level.mod .. "/" .. level.name .. "/conflict_settings"
-	local conflict_settings = Application.can_get("lua", file) and require(file)
+-- Adds the entries in one of a level's files to the game's tables
+local function add_entries(level, file_name, known_tables)
+	local file = "levels/" .. level.mod .. "/" .. level.name .. "/" .. file_name
+	local entries = Application.can_get("lua", file) and require(file)
 
-	if type(conflict_settings) == "table" then
-		for _, conflict_table in ipairs(TABLES) do
-			local key, table_name = conflict_table[1], conflict_table[2]
+	if type(entries) == "table" then
+		for _, known_table in ipairs(known_tables) do
+			local key, table_name = known_table[1], known_table[2]
 			local game_table = _G
 
+			-- The table's path, such as "AreaDamageTemplates.templates"
 			for part in string.gmatch(table_name, "[^.]+") do
 				game_table = rawget(game_table, part)
 			end
 
-			for name, setting in pairs(conflict_settings[key] or {}) do
+			for name, setting in pairs(entries[key] or {}) do
 				set_up_hordes(table_name, setting)
 				game_table[name] = setting
 			end
 		end
 	end
+end
+
+for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
+	add_entries(level, "conflict_settings", CONFLICT_TABLES)
+	add_entries(level, "game_tables", GAME_TABLES)
 end
 
 -- Then each level's missions.lua, mission_templates.lua, dialogue.lua and toolcenter.lua. This is the last of vmb's

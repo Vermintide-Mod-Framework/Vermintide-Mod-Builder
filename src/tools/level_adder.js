@@ -27,6 +27,7 @@ const LEVEL_DATA_FILES = [
     'mission_templates',
     'terror_events',
     'conflict_settings',
+    'game_tables',
     'dialogue'
 ];
 

@@ -58,6 +58,7 @@ test("add level makes the level's files and lists it in config.json", () => {
         'missions.lua',
         'terror_events.lua',
         'conflict_settings.lua',
+        'game_tables.lua',
         'dialogue.lua',
         'mission_templates.lua'
     ]) {
@@ -79,6 +80,12 @@ test("add level makes the level's files and lists it in config.json", () => {
     );
     // An empty table: the level adds nothing to the game's conflict tables
     assert.match(read(modDir, `${LEVEL_DIR}/conflict_settings.lua`), /\nreturn \{\n(\t--[^\n]*\n)*\}\n$/);
+    // The same for the game's other tables
+    assert.match(
+        read(modDir, `${LEVEL_DIR}/level.lua`),
+        /game_tables = mod:dofile\("levels\/test_mod\/my_level\/game_tables"\)/
+    );
+    assert.match(read(modDir, `${LEVEL_DIR}/game_tables.lua`), /\nreturn \{\n(\t--[^\n]*\n)*\}\n$/);
     assert.match(
         read(modDir, `${LEVEL_DIR}/level.lua`),
         /dialogue = mod:dofile\("levels\/test_mod\/my_level\/dialogue"\)/
@@ -265,15 +272,17 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         assert.match(read(content, file), /Application\.can_get\("lua", /, file);
     }
 
-    // The entries in a level's conflict_settings.lua are added to the known tables by their names, replacing any of the
-    // same name. Only the hordes are set up here. vmb doesn't pick the level's director.
+    // The entries in a level's conflict_settings.lua and game_tables.lua are added to the known tables by their names,
+    // replacing any of the same name. Only the hordes are set up here. vmb doesn't pick the level's director.
     const levelData = read(content, VMB_LEVEL_DATA);
     assert.doesNotMatch(levelData, /rawget\(game_table, name\)/);
     for (const line of [
-        'local file = "levels/" .. level.mod .. "/" .. level.name .. "/conflict_settings"',
-        'local conflict_settings = Application.can_get("lua", file) and require(file)',
-        'for name, setting in pairs(conflict_settings[key] or {}) do',
+        'local file = "levels/" .. level.mod .. "/" .. level.name .. "/" .. file_name',
+        'local entries = Application.can_get("lua", file) and require(file)',
+        'for name, setting in pairs(entries[key] or {}) do',
         'game_table[name] = setting',
+        'add_entries(level, "conflict_settings", CONFLICT_TABLES)',
+        'add_entries(level, "game_tables", GAME_TABLES)',
         'variants.loaded_probs = {'
     ]) {
         assert.ok(levelData.includes(line), line);
