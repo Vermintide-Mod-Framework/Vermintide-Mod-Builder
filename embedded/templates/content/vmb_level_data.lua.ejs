@@ -3,8 +3,13 @@
 -- tables, adds their missions.lua, mission_templates.lua and dialogue.lua, then calls settings_loaded in their
 -- toolcenter.lua.
 
+-- Loads the game's area damage templates before a level's conflict_settings.lua uses them. require runs the file
+-- once, so the game's own require of it finds the same table.
+require("scripts/unit_extensions/weapons/area_damage/area_damage_templates")
+
 -- The key in a level's conflict_settings.lua and the game's table
 local TABLES = {
+	{ "area_damage_templates", "AreaDamageTemplates.templates" },
 	{ "horde_compositions", "HordeCompositions" },
 	{ "horde_compositions_pacing", "HordeCompositionsPacing" },
 	{ "horde_wave_compositions", "HordeWaveCompositions" },
@@ -62,7 +67,11 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 	if type(conflict_settings) == "table" then
 		for _, conflict_table in ipairs(TABLES) do
 			local key, table_name = conflict_table[1], conflict_table[2]
-			local game_table = rawget(_G, table_name)
+			local game_table = _G
+
+			for part in string.gmatch(table_name, "[^.]+") do
+				game_table = rawget(game_table, part)
+			end
 
 			for name, setting in pairs(conflict_settings[key] or {}) do
 				set_up_hordes(table_name, setting)

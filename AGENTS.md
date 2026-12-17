@@ -160,6 +160,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
   `level_settings.lua` does, and a path marker's `roaming_set` picks one for a zone. The editor writes that name into
   `world_spawn_zones.lua`, so the names are used as they are, the same in Toolcenter and the game. `toolcenter.lua`
   has no function for conflict settings.
+- The same file takes area damage templates (`area_damage_templates`, `AreaDamageTemplates.templates`), as the user
+  asked (2026-12-17). The game sends a template's name as a network index, and Custom Missions takes the level's names
+  from this file, so the level doesn't list them by hand. vmb's file requires the game's templates first, so a level's
+  template can use one of them.
 - Test runs skip two statistics Custom Missions adds: the completed difficulty, whose nil value crashed a won level,
   and the mission streak, whose careers other DLCs add later.
 - A Content changed by a Steam update or set up by an older alpha is fixed by hand, or by link and generate. There's no

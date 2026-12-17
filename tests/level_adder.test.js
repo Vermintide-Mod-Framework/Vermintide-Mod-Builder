@@ -284,10 +284,13 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         ['horde_compositions', 'HordeCompositions'],
         ['horde_settings', 'HordeSettings'],
         ['pack_spawning_settings', 'PackSpawningSettings'],
-        ['patrol_formations', 'PatrolFormationSettings']
+        ['patrol_formations', 'PatrolFormationSettings'],
+        ['area_damage_templates', 'AreaDamageTemplates.templates']
     ]) {
         assert.ok(levelData.includes(`\t{ "${key}", "${table}" },\n`), table);
     }
+    // A level's area damage template can use the game's
+    assert.ok(levelData.includes('require("scripts/unit_extensions/weapons/area_damage/area_damage_templates")'));
     // The level's missions go in Missions, its mission templates in MissionTemplates, and its dialogue.lua in
     // DialogueSettings by the level's name
     for (const line of [
