@@ -2,9 +2,12 @@
 --
 -- area_damage_templates      AreaDamageTemplates.templates
 -- explosion_templates        ExplosionTemplates
+-- buff_templates             BuffTemplates
+-- group_buff_templates       GroupBuffTemplates
 --
 -- The game sends their names to other players, and Custom Missions keeps them in step. The flow node Trigger Explosion
--- takes an explosion template whose explosion has level_unit_damage set to true.
+-- takes an explosion template whose explosion has level_unit_damage set to true. The flow node Add Group Buff takes a
+-- group buff, which gives every hero its buff. A buff uses the game's buff functions, perks and icons.
 return {
 	-- Example: a poison cloud that uses the globadier's
 	-- area_damage_templates = {
@@ -13,5 +16,24 @@ return {
 	-- Example: a copy of the game's military_finish explosion, for the Trigger Explosion flow node
 	-- explosion_templates = {
 	-- 	my_level_finale = table.clone(ExplosionTemplates.military_finish),
+	-- },
+	-- Example: a curse that stops permanent healing, as the game's blightreaper_curse, for the Add Group Buff flow node
+	-- buff_templates = {
+	-- 	my_level_curse = {
+	-- 		buffs = {
+	-- 			{
+	-- 				name = "my_level_curse",
+	-- 				apply_buff_func = "convert_permanent_to_temporary_health",
+	-- 				max_stacks = 1,
+	-- 				perks = { "disable_permanent_heal" },
+	-- 			},
+	-- 		},
+	-- 	},
+	-- },
+	-- group_buff_templates = {
+	-- 	my_level_curse = {
+	-- 		buff_per_instance = "my_level_curse",
+	-- 		side_name = "heroes",
+	-- 	},
 	-- },
 }

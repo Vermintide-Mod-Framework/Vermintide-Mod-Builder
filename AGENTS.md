@@ -177,6 +177,12 @@ covers the area. Add a decision below when it isn't obvious from the code.
   Missions give a level's too. `weapons.lua` loads that file with `dofile`, which would empty the table if it ran after
   vmb's file. Following the boot's top-level requires, it runs before `conflict_settings.lua`, and nothing loads it
   again before the network lookups (read from the source, 2026-12-17).
+- And buffs and group buffs (`buff_templates`, `group_buff_templates`), as the user asked (2026-12-17). The game has
+  a level buff of its own: Bogenhafen's city level gives every hero `blightreaper_curse` with the Add Group Buff flow
+  node, which takes a group buff by name, and the group buff names the buff. A level's buff uses the game's buff
+  functions, perks and icons: a new buff function would be code in another table. The game's set-up of its buffs is
+  for talents' texts, burn variants and DLCs' sub-buffs (`buff_templates.lua`), which a level's buff doesn't need.
+  Both files load with `entity_system.lua`, before `conflict_settings.lua`, and nothing loads them again.
 - Other tables were checked and left out (2026-12-17):
   - Not reachable from a level: damage blob templates (only the warpfire thrower), spawn unit templates (code a client
     asks the server to run), objective lists (only Versus and Weaves register them), projectile units (weapon data)

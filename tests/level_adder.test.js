@@ -293,7 +293,9 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         ['horde_compositions', 'HordeCompositions'],
         ['patrol_formations', 'PatrolFormationSettings'],
         ['area_damage_templates', 'AreaDamageTemplates.templates'],
-        ['explosion_templates', 'ExplosionTemplates']
+        ['explosion_templates', 'ExplosionTemplates'],
+        ['buff_templates', 'BuffTemplates'],
+        ['group_buff_templates', 'GroupBuffTemplates']
     ]) {
         assert.ok(levelData.includes(`\t{ "${key}", "${table}" },\n`), table);
     }
