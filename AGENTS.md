@@ -172,6 +172,20 @@ covers the area. Add a decision below when it isn't obvious from the code.
   table it may take is a template (pickups, objective lists). The game sends these names as network indices, and
   Custom Missions takes them from this file, so the level doesn't list them by hand. vmb's file requires the game's
   area damage templates first, so a level's template can use one of them.
+- It also takes explosion templates (`explosion_templates`, `ExplosionTemplates`), which the Trigger Explosion flow
+  node takes by name. The game's only set-up for them is their `name` (`explosion_templates.lua`), which vmb and Custom
+  Missions give a level's too. `weapons.lua` loads that file with `dofile`, which would empty the table if it ran after
+  vmb's file. Following the boot's top-level requires, it runs before `conflict_settings.lua`, and nothing loads it
+  again before the network lookups (read from the source, 2026-12-17).
+- Other tables were checked and left out (2026-12-17):
+  - Not reachable from a level: damage blob templates (only the warpfire thrower), spawn unit templates (code a client
+    asks the server to run), objective lists (only Versus and Weaves register them), projectile units (weapon data)
+    and drone templates (only a Chaos Wastes boon).
+  - Need more set-up than an entry: pickups (grouped, weights normalised per group, a husk for a new unit), damage
+    profiles (power level lookups and a `_no_damage` copy), interactions (`InteractionHelper.interactions`, default
+    client functions, and 64 at most), liquid area damage templates (their name is a damage source, and their functions
+    are named on the parent table) and damage wave templates (`ai_query_distance`).
+  - Tied to particular enemies and careers: tentacle, vortex and beastmen standard templates.
 - Test runs skip two statistics Custom Missions adds: the completed difficulty, whose nil value crashed a won level,
   and the mission streak, whose careers other DLCs add later.
 - A Content changed by a Steam update or set up by an older alpha is fixed by hand, or by link and generate. There's no

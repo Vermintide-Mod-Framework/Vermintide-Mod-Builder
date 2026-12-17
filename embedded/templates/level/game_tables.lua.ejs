@@ -1,11 +1,17 @@
 -- <%- title %>'s entries in the game's other tables. Each of these keys adds entries to the game's table next to it:
 --
 -- area_damage_templates      AreaDamageTemplates.templates
+-- explosion_templates        ExplosionTemplates
 --
--- The game sends their names to other players, and Custom Missions keeps them in step.
+-- The game sends their names to other players, and Custom Missions keeps them in step. The flow node Trigger Explosion
+-- takes an explosion template whose explosion has level_unit_damage set to true.
 return {
 	-- Example: a poison cloud that uses the globadier's
 	-- area_damage_templates = {
 	-- 	my_level_poison_cloud = AreaDamageTemplates.templates.globadier_area_dot_damage,
+	-- },
+	-- Example: a copy of the game's military_finish explosion, for the Trigger Explosion flow node
+	-- explosion_templates = {
+	-- 	my_level_finale = table.clone(ExplosionTemplates.military_finish),
 	-- },
 }

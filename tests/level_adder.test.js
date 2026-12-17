@@ -292,7 +292,8 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         ['conflict_directors', 'ConflictDirectors'],
         ['horde_compositions', 'HordeCompositions'],
         ['patrol_formations', 'PatrolFormationSettings'],
-        ['area_damage_templates', 'AreaDamageTemplates.templates']
+        ['area_damage_templates', 'AreaDamageTemplates.templates'],
+        ['explosion_templates', 'ExplosionTemplates']
     ]) {
         assert.ok(levelData.includes(`\t{ "${key}", "${table}" },\n`), table);
     }
@@ -302,6 +303,8 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         assert.ok(!levelData.includes(`\t{ "${key}", `), key);
     }
     assert.ok(levelData.includes('roaming_set.breed_packs_override_loaded_dice = {'));
+    // A level's explosion template gets its name, as the game's do
+    assert.ok(levelData.includes('if table_name == "ExplosionTemplates" then\n\t\t-- As explosion_templates.lua names the game\'s\n\t\tsetting.name = name'));
     // A level's area damage template can use the game's
     assert.ok(levelData.includes('require("scripts/unit_extensions/weapons/area_damage/area_damage_templates")'));
     // The level's missions go in Missions, its mission templates in MissionTemplates, and its dialogue.lua in

@@ -10,6 +10,7 @@ require("scripts/unit_extensions/weapons/area_damage/area_damage_templates")
 -- The key in a level's game_tables.lua and the game's table
 local GAME_TABLES = {
 	{ "area_damage_templates", "AreaDamageTemplates.templates" },
+	{ "explosion_templates", "ExplosionTemplates" },
 }
 
 -- The key in a level's conflict_settings.lua and the game's table
@@ -40,8 +41,12 @@ local function set_up_horde_variants(variants)
 	}
 end
 
-local function set_up_hordes(table_name, setting)
-	if table_name == "HordeCompositions" then
+-- Sets up a level's entry as the game sets up its own, where it does so before this file runs
+local function set_up_entry(table_name, name, setting)
+	if table_name == "ExplosionTemplates" then
+		-- As explosion_templates.lua names the game's
+		setting.name = name
+	elseif table_name == "HordeCompositions" then
 		for _, variants in ipairs(setting) do
 			set_up_horde_variants(variants)
 		end
@@ -90,7 +95,7 @@ local function add_entries(level, file_name, known_tables)
 			end
 
 			for name, setting in pairs(entries[key] or {}) do
-				set_up_hordes(table_name, setting)
+				set_up_entry(table_name, name, setting)
 				game_table[name] = setting
 			end
 		end
