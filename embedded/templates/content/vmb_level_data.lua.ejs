@@ -1,4 +1,4 @@
-<%# Listed in DLCSettings.vmb's conflict_settings_files, the last list of files the game loads at boot that vmb can add to. The game loads those after it sets up its hordes, and before it sets every other conflict table entry's name, a director's breeds and the pack spawning dice. So this file only sets up the hordes. The tables are the ones Custom Missions lets a level add to. -%>
+<%# Listed in DLCSettings.vmb's conflict_settings_files, the last list of files the game loads at boot that vmb can add to. The game loads those after it sets up its hordes, and before it sets every other conflict table entry's name, a director's breeds and the pack spawning dice. So this file sets up the hordes, and a director's own horde and pack spawning settings, which the game only sets up in its named tables. The tables are the ones Custom Missions lets a level add to. -%>
 -- Written by vmb. Adds the entries in the conflict_settings.lua and game_tables.lua of the levels in vmb_levels.lua to
 -- the game's tables, adds their missions.lua, mission_templates.lua and dialogue.lua, then calls settings_loaded in
 -- their toolcenter.lua.
@@ -17,15 +17,7 @@ local CONFLICT_TABLES = {
 	{ "horde_compositions", "HordeCompositions" },
 	{ "horde_compositions_pacing", "HordeCompositionsPacing" },
 	{ "horde_wave_compositions", "HordeWaveCompositions" },
-	{ "horde_settings", "HordeSettings" },
-	{ "pack_spawning_settings", "PackSpawningSettings" },
-	{ "pack_distributions", "PackDistributions" },
 	{ "patrol_formations", "PatrolFormationSettings" },
-	{ "roaming_settings", "RoamingSettings" },
-	{ "boss_settings", "BossSettings" },
-	{ "intensity_settings", "IntensitySettings" },
-	{ "specials_settings", "SpecialsSettings" },
-	{ "pacing_settings", "PacingSettings" },
 	{ "conflict_directors", "ConflictDirectors" },
 }
 
@@ -55,11 +47,29 @@ local function set_up_hordes(table_name, setting)
 		end
 	elseif table_name == "HordeCompositionsPacing" then
 		set_up_horde_variants(setting)
-	elseif table_name == "HordeSettings" then
-		for _, variants in pairs(setting.compositions_pacing or {}) do
+	elseif table_name == "ConflictDirectors" then
+		-- A director's own horde settings, which the game doesn't set up, as they aren't in HordeSettings
+		for _, variants in pairs(setting.horde and setting.horde.compositions_pacing or {}) do
 			if not variants.loaded_probs then
 				set_up_horde_variants(variants)
 			end
+		end
+
+		-- And its own pack spawning settings' dice, which the game makes for those in PackSpawningSettings
+		local pack_spawning = setting.pack_spawning
+		local roaming_set = pack_spawning and not pack_spawning.disabled and pack_spawning.roaming_set
+		local override = roaming_set and roaming_set.breed_packs_override
+
+		if override and not roaming_set.breed_packs_override_loaded_dice then
+			local weights = {}
+
+			for i = 1, #override do
+				weights[i] = override[i][2]
+			end
+
+			roaming_set.breed_packs_override_loaded_dice = {
+				LoadedDice.create(weights),
+			}
 		end
 	end
 end

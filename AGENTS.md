@@ -160,6 +160,12 @@ covers the area. Add a decision below when it isn't obvious from the code.
   `level_settings.lua` does, and a path marker's `roaming_set` picks one for a zone. The editor writes that name into
   `world_spawn_zones.lua`, so the names are used as they are, the same in Toolcenter and the game. `toolcenter.lua`
   has no function for conflict settings.
+- The tables are only those the game looks entries up in by name: `conflict_directors`, `horde_compositions`,
+  `horde_compositions_pacing`, `horde_wave_compositions` and `patrol_formations` (2026-12-17). The user had the others
+  removed. A director's horde, pacing, intensity, boss, specials, roaming and pack spawning settings are only read from
+  the director, so they go straight into it. `PackDistributions` is only read under a fixed name
+  (`spawn_zone_baker.lua`). The game builds the dice of horde and pack spawning settings only for those in its named
+  tables, so vmb and Custom Missions build them for a director's own when they set up the director.
 - A level's entries in the game's other tables are in its `game_tables.lua`, in the same form (2026-12-17). For now it
   takes area damage templates (`area_damage_templates`, `AreaDamageTemplates.templates`). The user chose a file of its
   own over `conflict_settings.lua`, since these aren't conflict settings, and the name `game_tables` since not every
