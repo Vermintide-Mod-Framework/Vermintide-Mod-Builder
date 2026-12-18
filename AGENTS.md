@@ -230,6 +230,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - `vmb self-update` only runs from the exe. It checks the zip's digest, then replaces `vmb.exe`, the templates,
   `resources` and `LICENSE` in vmb's folder, renaming each aside first so a failure restores them. Template edits are
   lost.
+- The wiki is this repo's own, and `docs/` is its source. `wiki.yml` replaces every page of the wiki with `docs/`, so a
+  page edited or added on the wiki itself is lost at the next run. It runs when a push to master changes `docs/`, with
+  the workflow's own token.
 - The daily update notice keeps its date in `.vmb-update-check` in the user's folder, so `.vmbrc` isn't rewritten.
 - A vmb 1 `.vmbrc` is converted when it's read. That migration is from 1.x, not between alphas.
 
