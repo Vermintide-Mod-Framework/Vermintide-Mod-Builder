@@ -401,7 +401,7 @@ function _modFiles(modDir, skippedDirs) {
 
     return _allFilesIn(
         modDir,
-        skippedDirs.map(dir => path.fix(dir))
+        skippedDirs.map(dir => path.fix(dir).toLowerCase())
     ).filter(
         file =>
             file !== listFile &&
@@ -756,6 +756,7 @@ function _entries(dir) {
     });
 }
 
+// skippedDirs are lower case, since Windows paths ignore case
 function _allFilesIn(dir, skippedDirs) {
     return _entries(dir).flatMap(entry => {
         const file = path.combine(dir, entry.name);
@@ -764,6 +765,6 @@ function _allFilesIn(dir, skippedDirs) {
             return [file];
         }
 
-        return skippedDirs.includes(file) ? [] : _allFilesIn(file, skippedDirs);
+        return skippedDirs.includes(file.toLowerCase()) ? [] : _allFilesIn(file, skippedDirs);
     });
 }

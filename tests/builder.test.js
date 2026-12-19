@@ -175,6 +175,33 @@ test('a mod without sources.txt is built from the staging folder, without its ig
     assert.ok(!exists(compiled, 'art'));
 });
 
+test('an ignored_dirs folder is left out of the build when its case differs from config.json', async t => {
+    cl.init(['build']);
+    await config.readData({ mods_dir: dir, template_dir: dir });
+    await config.parseData();
+    cfg.init();
+    writeFiles(modDir, {
+        'my_mod.mod': 'mod',
+        'config.json': '{ "ignored_dirs": ["Art"] }',
+        'scripts/mods/my_mod/my_mod.lua': 'lua',
+        'art/model.blend': 'not built'
+    });
+
+    let compiled;
+    t.mock.method(childProcess, 'spawn', (exe, args) => {
+        if (args.includes('--source-dir')) {
+            compiled = args[args.indexOf('--source-dir') + 1];
+        }
+
+        return fakeCompiler(args);
+    });
+
+    await builder.buildMod(`${dir}/sdk`, 'my_mod', {});
+
+    assert.ok(exists(compiled, 'scripts/mods/my_mod/my_mod.lua'));
+    assert.ok(!exists(compiled, 'art'));
+});
+
 test('a build only asks for levels.package when the mod has the levels.lua that generate writes', () => {
     writeFiles(modDir, { 'config.json': '{ "levels": { "my_level": {} } }' });
 
