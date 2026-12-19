@@ -637,6 +637,20 @@ test('missingSetup names everything for a level that was never added', () => {
     ]);
 });
 
+test("relinkLevels makes no link to a levels folder that isn't there, and deletes the old one", () => {
+    addLevel();
+    fs.rmSync(`${modDir}/levels`, { recursive: true });
+
+    assert.deepEqual(levelAdder.relinkLevels(MOD), {
+        hasLevels: true,
+        done: [
+            `Deleted the link "${content}/levels/${MOD}"`,
+            `Left out the link to "${modDir}/levels/${MOD}": the folder isn't there`
+        ]
+    });
+    assert.throws(() => fs.lstatSync(`${content}/levels/${MOD}`), { code: 'ENOENT' });
+});
+
 test('relinkLevels links the Content to the mod again after the mod moves', () => {
     addLevel();
     const movedDir = dir + '/moved/' + MOD;

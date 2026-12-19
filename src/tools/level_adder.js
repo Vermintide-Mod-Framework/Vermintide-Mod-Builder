@@ -530,8 +530,9 @@ export function relinkLevels(modName) {
     const hasLevels = Object.keys(modConfig.read(modName).levels).length > 0;
 
     if (hasLevels) {
-        _linkLevels(modName, done);
-        done.push(`Linked ${modName}`);
+        if (_linkLevels(modName, done)) {
+            done.push(`Linked ${modName}`);
+        }
     } else {
         unlinkUnused(modName, done);
     }
@@ -556,9 +557,21 @@ export function unlinkUnused(modName, done) {
     }
 }
 
+// A link to a folder that isn't there crashes the level editor, so without the mod's levels folder there's none
 function _linkLevels(modName, done) {
-    _linkFolder(modName, `levels/${modName}`, done);
+    const folder = `levels/${modName}`;
+
+    const linked = fs.existsSync(modPaths.modPath(modName, folder));
+
+    if (linked) {
+        _linkFolder(modName, folder, done);
+    } else {
+        _unlinkFolder(modName, folder, done);
+        done.push(`Left out the link to "${modPaths.modPath(modName, folder)}": the folder isn't there`);
+    }
+
     linkSoundbanks(modName, done);
+    return linked;
 }
 
 // Creates the junction, or makes it again if it exists, so Toolcenter's compiler notices changes in the mod's folder.
