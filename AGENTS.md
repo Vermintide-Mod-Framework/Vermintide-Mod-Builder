@@ -104,7 +104,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - A new level gets question mark pictures in its folder. vmb copies them as they are, and the modder overwrites the
   PNGs. Their names include the mod's name, since level names only have to be unique within a mod.
 - A level name the game or another mod already uses is refused. The game's names come from the files it loads levels
-  from, DLCs included, not from every Lua file.
+  from, DLCs included, not from every Lua file. So are the names of the game's terror events files that no level key
+  names (`generic`, `weaves`, the Chaos Wastes' and Weaves' levels), from a fixed list. A level of that name would use
+  the game's file in Toolcenter, and removing it would delete the game's file.
 - Every level needs its own occlusion culling tome. A package can't list one before the editor computes it, so generate
   lists it once `world.tome` exists.
 - A mod's levels and tomes go in `levels.package`, not the mod's own package. It loads with the levels, after the game's
@@ -112,7 +114,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - With `dependencies.externalize`, `levels.package` has `IGNORE_DEPENDENCIES` and lists what the levels use, minus
   what's loaded by then. The engine only loads a package once everything it uses is loaded, so this can't work in a
   package that loads at game start. `vmb create` turns it on, since most modders never change the setting. A game
-  update can break such a mod until generate and build run again. A `config.json` without it reads as off. Generate
+  update can break such a mod until generate and build run again. A `config.json` without it reads as off, though the
+  docs call it on by default; the user chose not to change that (2026-12-19). Generate
   doesn't check that `bundle` is on: adding a level turns it on.
 - That list comes from the same scan as `sources.txt`, plus the mod's own files and the Modding Tools' `core`. It
   doesn't follow `.texture` files, which name their source image, or the editors' own files, which name preview files.
@@ -121,7 +124,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - Whatever the mod's own package lists stays out of `levels.package`. That's the modder's way to keep a level out of
   it, or to add a resource the scan missed. There's no setting for either.
 - `vmb remove` goes by `config.json` and updates it last, so a failed remove can be run again. It keeps the level's
-  folder and the Content's link to it. It runs generate afterwards. `add` and `generate` don't clean up stale levels.
+  folder and the Content's link to it. It runs generate afterwards.
 
 ### The Content
 
@@ -220,6 +223,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
   that to compile a level saved in the editor, and it shouldn't wait for the generate scan and the build.
 - It skips its own writes to `sources.txt`, `levels.lua` and `levels.package`, the editor's working files and dot
   files. It waits until a changed file stops changing.
+- Watching several mods, a mod that changes while another mod builds can run twice: its own writes come in before
+  watch notes them as its own. The user chose not to look into it (2026-12-19).
 
 ### Releases and updates
 
