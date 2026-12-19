@@ -23,9 +23,11 @@ return {
 	-- out what they have.
 	packages = {},
 
-	-- If set to "hand_placed", bosses spawn at the level's boss waypoints. If nil, they spawn according to the
-	-- recurring_distance boss settings below. "bypassed" spawns none
-	-- boss_spawning_method = "hand_placed",
+	-- Bosses spawn at the level's boss spawners, and patrols walk its boss patrol waypoints. A level with boss spawners
+	-- needs patrol waypoints in every section, or event_patrol = 0 in a max_events_of_this_kind table in boss_events.
+	-- nil spawns bosses along the main path every recurring_distance below, and crashes when it picks a patrol.
+	-- "bypassed" spawns none.
+	boss_spawning_method = "hand_placed",
 	boss_events = {
 		recurring_distance = 300,
 		safe_dist = 150,

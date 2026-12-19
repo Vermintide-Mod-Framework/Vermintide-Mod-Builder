@@ -95,6 +95,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - A new level's files list every setting with the value it gets without it, and a short comment on what it does.
   A setting whose absence means something no value can say is a comment. The goal is a modder seeing what there is to
   change, not a playable level.
+- `boss_spawning_method` is the exception: it's `"hand_placed"`, as in every mission of the game. Without it, the game
+  crashes when it picks a boss patrol, since that way of spawning gives a patrol no route. The user chose this
+  (2026-12-19).
 - `level_settings.lua` is read in the game and in Toolcenter test runs, so it can't use the mod or read the game's
   `LevelSettings`: test runs load it before the game defines its own levels. `packages` goes there. Test runs add them
   to the level's Content package instead of replacing it. A `packages` field in `level.lua` only reaches the game.
