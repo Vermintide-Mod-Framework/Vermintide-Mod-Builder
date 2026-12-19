@@ -16,6 +16,13 @@ beforeEach(() => {
 });
 afterEach(() => removeTempDir(dir));
 
+test("a mod name in another case than its folder's is refused", async () => {
+    writeFiles(dir, { 'my_mod/my_mod.mod': 'mod' });
+
+    assert.equal(await modTools.modFolderError('my_mod'), '');
+    assert.equal(await modTools.modFolderError('My_Mod'), 'The folder is named my_mod, not My_Mod. Use my_mod.');
+});
+
 test("getBundleDir reads the content folder from the mod's .cfg", async () => {
     writeFiles(dir, { 'my_mod/itemV2.cfg': 'title = "My Mod";\ncontent = "bundleBeta";\n' });
 

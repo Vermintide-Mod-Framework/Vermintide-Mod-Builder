@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 import vdf from 'vdf';
 
 import * as print from '../print.js';
@@ -56,6 +58,13 @@ export async function modFolderError(modName) {
 
     if (!(await pfs.accessibleDir(modDir))) {
         return `Folder "${modDir}" doesn't exist`;
+    }
+
+    // Windows finds the folder whatever the case, but the name goes into the mod's Lua, where VMF needs it exact
+    const folderName = fs.readdirSync(config.get('modsDir')).find(name => name.toLowerCase() === modName.toLowerCase());
+
+    if (folderName && folderName !== modName) {
+        return `The folder is named ${folderName}, not ${modName}. Use ${folderName}.`;
     }
 
     return '';
