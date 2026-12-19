@@ -1,0 +1,17 @@
+-- <%- title %>'s conflict settings. Each of these keys adds entries to the game's table next to it:
+--
+-- conflict_directors         ConflictDirectors
+-- horde_compositions         HordeCompositions
+-- horde_compositions_pacing  HordeCompositionsPacing
+-- horde_wave_compositions    HordeWaveCompositions
+-- patrol_formations          PatrolFormationSettings
+--
+-- To use a conflict director, put its name in conflict_settings in level_settings.lua.
+return {
+	-- Example: the game's default director without hordes
+	-- conflict_directors = {
+	-- 	my_level_no_hordes = table.merge(table.shallow_copy(ConflictDirectors.default), {
+	-- 		horde = HordeSettings.disabled,
+	-- 	}),
+	-- },
+}

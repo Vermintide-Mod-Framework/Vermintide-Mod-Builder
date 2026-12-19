@@ -1,0 +1,12 @@
+# Written by pnpm
+*.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
+
+# Templates
+.template/
+.template-vmf/
+embedded/
+
+mods/
+*.zip
