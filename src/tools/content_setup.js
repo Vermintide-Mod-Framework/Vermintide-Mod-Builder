@@ -66,8 +66,55 @@ function _isCurrentModsDir(modsDir) {
     return modsDir.toLowerCase() === path.fix(config.get('modsDir')).toLowerCase();
 }
 
+// The game's terror events files that no level key in its level settings names: generic and weaves are shared, and the
+// Chaos Wastes and Weaves levels get their keys while the game runs. A level of the same name would use the game's file
+// in Toolcenter, and removing the level would delete it.
+const TAKEN_TERROR_EVENTS_NAMES = [
+    'dlc_morris_arena_belakor',
+    'dlc_morris_arena_cave',
+    'dlc_morris_arena_citadel',
+    'dlc_morris_arena_ice',
+    'dlc_morris_arena_ruin',
+    'dlc_morris_deus_whitebox',
+    'dlc_morris_pat_bay',
+    'dlc_morris_pat_forest',
+    'dlc_morris_pat_mines',
+    'dlc_morris_pat_mountain',
+    'dlc_morris_pat_tower',
+    'dlc_morris_pat_town',
+    'dlc_morris_sig_citadel',
+    'dlc_morris_sig_crag',
+    'dlc_morris_sig_gorge',
+    'dlc_morris_sig_mordrek',
+    'dlc_morris_sig_snare',
+    'dlc_morris_sig_volcano',
+    'dlc_scorpion_alleys',
+    'dlc_scorpion_arena_castle',
+    'dlc_scorpion_arena_pillars',
+    'dlc_scorpion_arena_snow',
+    'dlc_scorpion_arena_temple',
+    'dlc_scorpion_arena_town_square',
+    'dlc_scorpion_arena_void',
+    'dlc_scorpion_canyon',
+    'dlc_scorpion_field',
+    'dlc_scorpion_hold',
+    'dlc_scorpion_mine',
+    'dlc_scorpion_pit',
+    'dlc_scorpion_river',
+    'dlc_scorpion_rubble',
+    'dlc_scorpion_swamp',
+    'dlc_scorpion_wall',
+    'dlc_scorpion_woods',
+    'generic',
+    'weaves'
+];
+
 // Throws if a game level or another mod's level already uses the name
 export function checkLevelKeyFree(modName, levelName) {
+    if (TAKEN_TERROR_EVENTS_NAMES.includes(levelName)) {
+        throw new Error(`The game already has terror events named "${levelName}". Choose another name.`);
+    }
+
     const owner = _readLevels().find(level => level.name === levelName)?.mod;
 
     if (owner && owner !== modName) {

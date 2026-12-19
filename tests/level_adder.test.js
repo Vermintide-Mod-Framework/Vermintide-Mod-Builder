@@ -404,6 +404,11 @@ test("a DLC level's name is refused, wherever the DLC defines it", () => {
     assert.throws(() => addLevel('dlc_bogenhafen_slum'), /The game already has a level named "dlc_bogenhafen_slum"/);
 });
 
+test("a level can't take the name of the game's terror events that no level key names", () => {
+    assert.throws(() => addLevel('generic'), /The game already has terror events named "generic"/);
+    assert.throws(() => addLevel('dlc_morris_arena_cave'), /The game already has terror events named/);
+});
+
 test('a level name only compared with == somewhere is free', () => {
     writeFiles(content, { 'scripts/settings/level_settings.lua': 'if LevelSettings.my_level == nil then end\n' });
 
