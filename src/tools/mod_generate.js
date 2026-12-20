@@ -36,7 +36,8 @@ export async function generateMod(modName) {
         for (const { name, tome } of hasContent ? levelsPackage.gamePackageTomes(modName) : []) {
             print.warn(
                 `"${name}" in "${modConfig.filePath(modName)}" loads the Umbra tome of "${tome}", ` +
-                    "which conflicts with the level's own tome."
+                    "which conflicts with the level's own tome. Take it out of packages and bundle what the levels " +
+                    'use from it with the mod, or list a game package that has the same resources and no tome.'
             );
         }
     } else if (levelsPackage.remove(modName)) {
