@@ -285,10 +285,9 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     // Achievement statistics go into the network lookup, and each player gets them at 0
     const statistics = read(content, VMB_STATISTICS);
     assert.ok(statistics.includes('DLCSettings.vmb.statistics_lookup = achievement_statistics'));
-    assert.ok(
-        statistics.includes(
-            'DLCSettings.vmb.statistics_database = { "scripts/settings/dlcs/vmb/vmb_statistics_database" }'
-        )
+    assert.match(
+        read(content, 'scripts/settings/dlc_settings.lua'),
+        /\tstatistics_database = \{\n\t\t"scripts\/settings\/dlcs\/vmb\/vmb_statistics_database",\n\t\},/
     );
     assert.ok(
         read(content, 'scripts/settings/dlcs/vmb/vmb_statistics_database.lua').includes(
@@ -448,6 +447,32 @@ test("generate lists the tome in the Content's level package once there is one, 
 
     assert.match(read(content, `resource_packages/levels/${MOD}/${LEVEL}.package`), /tome = \[/);
     assert.doesNotMatch(read(modDir, `resource_packages/${MOD}/${MOD}.package`), /tome = /);
+});
+
+test("generate rewrites a level's Content files that differ from vmb's, and leaves the same ones alone", () => {
+    addLevel();
+    const terrorEvents = `scripts/settings/terror_events/terror_events_${LEVEL}.lua`;
+    const levelPackage = `resource_packages/levels/${MOD}/${LEVEL}.package`;
+    const written = read(content, terrorEvents);
+    writeFiles(content, { [terrorEvents]: 'old' });
+
+    const { done } = levelAdder.generateLevels(MOD, true);
+
+    assert.equal(read(content, terrorEvents), written);
+    assert.ok(done.some(line => line.includes(terrorEvents)));
+    assert.ok(!done.some(line => line.includes(levelPackage)));
+});
+
+test("generate replaces vmb's entry in dlc_settings.lua when it differs, and keeps the rest of the file", () => {
+    addLevel();
+    const file = 'scripts/settings/dlc_settings.lua';
+    const written = read(content, file);
+    const oldEntry = written.replace(/-- Added by vmb\.[^\n]*\nDLCSettings\.vmb = \{[\s\S]*?\n\}/, 'DLCSettings.vmb = {\n}');
+    writeFiles(content, { [file]: oldEntry + '\nDLCSettings.after = {}\n' });
+
+    levelAdder.generateLevels(MOD, true);
+
+    assert.equal(read(content, file), written + '\nDLCSettings.after = {}\n');
 });
 
 test('without the Content, generate only writes levels.lua', () => {

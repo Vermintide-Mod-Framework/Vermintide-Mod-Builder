@@ -70,7 +70,10 @@ test('vmb_levels.lua lists one level per line, as vmb reads it back', () => {
 
 test('the template comments are left out of the files', () => {
     assert.match(templates.render('level/world.level'), /^editor_metadata = \{\n/);
-    assert.match(templates.render('content/level.package', { levelResource: 'l/w', levelDir: 'l' }), /^level = \[\n/);
+    assert.match(
+        templates.render('content/level.package', { levelResource: 'l/w', levelDir: 'l', hasTome: false, banks: [] }),
+        /^level = \[\n/
+    );
 });
 
 test('lines can end as the file they are added to', () => {

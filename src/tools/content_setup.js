@@ -37,6 +37,7 @@ const VMB_STATISTICS_DATABASE = 'scripts/settings/dlcs/vmb/vmb_statistics_databa
 const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
 const DLC_SETTINGS_FILE = 'scripts/settings/dlc_settings.lua';
 const VMB_DLC_ENTRY_START = 'DLCSettings.vmb = {';
+const VMB_DLC_COMMENT = '-- Added by vmb.';
 const BOOT_ASSETS_FILE = 'resource_packages/boot_assets.package';
 const VMB_PACKAGE_RESOURCE = 'resource_packages/dlcs/vmb';
 const EDITOR_REQUIRES = 'editor_requires.lua';
@@ -156,7 +157,7 @@ function _levelSettingsFiles() {
 // vmb's files are written once for all the levels.
 export function register(modName, levelNames, done) {
     for (const levelName of levelNames) {
-        _addLevelFiles(modName, levelName, done);
+        _writeFiles(_levelFiles(modName, levelName), done);
     }
 
     // Every level of the mod gets its packages from config.json, the ones already there too
@@ -167,28 +168,37 @@ export function register(modName, levelNames, done) {
         .map(level => (level.mod === modName ? { ...level, modsDir, packages } : level));
 
     _writeVmbFiles([...others, ...levelNames.map(name => ({ name, mod: modName, modsDir, packages }))], done);
-    _addVmbDlcEntry(done);
+    _writeVmbDlcEntry(done);
     _addToBootAssets(done);
 }
 
-// The level's package and terror events file in the Content, if they're missing
-function _addLevelFiles(modName, levelName, done) {
+// Rewrites the package and terror events file of each of the mod's levels that is set up in the Content
+export function writeLevelFiles(modName, done) {
+    for (const levelName of Object.keys(modConfig.read(modName).levels)) {
+        if (fs.existsSync(modPaths.contentPath(`${_packageResource(modName, levelName)}.package`))) {
+            _writeFiles(_levelFiles(modName, levelName), done);
+        }
+    }
+}
+
+// Relative path -> text of the level's package and terror events file
+function _levelFiles(modName, levelName) {
     const levelDir = modPaths.levelDir(modName, levelName);
     const levelResource = `${levelDir}/world`;
 
-    const levelPackage = modPaths.contentPath(`${_packageResource(modName, levelName)}.package`);
-    if (!fs.existsSync(levelPackage)) {
-        fs.mkdirSync(path.dirname(levelPackage), { recursive: true });
-        fs.writeFileSync(levelPackage, templates.render('content/level.package', { levelResource, levelDir }));
-        done.push(`Made "${levelPackage}"`);
-    }
-
-    const terrorEventsFile = modPaths.contentPath(`${_terrorEventsResource(levelName)}.lua`);
-    if (!fs.existsSync(terrorEventsFile)) {
-        fs.mkdirSync(path.dirname(terrorEventsFile), { recursive: true });
-        fs.writeFileSync(terrorEventsFile, templates.render('content/terror_events.lua', { modName, levelName, levelDir }));
-        done.push(`Made "${terrorEventsFile}"`);
-    }
+    return {
+        [`${_packageResource(modName, levelName)}.package`]: templates.render('content/level.package', {
+            levelResource,
+            levelDir,
+            hasTome: fs.existsSync(modPaths.modPath(modName, `${levelResource}.tome`)),
+            banks: Object.keys(modConfig.read(modName).soundbanks).map(bankName => `wwise/${modName}/${bankName}`)
+        }),
+        [`${_terrorEventsResource(levelName)}.lua`]: templates.render('content/terror_events.lua', {
+            modName,
+            levelName,
+            levelDir
+        })
+    };
 }
 
 // Deletes the level's files in the Content and takes it out of vmb's files
@@ -283,11 +293,15 @@ export function missingSetup(modName, levelName) {
     const missing = [];
     const levels = _readLevels();
 
-    if (!fs.existsSync(modPaths.contentPath(`${_packageResource(modName, levelName)}.package`))) {
+    const [levelPackage, terrorEvents] = Object.entries(_levelFiles(modName, levelName)).map(
+        ([file, text]) => _readIfExists(modPaths.contentPath(file)) === text
+    );
+
+    if (!levelPackage) {
         missing.push('level package');
     }
 
-    if (!fs.existsSync(modPaths.contentPath(`${_terrorEventsResource(levelName)}.lua`))) {
+    if (!terrorEvents) {
         missing.push('terror events file');
     }
 
@@ -299,7 +313,8 @@ export function missingSetup(modName, levelName) {
         missing.push("vmb's other files");
     }
 
-    if (!_readIfExists(modPaths.contentPath(DLC_SETTINGS_FILE)).includes(VMB_DLC_ENTRY_START)) {
+    const dlcSettings = _readIfExists(modPaths.contentPath(DLC_SETTINGS_FILE));
+    if (!dlcSettings.includes(_vmbDlcEntry(newlineOf(dlcSettings)).trim())) {
         missing.push('DLCSettings.vmb entry');
     }
 
@@ -334,7 +349,12 @@ function _vmbFiles(levels) {
 }
 
 function _writeVmbFiles(levels, done) {
-    for (const [relative, text] of Object.entries(_vmbFiles(levels))) {
+    _writeFiles(_vmbFiles(levels), done);
+}
+
+// Writes each file whose text in the Content differs
+function _writeFiles(files, done) {
+    for (const [relative, text] of Object.entries(files)) {
         const file = modPaths.contentPath(relative);
 
         if (_readIfExists(file) !== text) {
@@ -345,17 +365,36 @@ function _writeVmbFiles(levels, done) {
     }
 }
 
-function _addVmbDlcEntry(done) {
+// The entry's text, with the file's line ends
+function _vmbDlcEntry(newline) {
+    return templates.render('content/dlc_settings_vmb.lua', {}, newline);
+}
+
+// Adds vmb's entry to the end of dlc_settings.lua, or replaces it when it differs
+function _writeVmbDlcEntry(done) {
     const file = modPaths.contentPath(DLC_SETTINGS_FILE);
     const text = fs.readFileSync(file, 'utf8');
+    const newline = newlineOf(text);
+    const entry = _vmbDlcEntry(newline);
+    const start = text.indexOf(VMB_DLC_ENTRY_START);
 
-    if (text.includes(VMB_DLC_ENTRY_START)) {
+    if (start === -1) {
+        fs.writeFileSync(file, text.trimEnd() + newline + entry);
+        done.push(`Added DLCSettings.vmb to "${file}"`);
         return;
     }
 
-    const newline = newlineOf(text);
-    fs.writeFileSync(file, text.trimEnd() + newline + templates.render('content/dlc_settings_vmb.lua', {}, newline));
-    done.push(`Added DLCSettings.vmb to "${file}"`);
+    // The entry starts at the comment on the line above it, if there is one
+    const lineAbove = text.lastIndexOf(newline, start - newline.length - 1) + newline.length;
+    const entryStart = text.startsWith(VMB_DLC_COMMENT, lineAbove) ? lineAbove : start;
+    const entryEnd = text.indexOf(`${newline}}`, start) + newline.length + 1;
+    const updated =
+        text.slice(0, entryStart).trimEnd() + newline + entry + text.slice(entryEnd).replace(/^\r?\n/, '');
+
+    if (updated !== text) {
+        fs.writeFileSync(file, updated);
+        done.push(`Updated DLCSettings.vmb in "${file}"`);
+    }
 }
 
 function _addToBootAssets(done) {

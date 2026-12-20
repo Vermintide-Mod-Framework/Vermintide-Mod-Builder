@@ -37,6 +37,9 @@ tests for new behaviour in `tests/`.
 - Don't add migration code between alpha versions.
 - In the Content, vmb keeps its setup in files of its own. It only adds two hooks to Steam's files: an entry in
   `scripts/settings/dlc_settings.lua` and one in `resource_packages/boot_assets.package`.
+- vmb rewrites what it owns whenever it differs from what vmb would write: its files, a level's package and terror
+  events file in the Content, and its `DLCSettings.vmb` entry. It only adds to or takes from files it doesn't own: the
+  mod's files a modder can edit, and Toolcenter's and Steam's files.
 - `vmb remove` goes by `config.json`. `add` doesn't clean anything up. `generate` only deletes `levels.package`, once a
   mod has no levels.
 - Output goes through `src/print.js`: `print.log`, `print.warn` and `print.error`, never `console` directly.
@@ -161,9 +164,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
   (2026-12-20). An achievement's statistic is `<mod>_<level>_<id>` in both Custom Missions and Toolcenter, not named
   after the level's key, which has the Workshop id only in the game. So a level's flow can name the statistic and it
   works in both, with no Workshop id in a level file. `vmb_statistics.lua` adds each achievement's statistic, and
-  sets `DLCSettings.vmb.statistics_lookup` and `statistics_database` at runtime, so the `DLCSettings.vmb` entry in the
-  Steam-owned `dlc_settings.lua` doesn't change. The lookup is needed because the game sends a counted statistic to
-  clients by its lookup index, also from the "Increment All Players Statistics" flow node.
+  sets `DLCSettings.vmb.statistics_lookup` at runtime, as the list comes from the levels. The lookup is needed because
+  the game sends a counted statistic to clients by its lookup index, also from the "Increment All Players Statistics"
+  flow node.
   `vmb_statistics_database.lua` creates the statistics for each player as the player registers. The game reads a
   statistic's saved value when a time challenge completes, and without a `database_name` that's nil until the
   statistic is written. A `database_name` would send them to PlayFab when a level is won.

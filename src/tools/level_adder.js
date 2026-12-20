@@ -75,8 +75,6 @@ export function addLevel(modName, levelName) {
     _linkLevels(modName, done);
     contentSetup.addEditorRequires(done);
     contentSetup.register(modName, [levelName], done);
-    _addTome(modName, levelName, done);
-    _addSoundbanks(modName, levelName, done);
 
     return done;
 }
@@ -85,23 +83,6 @@ export function addLevel(modName, levelName) {
 export function linkSoundbanks(modName, done) {
     if (fs.existsSync(modPaths.modPath(modName, `wwise/${modName}`))) {
         _linkFolder(modName, `wwise/${modName}`, done);
-    }
-}
-
-// Lists the mod's sound banks in its levels' packages in the Content, so Toolcenter test runs load them
-export function addSoundbanksToLevels(modName, done) {
-    for (const levelName of Object.keys(modConfig.read(modName).levels)) {
-        _addSoundbanks(modName, levelName, done);
-    }
-}
-
-export function removeSoundbankFromLevels(modName, bankResource, done) {
-    for (const levelName of Object.keys(modConfig.read(modName).levels)) {
-        const levelPackage = modPaths.contentPath(`resource_packages/levels/${modName}/${levelName}.package`);
-
-        if (fs.existsSync(levelPackage) && packageFile.removeFromList(levelPackage, bankResource)) {
-            done.push(`Removed the bank from "${levelPackage}"`);
-        }
     }
 }
 
@@ -129,11 +110,6 @@ export function generateLevels(modName, hasContent) {
         contentSetup.addEditorRequires(done);
 
         contentSetup.register(modName, levelNames, done);
-
-        for (const levelName of levelNames) {
-            _addTome(modName, levelName, done);
-            _addSoundbanks(modName, levelName, done);
-        }
     }
 
     return { levelNames, done };
@@ -196,40 +172,6 @@ export function missingSetup(modName, levelName) {
         target !== null && path.fix(target).toLowerCase() === modPaths.modPath(modName, folder).toLowerCase();
 
     return [...(linked ? [] : [`link to ${folder}`]), ...contentSetup.missingSetup(modName, levelName)];
-}
-
-// Adds the level's tome to the Content's level package once the level editor has made it. A package that lists a
-// missing tome won't build.
-function _addTome(modName, levelName, done) {
-    const levelResource = modPaths.levelResource(modName, levelName);
-
-    if (!fs.existsSync(modPaths.modPath(modName, `${levelResource}.tome`))) {
-        return;
-    }
-
-    const file = modPaths.contentPath(`resource_packages/levels/${modName}/${levelName}.package`);
-
-    if (fs.existsSync(file) && packageFile.addToList(file, 'tome', levelResource)) {
-        done.push(`Listed the level's tome in "${file}"`);
-    }
-}
-
-// Lists the mod's banks from config.json in the level's package in the Content. The game's own level packages list
-// their banks the same way.
-function _addSoundbanks(modName, levelName, done) {
-    const levelPackage = modPaths.contentPath(`resource_packages/levels/${modName}/${levelName}.package`);
-
-    if (!fs.existsSync(levelPackage)) {
-        return;
-    }
-
-    for (const bankName of Object.keys(modConfig.read(modName).soundbanks)) {
-        const bankResource = `wwise/${modName}/${bankName}`;
-
-        if (packageFile.addToList(levelPackage, 'wwise_dep', bankResource)) {
-            done.push(`Listed the bank ${bankResource} in "${levelPackage}"`);
-        }
-    }
 }
 
 // Creates level.lua, the data files and the pictures if they don't exist
