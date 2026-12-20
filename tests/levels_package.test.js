@@ -212,12 +212,34 @@ test('suggestPackages ranks the game packages by how much of an externalized lev
 
     assert.equal(listed, 3);
     assert.deepEqual(
-        packages.map(({ name, count }) => [name, count]),
+        packages.map(({ names, count }) => [names, count]),
         [
-            ['resource_packages/three', 3],
-            [bundles.nameHash('resource_packages/two'), 2]
+            [['resource_packages/three'], 3],
+            [[bundles.nameHash('resource_packages/two')], 2]
         ]
     );
+});
+
+test('suggestPackages counts a game package together with the ones its SUBTRACT_PACKAGES names', async () => {
+    writeFiles(modDir, {
+        [LEVELS_PACKAGE]: `IGNORE_DEPENDENCIES = true\n\nunit = [\n\t"units/a"\n\t"units/b"\n\t"units/c"\n]\n`
+    });
+    writeFiles(contentDir, {
+        'resource_packages/level.package': 'SUBTRACT_PACKAGES = [\n\t"resource_packages/level_common"\n]\n',
+        'resource_packages/level_common.package': '',
+        'resource_packages/other.package': ''
+    });
+    writeBundle(gameBundleDir, 'resource_packages/level', [['unit', 'units/a', 1]]);
+    writeBundle(gameBundleDir, 'resource_packages/level_common', [['unit', 'units/b', 1]]);
+    writeBundle(gameBundleDir, 'resource_packages/other', [['unit', 'units/c', 1]]);
+
+    const { packages } = await levelsPackage.suggestPackages(MOD);
+
+    assert.deepEqual(
+        [packages[0].names, packages[0].count],
+        [['resource_packages/level', 'resource_packages/level_common'], 2]
+    );
+    assert.equal(packages.length, 3);
 });
 
 test('suggestPackages puts the game packages without a tome first', async () => {
@@ -234,10 +256,10 @@ test('suggestPackages puts the game packages without a tome first', async () => 
     const { packages } = await levelsPackage.suggestPackages(MOD);
 
     assert.deepEqual(
-        packages.map(({ name, count, hasTome }) => [name, count, hasTome]),
+        packages.map(({ names, count, hasTome }) => [names, count, hasTome]),
         [
-            [bundles.nameHash('resource_packages/plain'), 1, false],
-            [bundles.nameHash('resource_packages/meta'), 2, true]
+            [[bundles.nameHash('resource_packages/plain')], 1, false],
+            [[bundles.nameHash('resource_packages/meta')], 2, true]
         ]
     );
 });

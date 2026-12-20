@@ -241,8 +241,9 @@ async function _externalized(modName, levels, entries, cache) {
     return { lists, missingPackages };
 }
 
-// The game packages that have the most of what levels.package lists, with their size on disk. The ones without a tome
-// come first. Returns null if the mod's levels.package isn't externalized.
+// The game packages that have the most of what levels.package lists, with their size on disk. A package counts
+// together with the ones its SUBTRACT_PACKAGES names, as its bundle leaves their resources out: names lists them all.
+// The ones without a tome come first. Returns null if the mod's levels.package isn't externalized.
 export async function suggestPackages(modName, count = 10) {
     const file = modPaths.levelsPackage(modName);
 
@@ -259,7 +260,9 @@ export async function suggestPackages(modName, count = 10) {
     const dictionary = fs.readFileSync(path.combine(gameBundleDir, 'compression.dictionary'));
     const names = _gamePackageNames();
     const tomeType = bundles.nameHash('tome');
-    const candidates = [];
+
+    // Each bundle's share of what levels.package lists, by its file name
+    const bundleInfo = new Map();
 
     for (const fileName of fs.readdirSync(gameBundleDir)) {
         if (!/^[0-9a-f]{16}$/.test(fileName)) {
@@ -268,18 +271,52 @@ export async function suggestPackages(modName, count = 10) {
 
         const file = path.combine(gameBundleDir, fileName);
         const resources = bundles.readTable(file, dictionary);
-        const covered = resources.filter(resource => listed.has(`${resource.type}:${resource.name}`)).length;
+        const stream = `${file}.stream`;
 
-        if (covered > 0) {
-            const stream = `${file}.stream`;
-            const size = fs.statSync(file).size + (fs.existsSync(stream) ? fs.statSync(stream).size : 0);
-            const hasTome = resources.some(resource => resource.type === tomeType);
-            candidates.push({ name: names.get(fileName) ?? fileName, count: covered, size, hasTome });
+        bundleInfo.set(fileName, {
+            covered: resources.map(resource => `${resource.type}:${resource.name}`).filter(key => listed.has(key)),
+            size: fs.statSync(file).size + (fs.existsSync(stream) ? fs.statSync(stream).size : 0),
+            hasTome: resources.some(resource => resource.type === tomeType)
+        });
+    }
+
+    const candidates = [];
+
+    for (const fileName of bundleInfo.keys()) {
+        const group = _withSubtracted(fileName, names, bundleInfo);
+        const covered = new Set(group.flatMap(member => bundleInfo.get(member).covered));
+
+        if (covered.size > 0) {
+            candidates.push({
+                names: group.map(member => names.get(member) ?? member),
+                count: covered.size,
+                size: group.reduce((sum, member) => sum + bundleInfo.get(member).size, 0),
+                hasTome: group.some(member => bundleInfo.get(member).hasTome)
+            });
         }
     }
 
     candidates.sort((a, b) => a.hasTome - b.hasTome || b.count - a.count);
     return { listed: listed.size, packages: candidates.slice(0, count) };
+}
+
+// The bundle's file name, then those of the packages its SUBTRACT_PACKAGES names in the Content, and theirs. Only ones
+// the game has a bundle for.
+function _withSubtracted(fileName, names, bundleInfo) {
+    const group = [fileName];
+
+    for (let i = 0; i < group.length; i++) {
+        const name = names.get(group[i]);
+        const subtracted = name ? (_readLists(modPaths.contentPath(`${name}.package`)).SUBTRACT_PACKAGES ?? []) : [];
+
+        for (const member of subtracted.map(packageName => bundles.nameHash(packageName))) {
+            if (bundleInfo.has(member) && !group.includes(member)) {
+                group.push(member);
+            }
+        }
+    }
+
+    return group;
 }
 
 // Every .level under levels/<mod>/, without the extension. Skips folders that start with a dot and the mod's

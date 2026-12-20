@@ -165,8 +165,8 @@ async function packageLines(modName) {
     return [
         `levels.package lists ${suggestions.listed} resources. These game packages have the most of them.`,
         ...suggestions.packages.map(
-            ({ name, count, size, hasTome }) =>
-                `  ${name} (${count} resources, ${Math.round(size / 1e6)} MB)` +
+            ({ names, count, size, hasTome }) =>
+                `  ${names.join(' + ')} (${count} resources, ${Math.round(size / 1e6)} MB)` +
                 (hasTome ? ' - includes Umbra tome' : '')
         ),
         'To leave one out of levels.package, add it to "packages" in the dependencies section of config.json and run vmb generate. ' +
