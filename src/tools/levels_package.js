@@ -244,7 +244,7 @@ async function _externalized(modName, levels, entries, cache) {
 // Game packages that together have the most of what levels.package lists, with their size on disk. Each adds the most
 // resources the ones before it don't have, and a package without a tome is picked before one with a tome. count is how
 // many each adds. Returns null if the mod's levels.package isn't externalized.
-export async function suggestPackages(modName, count = 3) {
+export async function suggestPackages(modName, count = 10) {
     const file = modPaths.levelsPackage(modName);
 
     if (_readPackage(file).IGNORE_DEPENDENCIES !== true) {
