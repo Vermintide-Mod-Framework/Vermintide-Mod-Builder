@@ -172,6 +172,17 @@ test("the level editor's own files aren't staged, and ones staged before are rem
     assert.ok(exists(`${dir}/staging`, 'levels/my_mod/my_level/world.level'));
 });
 
+test('a file renamed in case only is staged under its new name', async () => {
+    writeFiles(modDir, { 'scripts/mods/my_mod/level.lua': 'old\n' });
+    await sources.stage('my_mod', `${dir}/staging`);
+
+    fs.renameSync(`${modDir}/scripts/mods/my_mod/level.lua`, `${modDir}/scripts/mods/my_mod/Level.lua`);
+    await sources.stage('my_mod', `${dir}/staging`);
+
+    assert.ok(fs.readdirSync(`${dir}/staging/scripts/mods/my_mod`).includes('Level.lua'));
+    assert.ok(!fs.readdirSync(`${dir}/staging/scripts/mods/my_mod`).includes('level.lua'));
+});
+
 test('single-quoted paths are followed too', async () => {
     writeFiles(modDir, { 'scripts/mods/my_mod/my_mod.lua': "spawn('units/enemies/rat/rat')\n" });
     await sources.write('my_mod');

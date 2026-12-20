@@ -363,8 +363,8 @@ export async function stage(modName, stagingDir) {
     // vmb writes its own, so a copy in the mod isn't staged
     needed.delete(STRIPPING_FILE);
 
-    _copyNeeded(needed, stagingDir);
     _removeUnneeded(needed, stagingDir);
+    _copyNeeded(needed, stagingDir);
     _writeStrippingFile(modName, modFiles, stagingDir);
 }
 
@@ -716,15 +716,18 @@ function _copyNeeded(needed, stagingDir) {
     }
 }
 
+// Deletes staged files that aren't needed, and ones whose name only differs in case from a needed one. Copying over
+// a file on Windows keeps its old name, and the compiler names the resource after it.
 function _removeUnneeded(needed, stagingDir) {
     if (!fs.existsSync(stagingDir)) {
         return;
     }
 
     for (const file of _allFilesIn(stagingDir, [])) {
-        const key = _relative(stagingDir, file).toLowerCase();
+        const relative = _relative(stagingDir, file);
+        const key = relative.toLowerCase();
 
-        if (!needed.has(key) && key !== STRIPPING_FILE) {
+        if (key !== STRIPPING_FILE && needed.get(key)?.relative !== relative) {
             fs.unlinkSync(file);
         }
     }
