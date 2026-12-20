@@ -190,32 +190,38 @@ test('a game package that every level lists but the game lacks is returned', asy
     assert.deepEqual((await levelsPackage.write(MOD, true)).missingPackages, ['resource_packages/nope']);
 });
 
-test('suggestPackages ranks the game packages by how much of an externalized levels package they have', async () => {
+test('suggestPackages picks game packages that each add the most of an externalized levels package the others lack', async () => {
     assert.equal(await levelsPackage.suggestPackages(MOD), null);
 
     writeFiles(modDir, {
-        [LEVELS_PACKAGE]: `IGNORE_DEPENDENCIES = true\n\nunit = [\n\t"units/a"\n\t"units/b"\n]\n`
+        [LEVELS_PACKAGE]: `IGNORE_DEPENDENCIES = true\n\nunit = [\n\t"units/a"\n\t"units/b"\n\t"units/c"\n]\n`
     });
     writeFiles(contentDir, { 'resource_packages/two.package': '' });
-    writeBundle(gameBundleDir, 'resource_packages/one', [['unit', 'units/a', 1]]);
     writeBundle(gameBundleDir, 'resource_packages/two', [
         ['unit', 'units/a', 1],
         ['unit', 'units/b', 1]
     ]);
+    writeBundle(gameBundleDir, 'resource_packages/same', [
+        ['unit', 'units/a', 1],
+        ['unit', 'units/b', 1],
+        ['unit', 'units/unused_one', 1],
+        ['unit', 'units/unused_two', 1]
+    ]);
+    writeBundle(gameBundleDir, 'resource_packages/other', [['unit', 'units/c', 1]]);
 
     const { listed, packages } = await levelsPackage.suggestPackages(MOD);
 
-    assert.equal(listed, 2);
+    assert.equal(listed, 3);
     assert.deepEqual(
         packages.map(({ name, count }) => [name, count]),
         [
             ['resource_packages/two', 2],
-            [bundles.nameHash('resource_packages/one'), 1]
+            [bundles.nameHash('resource_packages/other'), 1]
         ]
     );
 });
 
-test('suggestPackages puts the game packages without a tome first', async () => {
+test('suggestPackages picks a game package without a tome before one with a tome', async () => {
     writeFiles(modDir, {
         [LEVELS_PACKAGE]: `IGNORE_DEPENDENCIES = true\n\nunit = [\n\t"units/a"\n\t"units/b"\n]\n`
     });
@@ -229,10 +235,10 @@ test('suggestPackages puts the game packages without a tome first', async () => 
     const { packages } = await levelsPackage.suggestPackages(MOD);
 
     assert.deepEqual(
-        packages.map(({ name, hasTome }) => [name, hasTome]),
+        packages.map(({ name, count, hasTome }) => [name, count, hasTome]),
         [
-            [bundles.nameHash('resource_packages/plain'), false],
-            [bundles.nameHash('resource_packages/meta'), true]
+            [bundles.nameHash('resource_packages/plain'), 1, false],
+            [bundles.nameHash('resource_packages/meta'), 1, true]
         ]
     );
 });

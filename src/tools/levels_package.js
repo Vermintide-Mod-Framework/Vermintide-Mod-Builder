@@ -241,8 +241,9 @@ async function _externalized(modName, levels, entries, cache) {
     return { lists, missingPackages };
 }
 
-// The game packages that have the most of what levels.package lists, with their size on disk, the ones without a tome
-// first. Returns null if the mod's levels.package isn't externalized.
+// Game packages that together have the most of what levels.package lists, with their size on disk. Each adds the most
+// resources the ones before it don't have, and a package without a tome is picked before one with a tome. count is how
+// many each adds. Returns null if the mod's levels.package isn't externalized.
 export async function suggestPackages(modName, count = 3) {
     const file = modPaths.levelsPackage(modName);
 
@@ -259,7 +260,7 @@ export async function suggestPackages(modName, count = 3) {
     const dictionary = fs.readFileSync(path.combine(gameBundleDir, 'compression.dictionary'));
     const names = _gamePackageNames();
     const tomeType = bundles.nameHash('tome');
-    const ranked = [];
+    const candidates = [];
 
     for (const fileName of fs.readdirSync(gameBundleDir)) {
         if (!/^[0-9a-f]{16}$/.test(fileName)) {
@@ -268,19 +269,59 @@ export async function suggestPackages(modName, count = 3) {
 
         const file = path.combine(gameBundleDir, fileName);
         const resources = bundles.readTable(file, dictionary);
-        const covered = resources.filter(resource => listed.has(`${resource.type}:${resource.name}`)).length;
+        const covered = new Set(
+            resources.map(resource => `${resource.type}:${resource.name}`).filter(key => listed.has(key))
+        );
 
-        if (covered > 0) {
+        if (covered.size > 0) {
             const stream = `${file}.stream`;
             const size = fs.statSync(file).size + (fs.existsSync(stream) ? fs.statSync(stream).size : 0);
             const hasTome = resources.some(resource => resource.type === tomeType);
-            ranked.push({ name: names.get(fileName) ?? fileName, count: covered, size, hasTome });
+            candidates.push({ name: names.get(fileName) ?? fileName, covered, size, hasTome });
         }
     }
 
-    // A package with a tome conflicts with the level's own, so the ones without come first
-    ranked.sort((a, b) => a.hasTome - b.hasTome || b.count - a.count);
-    return { listed: listed.size, packages: ranked.slice(0, count) };
+    const picked = [];
+    const have = new Set();
+
+    while (picked.length < count) {
+        let best = null;
+
+        for (const candidate of candidates) {
+            const adds = [...candidate.covered].filter(key => !have.has(key)).length;
+
+            if (adds === 0) {
+                continue;
+            }
+
+            if (_betterSuggestion(candidate, adds, best)) {
+                best = { candidate, adds };
+            }
+        }
+
+        if (!best) {
+            break;
+        }
+
+        const { name, covered, size, hasTome } = best.candidate;
+        covered.forEach(key => have.add(key));
+        picked.push({ name, count: best.adds, size, hasTome });
+    }
+
+    return { listed: listed.size, packages: picked };
+}
+
+// No tome beats a tome, then more resources added beats fewer, then a smaller package beats a bigger one
+function _betterSuggestion(candidate, adds, best) {
+    if (!best) {
+        return true;
+    }
+
+    if (candidate.hasTome !== best.candidate.hasTome) {
+        return !candidate.hasTome;
+    }
+
+    return adds > best.adds || (adds === best.adds && candidate.size < best.candidate.size);
 }
 
 // Every .level under levels/<mod>/, without the extension. Skips folders that start with a dot and the mod's
