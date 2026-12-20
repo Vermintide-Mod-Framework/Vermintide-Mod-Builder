@@ -282,7 +282,8 @@ export async function suggestPackages(modName, count = 10) {
 
     const candidates = [];
 
-    for (const fileName of bundleInfo.keys()) {
+    // A bundle without a package file in the Content has no name to list in config.json
+    for (const fileName of [...bundleInfo.keys()].filter(fileName => names.has(fileName))) {
         const group = _withSubtracted(fileName, names, bundleInfo);
         const covered = new Set(group.flatMap(member => bundleInfo.get(member).covered));
 
