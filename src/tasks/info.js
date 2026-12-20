@@ -169,8 +169,8 @@ async function packageLines(modName) {
                 `  ${names.join(' + ')} (${count} resources, ${Math.round(size / 1e6)} MB)` +
                 (hasTome ? ' - includes Umbra tome' : '')
         ),
-        'To leave one out of levels.package, add it to "packages" in the dependencies section of config.json and run vmb generate. ' +
-            'The game then loads the whole package with the levels.'
+        'To reduce the bundle size of the mod, add the top one to the "packages" in the dependencies section of config.json and run vmb generate. ' +
+            'Note that including too many packages can significantly increase loading times.'
     ];
 }
 
