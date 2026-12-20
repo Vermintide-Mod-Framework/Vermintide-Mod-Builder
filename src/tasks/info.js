@@ -166,7 +166,7 @@ async function packageLines(modName) {
         `levels.package lists ${suggestions.listed} resources. These game packages have the most of them.`,
         ...suggestions.packages.map(
             ({ names, count, size, hasTome }) =>
-                `  ${names.join(' + ')} (externalizes ${count} resources, adds ${Math.round(size / 1e6)} MB on load)` +
+                `  ${names.join(' + ')} (removes ${count} resources from bundle, adds ${Math.round(size / 1e6)} MB on load)` +
                 (hasTome ? ' - includes Umbra tome' : '')
         ),
         'To reduce the bundle size of the mod, add the top one to the "packages" in the dependencies section of config.json and run vmb generate. ' +
