@@ -295,3 +295,24 @@ test('an externalized levels package lists an include_with_levels entry the game
     assert.match(read(modDir, LEVELS_PACKAGE), /\nunit = \[\n\t"units\/forced"\n\]\n/);
     assert.doesNotMatch(read(modDir, LEVELS_PACKAGE), /materials\/forced/);
 });
+
+test("gamePackageTomes finds the tomes config.json's game packages load, and the packages they list", () => {
+    writeFiles(modDir, {
+        'config.json': JSON.stringify({
+            levels: { level_a: {} },
+            dependencies: {
+                packages: ['resource_packages/meta', 'resource_packages/plain', 'resource_packages/missing']
+            }
+        })
+    });
+    writeFiles(contentDir, {
+        'resource_packages/meta.package': 'package = [\n\t"resource_packages/nested"\n]\n',
+        'resource_packages/nested.package':
+            'tome = [\n\t"levels/other/world"\n]\npackage = [\n\t"resource_packages/meta"\n]\n',
+        'resource_packages/plain.package': 'level = [\n\t"levels/plain/world"\n]\n'
+    });
+
+    assert.deepEqual(levelsPackage.gamePackageTomes(MOD), [
+        { name: 'resource_packages/meta', tome: 'levels/other/world' }
+    ]);
+});

@@ -331,6 +331,32 @@ function _text(modName, externalize, lists) {
     return text;
 }
 
+// The Umbra tomes that config.json's game packages load, from their files in the Content, with the packages they list:
+// [{ name, tome }], name being the package in config.json. A package missing from the Content is skipped.
+export function gamePackageTomes(modName) {
+    const found = [];
+
+    for (const name of modConfig.packages(modName)) {
+        const seen = new Set();
+        const queue = [name];
+
+        while (queue.length > 0) {
+            const packageName = queue.shift();
+
+            if (seen.has(packageName)) {
+                continue;
+            }
+
+            seen.add(packageName);
+            const lists = _readLists(modPaths.contentPath(`${packageName}.package`));
+            (lists.tome ?? []).forEach(tome => found.push({ name, tome }));
+            queue.push(...(lists.package ?? []));
+        }
+    }
+
+    return found;
+}
+
 // The lists in a .package file, like { lua: ["scripts/mods/my_mod/*"] }. Empty if the file doesn't exist.
 function _readLists(file) {
     return Object.fromEntries(

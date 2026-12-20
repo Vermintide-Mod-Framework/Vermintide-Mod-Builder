@@ -31,6 +31,14 @@ export async function generateMod(modName) {
         for (const name of result.missingPackages ?? []) {
             done.push(`The game has no package "${name}". Fix its name in "${modConfig.filePath(modName)}".`);
         }
+
+        // Toolcenter's engine crashes when a second tome loads. The game's goes on.
+        for (const { name, tome } of hasContent ? levelsPackage.gamePackageTomes(modName) : []) {
+            print.warn(
+                `"${name}" in "${modConfig.filePath(modName)}" loads the Umbra tome of "${tome}". ` +
+                    'A level can have only one tome loaded, so Toolcenter test runs crash.'
+            );
+        }
     } else if (levelsPackage.remove(modName)) {
         done.push(`Deleted "${modPaths.levelsPackage(modName)}"`);
     }

@@ -115,6 +115,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
   the game's file in Toolcenter, and removing it would delete the game's file.
 - Every level needs its own occlusion culling tome. A package can't list one before the editor computes it, so generate
   lists it once `world.tome` exists.
+- Generate warns when a game package in `config.json` loads a tome, as some `_meta` packages do. Toolcenter's engine
+  asserts when a second tome loads, and the game's doesn't, so it's a warning. It reads the packages' files in the
+  Content and follows the packages they list. A package the Content doesn't have gets no warning.
 - A mod's levels and tomes go in `levels.package`, not the mod's own package. It loads with the levels, after the game's
   packages for the level. One package serves all the mod's levels, so shared resources aren't bundled twice.
 - With `dependencies.externalize`, `levels.package` has `IGNORE_DEPENDENCIES` and lists what the levels use, minus
