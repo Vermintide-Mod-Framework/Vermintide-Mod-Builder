@@ -256,9 +256,8 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     assert.doesNotMatch(terrorEvents, /missions/);
     assert.match(terrorEvents, /Application\.can_get\("lua", "levels\/test_mod\/my_level\/toolcenter"\) and require/);
     assert.match(terrorEvents, /\ttoolcenter\.terror_events\(events\)\n/);
-    // A time challenge names the level's achievement, and test runs put the mod's and level's names in front
-    assert.match(terrorEvents, /require\("levels\/test_mod\/my_level\/achievements"\)/);
-    assert.match(terrorEvents, /element\.time_challenge_name = "test_mod_my_level_" \.\. element\.time_challenge_name/);
+    // A time challenge step names the statistic in full, so the level's own events are passed on unchanged
+    assert.doesNotMatch(terrorEvents, /time_challenge_name/);
 
     assert.ok(
         read(content, VMB_LEVELS).includes(

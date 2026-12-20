@@ -174,9 +174,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
   statistic's saved value when a time challenge completes, and without a `database_name` that's nil until the
   statistic is written. A `database_name` would send them to PlayFab when a level is won.
   `vmb_level_data.lua` adds a timed achievement's `time_limit` and `difficulty` to `QuestSettings`, as Custom Missions
-  does: the game's time challenge steps crash without them. A time challenge step in the level's terror events can
-  name the achievement by its id, and `terror_events_<level>.lua` puts `<mod>_<level>_` in front, as Custom Missions
-  does in the game.
+  does: the game's time challenge steps crash without them. A time challenge step in the level's terror events names
+  the statistic in full, `<mod>_<level>_<id>`, as the flow node does. Neither vmb nor Custom Missions rewrites the
+  level's terror events.
 - A level's entries in the game's conflict tables are in its `conflict_settings.lua`: data by table, then entry name,
   so Custom Missions and Toolcenter read the same file. Each table's key is the game table's name in snake_case
   (`conflict_directors` for `ConflictDirectors`), like the keys of the level's other files. Only the tables Custom Missions knows how to set up are
