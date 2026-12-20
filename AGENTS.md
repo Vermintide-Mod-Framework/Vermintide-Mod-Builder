@@ -157,6 +157,20 @@ covers the area. Add a decision below when it isn't obvious from the code.
   they're data like the rest. So are its missions: the game skips a level's `terror_events_<level>.lua` when it has
   `no_terror_events` or `override_file_ending`, so the missions can't be added from there. They still go in before
   the network lookups give each mission its id.
+- A level's challenges are in its `achievements.lua`, so Toolcenter can read them: `level.lua` uses the mod
+  (2026-12-20). An achievement's statistic is `<mod>_<level>_<id>` in both Custom Missions and Toolcenter, not named
+  after the level's key, which has the Workshop id only in the game. So a level's flow can name the statistic and it
+  works in both, with no Workshop id in a level file. `vmb_statistics.lua` adds each achievement's statistic, and
+  sets `DLCSettings.vmb.statistics_lookup` and `statistics_database` at runtime, so the `DLCSettings.vmb` entry in the
+  Steam-owned `dlc_settings.lua` doesn't change. The lookup is needed because the game sends a counted statistic to
+  clients by its lookup index, also from the "Increment All Players Statistics" flow node.
+  `vmb_statistics_database.lua` creates the statistics for each player as the player registers. The game reads a
+  statistic's saved value when a time challenge completes, and without a `database_name` that's nil until the
+  statistic is written. A `database_name` would send them to PlayFab when a level is won.
+  `vmb_level_data.lua` adds a timed achievement's `time_limit` and `difficulty` to `QuestSettings`, as Custom Missions
+  does: the game's time challenge steps crash without them. A time challenge step in the level's terror events can
+  name the achievement by its id, and `terror_events_<level>.lua` puts `<mod>_<level>_` in front, as Custom Missions
+  does in the game.
 - A level's entries in the game's conflict tables are in its `conflict_settings.lua`: data by table, then entry name,
   so Custom Missions and Toolcenter read the same file. Each table's key is the game table's name in snake_case
   (`conflict_directors` for `ConflictDirectors`), like the keys of the level's other files. Only the tables Custom Missions knows how to set up are

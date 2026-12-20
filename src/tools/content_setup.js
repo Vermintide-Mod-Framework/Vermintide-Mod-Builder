@@ -16,6 +16,7 @@ import * as templates from './templates.js';
 //   scripts/settings/dlcs/vmb/vmb_levels.lua: every vmb level, its mod and its mods folder, from all mods folders
 //   scripts/settings/dlcs/vmb/vmb_level_settings.lua, vmb_statistics.lua and vmb_level_data.lua: go over
 //   vmb_levels.lua when the game loads them, and call each level's toolcenter.lua
+//   scripts/settings/dlcs/vmb/vmb_statistics_database.lua: gives players the levels' achievement statistics
 //   resource_packages/dlcs/vmb.package, loaded at boot: each level's package and its Lua
 //   resource_packages/levels/<mod>/<level>.package and scripts/settings/terror_events/terror_events_<level>.lua,
 //   one of each per level. The game finds terror events by that file name. It calls the level's toolcenter.lua.
@@ -32,6 +33,7 @@ const VMB_LEVELS = 'scripts/settings/dlcs/vmb/vmb_levels.lua';
 const VMB_LEVEL_SETTINGS = 'scripts/settings/dlcs/vmb/vmb_level_settings.lua';
 const VMB_STATISTICS = 'scripts/settings/dlcs/vmb/vmb_statistics.lua';
 const VMB_LEVEL_DATA = 'scripts/settings/dlcs/vmb/vmb_level_data.lua';
+const VMB_STATISTICS_DATABASE = 'scripts/settings/dlcs/vmb/vmb_statistics_database.lua';
 const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
 const DLC_SETTINGS_FILE = 'scripts/settings/dlc_settings.lua';
 const VMB_DLC_ENTRY_START = 'DLCSettings.vmb = {';
@@ -184,7 +186,7 @@ function _addLevelFiles(modName, levelName, done) {
     const terrorEventsFile = modPaths.contentPath(`${_terrorEventsResource(levelName)}.lua`);
     if (!fs.existsSync(terrorEventsFile)) {
         fs.mkdirSync(path.dirname(terrorEventsFile), { recursive: true });
-        fs.writeFileSync(terrorEventsFile, templates.render('content/terror_events.lua', { levelName, levelDir }));
+        fs.writeFileSync(terrorEventsFile, templates.render('content/terror_events.lua', { modName, levelName, levelDir }));
         done.push(`Made "${terrorEventsFile}"`);
     }
 }
@@ -326,6 +328,7 @@ function _vmbFiles(levels) {
         [VMB_LEVEL_SETTINGS]: templates.render('content/vmb_level_settings.lua'),
         [VMB_LEVEL_DATA]: templates.render('content/vmb_level_data.lua'),
         [VMB_STATISTICS]: templates.render('content/vmb_statistics.lua'),
+        [VMB_STATISTICS_DATABASE]: templates.render('content/vmb_statistics_database.lua'),
         [VMB_PACKAGE]: templates.render('content/vmb.package', { levels: packageLevels })
     };
 }

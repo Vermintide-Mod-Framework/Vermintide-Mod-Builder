@@ -1,7 +1,7 @@
 <%# Listed in DLCSettings.vmb's conflict_settings_files, the last list of files the game loads at boot that vmb can add to. The game loads those after it sets up its hordes, and before it sets every other conflict table entry's name, a director's breeds and the pack spawning dice. So this file sets up the hordes, and a director's own horde and pack spawning settings, which the game only sets up in its named tables. The tables are the ones Custom Missions lets a level add to. -%>
 -- Written by vmb. Adds the entries in the conflict_settings.lua and game_tables.lua of the levels in vmb_levels.lua to
--- the game's tables, adds their missions.lua, mission_templates.lua and dialogue.lua, then calls settings_loaded in
--- their toolcenter.lua.
+-- the game's tables, adds their missions.lua, mission_templates.lua, dialogue.lua and timed achievements, then calls
+-- settings_loaded in their toolcenter.lua.
 
 -- Loads the game's area damage templates before a level's game_tables.lua uses them. require runs the file once, so
 -- the game's own require of it finds the same table.
@@ -140,6 +140,27 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 	if type(dialogue) == "table" then
 		DialogueSettings.level_specific_load_files[level.name] = dialogue.files
 		DialogueSettings.blocked_auto_load_files[level.name] = dialogue.block_auto_load_files or nil
+	end
+
+	local achievements_file = "levels/" .. level.mod .. "/" .. level.name .. "/achievements"
+	local achievements = Application.can_get("lua", achievements_file) and require(achievements_file)
+
+	-- Timed achievements' time limits and difficulties
+	for _, achievement in ipairs(type(achievements) == "table" and achievements or {}) do
+		if achievement.time_limit then
+			local statistic = level.mod .. "_" .. level.name .. "_" .. achievement.id
+			local lowest_rank = achievement.difficulty and DifficultySettings[achievement.difficulty].rank
+			local difficulties = {}
+
+			for difficulty, settings in pairs(DifficultySettings) do
+				if not lowest_rank or settings.rank and settings.rank >= lowest_rank then
+					difficulties[difficulty] = true
+				end
+			end
+
+			QuestSettings[statistic] = achievement.time_limit
+			QuestSettings.allowed_difficulties[statistic] = difficulties
+		end
 	end
 
 	local file = "levels/" .. level.mod .. "/" .. level.name .. "/toolcenter"

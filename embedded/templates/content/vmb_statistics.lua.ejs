@@ -43,8 +43,30 @@ local function add_level_statistics(level_key)
 	end
 end
 
+-- The names of the levels' achievement statistics, for the network lookup and vmb_statistics_database.lua
+local achievement_statistics = {}
+
+-- The statistics of the level's achievements and their parts
+local function add_achievement_statistics(level)
+	local file = "levels/" .. level.mod .. "/" .. level.name .. "/achievements"
+	local achievements = Application.can_get("lua", file) and require(file)
+
+	for _, achievement in ipairs(type(achievements) == "table" and achievements or {}) do
+		local statistic = level.mod .. "_" .. level.name .. "_" .. achievement.id
+
+		add_statistic(statistic)
+		achievement_statistics[#achievement_statistics + 1] = statistic
+
+		for _, part in ipairs(achievement.requirements or {}) do
+			add_statistic(statistic .. "/" .. part.id)
+			achievement_statistics[#achievement_statistics + 1] = statistic .. "/" .. part.id
+		end
+	end
+end
+
 for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 	add_level_statistics(level.name)
+	add_achievement_statistics(level)
 
 	local file = "levels/" .. level.mod .. "/" .. level.name .. "/toolcenter"
 	local toolcenter = Application.can_get("lua", file) and require(file)
@@ -53,3 +75,6 @@ for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
 		toolcenter.statistics()
 	end
 end
+
+DLCSettings.vmb.statistics_lookup = achievement_statistics
+DLCSettings.vmb.statistics_database = { "scripts/settings/dlcs/vmb/vmb_statistics_database" }

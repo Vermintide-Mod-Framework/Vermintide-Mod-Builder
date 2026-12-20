@@ -60,7 +60,8 @@ test("add level makes the level's files and lists it in config.json", () => {
         'conflict_settings.lua',
         'game_tables.lua',
         'dialogue.lua',
-        'mission_templates.lua'
+        'mission_templates.lua',
+        'achievements.lua'
     ]) {
         assert.ok(exists(modDir, `${LEVEL_DIR}/${file}`), file);
     }
@@ -98,6 +99,12 @@ test("add level makes the level's files and lists it in config.json", () => {
         /mission_templates = mod:dofile\("levels\/test_mod\/my_level\/mission_templates"\)/
     );
     assert.match(read(modDir, `${LEVEL_DIR}/mission_templates.lua`), /\nreturn \{\n(\t--[^\n]*\n)*\}\n$/);
+    // An empty list: the level has no achievements
+    assert.match(
+        read(modDir, `${LEVEL_DIR}/level.lua`),
+        /achievements = mod:dofile\("levels\/test_mod\/my_level\/achievements"\)/
+    );
+    assert.match(read(modDir, `${LEVEL_DIR}/achievements.lua`), /\nreturn \{\n(\t--[^\n]*\n)*\}\n$/);
     assert.deepEqual(modConfig.read(MOD).levels, { [LEVEL]: {} });
     assert.equal(modConfig.read(MOD).dependencies.bundle, true);
 });
@@ -249,6 +256,9 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
     assert.doesNotMatch(terrorEvents, /missions/);
     assert.match(terrorEvents, /Application\.can_get\("lua", "levels\/test_mod\/my_level\/toolcenter"\) and require/);
     assert.match(terrorEvents, /\ttoolcenter\.terror_events\(events\)\n/);
+    // A time challenge names the level's achievement, and test runs put the mod's and level's names in front
+    assert.match(terrorEvents, /require\("levels\/test_mod\/my_level\/achievements"\)/);
+    assert.match(terrorEvents, /element\.time_challenge_name = "test_mod_my_level_" \.\. element\.time_challenge_name/);
 
     assert.ok(
         read(content, VMB_LEVELS).includes(
@@ -271,6 +281,20 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         // A level without a toolcenter.lua is fine
         assert.match(read(content, file), /Application\.can_get\("lua", /, file);
     }
+
+    // Achievement statistics go into the network lookup, and each player gets them at 0
+    const statistics = read(content, VMB_STATISTICS);
+    assert.ok(statistics.includes('DLCSettings.vmb.statistics_lookup = achievement_statistics'));
+    assert.ok(
+        statistics.includes(
+            'DLCSettings.vmb.statistics_database = { "scripts/settings/dlcs/vmb/vmb_statistics_database" }'
+        )
+    );
+    assert.ok(
+        read(content, 'scripts/settings/dlcs/vmb/vmb_statistics_database.lua').includes(
+            'self:_get_or_create_stat(id, 0, statistic)'
+        )
+    );
 
     // The entries in a level's conflict_settings.lua and game_tables.lua are added to the known tables by their names,
     // replacing any of the same name. Only the hordes are set up here. vmb doesn't pick the level's director.

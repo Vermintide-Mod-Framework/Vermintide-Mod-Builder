@@ -28,6 +28,7 @@ The level is created in `levels/<mod_name>/<level_name>` with these files:
 - `conflict_settings.lua` - the level's entries in the game's conflict tables, such as its own conflict directors, hordes and patrol formations.
 - `game_tables.lua` - the level's entries in the game's other tables, such as its own area damage templates.
 - `dialogue.lua` - the level's dialogue files.
+- `achievements.lua` - the level's challenges in Okri's Challenges.
 
 To run the level from Toolcenter, add `-auto-host-level <level_name> -disable-tutorial-at-start` to run parameters, then Compile and Run.
 

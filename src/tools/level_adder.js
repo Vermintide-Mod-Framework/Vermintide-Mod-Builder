@@ -28,7 +28,8 @@ const LEVEL_DATA_FILES = [
     'terror_events',
     'conflict_settings',
     'game_tables',
-    'dialogue'
+    'dialogue',
+    'achievements'
 ];
 
 const GUI_SHADER = 'gui:DIFFUSE_MAP';

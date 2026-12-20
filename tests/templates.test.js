@@ -49,7 +49,7 @@ test('the statistics file adds statistics for each level in vmb_levels.lua, then
     );
     assert.match(
         text,
-        /\tif toolcenter and toolcenter\.statistics then\n\t\ttoolcenter\.statistics\(\)\n\tend\nend\n$/
+        /\tif toolcenter and toolcenter\.statistics then\n\t\ttoolcenter\.statistics\(\)\n\tend\nend\n/
     );
     assert.doesNotMatch(text, /LevelDifficultyDBNames|mission_streak/);
 });
