@@ -241,8 +241,8 @@ async function _externalized(modName, levels, entries, cache) {
     return { lists, missingPackages };
 }
 
-// The game packages that have the most of what levels.package lists, with their size on disk. Returns null if the
-// mod's levels.package isn't externalized.
+// The game packages that have the most of what levels.package lists, with their size on disk, the ones without a tome
+// first. Returns null if the mod's levels.package isn't externalized.
 export async function suggestPackages(modName, count = 3) {
     const file = modPaths.levelsPackage(modName);
 
@@ -258,6 +258,7 @@ export async function suggestPackages(modName, count = 3) {
     const gameBundleDir = await modTools.getGameBundleDir();
     const dictionary = fs.readFileSync(path.combine(gameBundleDir, 'compression.dictionary'));
     const names = _gamePackageNames();
+    const tomeType = bundles.nameHash('tome');
     const ranked = [];
 
     for (const fileName of fs.readdirSync(gameBundleDir)) {
@@ -266,18 +267,19 @@ export async function suggestPackages(modName, count = 3) {
         }
 
         const file = path.combine(gameBundleDir, fileName);
-        const covered = bundles
-            .readTable(file, dictionary)
-            .filter(resource => listed.has(`${resource.type}:${resource.name}`)).length;
+        const resources = bundles.readTable(file, dictionary);
+        const covered = resources.filter(resource => listed.has(`${resource.type}:${resource.name}`)).length;
 
         if (covered > 0) {
             const stream = `${file}.stream`;
             const size = fs.statSync(file).size + (fs.existsSync(stream) ? fs.statSync(stream).size : 0);
-            ranked.push({ name: names.get(fileName) ?? fileName, count: covered, size });
+            const hasTome = resources.some(resource => resource.type === tomeType);
+            ranked.push({ name: names.get(fileName) ?? fileName, count: covered, size, hasTome });
         }
     }
 
-    ranked.sort((a, b) => b.count - a.count);
+    // A package with a tome conflicts with the level's own, so the ones without come first
+    ranked.sort((a, b) => a.hasTome - b.hasTome || b.count - a.count);
     return { listed: listed.size, packages: ranked.slice(0, count) };
 }
 

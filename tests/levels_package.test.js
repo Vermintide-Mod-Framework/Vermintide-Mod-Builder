@@ -215,6 +215,28 @@ test('suggestPackages ranks the game packages by how much of an externalized lev
     );
 });
 
+test('suggestPackages puts the game packages without a tome first', async () => {
+    writeFiles(modDir, {
+        [LEVELS_PACKAGE]: `IGNORE_DEPENDENCIES = true\n\nunit = [\n\t"units/a"\n\t"units/b"\n]\n`
+    });
+    writeBundle(gameBundleDir, 'resource_packages/meta', [
+        ['unit', 'units/a', 1],
+        ['unit', 'units/b', 1],
+        ['tome', 'levels/other/world', 1]
+    ]);
+    writeBundle(gameBundleDir, 'resource_packages/plain', [['unit', 'units/a', 1]]);
+
+    const { packages } = await levelsPackage.suggestPackages(MOD);
+
+    assert.deepEqual(
+        packages.map(({ name, hasTome }) => [name, hasTome]),
+        [
+            [bundles.nameHash('resource_packages/plain'), false],
+            [bundles.nameHash('resource_packages/meta'), true]
+        ]
+    );
+});
+
 // A game bank and the Content's metadata that says which bank has which event
 function gameBank(bank, event) {
     writeFiles(contentDir, {
