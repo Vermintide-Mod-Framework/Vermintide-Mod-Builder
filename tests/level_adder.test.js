@@ -467,8 +467,8 @@ test("generate replaces vmb's entry in dlc_settings.lua when it differs, and kee
     addLevel();
     const file = 'scripts/settings/dlc_settings.lua';
     const written = read(content, file);
-    const oldEntry = written.replace(/-- Added by vmb\.[^\n]*\nDLCSettings\.vmb = \{[\s\S]*?\n\}/, 'DLCSettings.vmb = {\n}');
-    writeFiles(content, { [file]: oldEntry + '\nDLCSettings.after = {}\n' });
+    const changed = written.replace(/(-- Added by vmb\.[^\n]*\n)DLCSettings\.vmb = \{[\s\S]*?\n\}/, '$1DLCSettings.vmb = {\n}');
+    writeFiles(content, { [file]: changed + '\nDLCSettings.after = {}\n' });
 
     levelAdder.generateLevels(MOD, true);
 

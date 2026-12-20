@@ -36,7 +36,7 @@ const VMB_LEVEL_DATA = 'scripts/settings/dlcs/vmb/vmb_level_data.lua';
 const VMB_STATISTICS_DATABASE = 'scripts/settings/dlcs/vmb/vmb_statistics_database.lua';
 const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
 const DLC_SETTINGS_FILE = 'scripts/settings/dlc_settings.lua';
-const VMB_DLC_ENTRY_START = 'DLCSettings.vmb = {';
+// vmb's entry in dlc_settings.lua starts with this comment
 const VMB_DLC_COMMENT = '-- Added by vmb.';
 const BOOT_ASSETS_FILE = 'resource_packages/boot_assets.package';
 const VMB_PACKAGE_RESOURCE = 'resource_packages/dlcs/vmb';
@@ -376,7 +376,7 @@ function _writeVmbDlcEntry(done) {
     const text = fs.readFileSync(file, 'utf8');
     const newline = newlineOf(text);
     const entry = _vmbDlcEntry(newline);
-    const start = text.indexOf(VMB_DLC_ENTRY_START);
+    const start = text.indexOf(VMB_DLC_COMMENT);
 
     if (start === -1) {
         fs.writeFileSync(file, text.trimEnd() + newline + entry);
@@ -384,12 +384,9 @@ function _writeVmbDlcEntry(done) {
         return;
     }
 
-    // The entry starts at the comment on the line above it, if there is one
-    const lineAbove = text.lastIndexOf(newline, start - newline.length - 1) + newline.length;
-    const entryStart = text.startsWith(VMB_DLC_COMMENT, lineAbove) ? lineAbove : start;
-    const entryEnd = text.indexOf(`${newline}}`, start) + newline.length + 1;
-    const updated =
-        text.slice(0, entryStart).trimEnd() + newline + entry + text.slice(entryEnd).replace(/^\r?\n/, '');
+    // The entry runs from its comment to its closing brace
+    const end = text.indexOf(`${newline}}`, start) + newline.length + 1;
+    const updated = text.slice(0, start).trimEnd() + newline + entry + text.slice(end).replace(/^\r?\n/, '');
 
     if (updated !== text) {
         fs.writeFileSync(file, updated);
