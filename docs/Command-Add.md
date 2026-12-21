@@ -40,7 +40,7 @@ While working on a level, keep [watch](Command-Watch) running. It builds the mod
 
 A new level comes with placeholder pictures. To use your own, replace them with pictures of the same size. The `resources` folder next to vmb.exe has a file to help with each one.
 
-- `level_image.png` - the picture on the map, 168 by 168. Crop it with `resources/level_image_mask.png`.
+- `level_image.png` - the picture on the map, 168 by 168. Use `resources/level_image_mask.png` as its alpha mask.
 - `small_level_image.png` - the picture in the lobby browser, 97 by 58. Put `resources/small_level_image_overlay.png` on top of it.
 - `loading_screen.png` - the loading screen, 1920 by 1080. Put `resources/loading_screen_overlay.png` on top of it.
 
