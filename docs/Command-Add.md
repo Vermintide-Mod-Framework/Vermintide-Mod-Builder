@@ -75,7 +75,7 @@ Adding a bank that's already in the mod replaces it. After changing banks in Wwi
 
 ### Links
 
-Link a folder to work on the mod's units, materials and other files in Toolcenter's tools, like the unit editor. A mod with levels doesn't need it: its `levels/<mod_name>` is linked already, so those files can go there.
+Link a folder to work on the mod's units, materials and other files in Toolcenter's tools, like the unit editor. If you're building levels, use the `levels/<mod_name>` folder instead of adding extra links.
 
 `<folder>` - a folder at the top of the Content, like `units` or `materials`. It can't be `levels` or `wwise`, since vmb already links those for levels and sound banks.
 
