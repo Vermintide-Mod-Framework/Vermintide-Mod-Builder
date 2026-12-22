@@ -14,8 +14,9 @@ const MOD = 'test_mod';
 const VMB = new URL('../vmb.js', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 
 // Watch reacts to a write once the file hasn't changed for 2 seconds (WRITE_FINISH_TIME in watch.js), and
-// glob-watcher waits 200 ms more. A build that shouldn't happen shows up within this time.
-const REACT_TIME = 4000;
+// glob-watcher waits 200 ms more. The build's own writes come before it ends, so a build that shouldn't happen starts
+// within this time after it.
+const REACT_TIME = 3000;
 
 // The longest a step may take before the test stops waiting for it
 const STEP_TIMEOUT = 30000;
