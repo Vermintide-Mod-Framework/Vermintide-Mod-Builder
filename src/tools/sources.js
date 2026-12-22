@@ -413,8 +413,8 @@ function _modFiles(modDir, skippedDirs) {
 }
 
 // Follows references recursively. Returns a map of lower-case relative path -> { relative, file }.
-// Skips the mod's own files, which the Content can reach through the levels junction, and game files the mod has
-// its own copy of.
+// Skips the mod's own files, by their real path, so files the Content reaches through a link to the mod count too. Also
+// skips game files the mod has its own copy of.
 function _filesUsed(modName, modFiles, sourceRoots, cache, settings) {
     const modDir = config.modDir(modName);
     const { listings } = cache;
