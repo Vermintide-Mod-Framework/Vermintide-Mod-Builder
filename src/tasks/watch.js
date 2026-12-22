@@ -12,7 +12,6 @@ import * as config from '../modules/config.js';
 import * as modTools from '../tools/mod_tools.js';
 import * as builder from '../tools/builder.js';
 import * as contentSetup from '../tools/content_setup.js';
-import * as levelAdder from '../tools/level_adder.js';
 import * as links from '../tools/links.js';
 import * as modConfig from '../tools/mod_config.js';
 import * as modPaths from '../tools/mod_paths.js';
@@ -70,7 +69,7 @@ export default async function taskWatch() {
     const rememberOwnWrites = modName => {
         for (const file of [
             sources.listFile(modName),
-            levelAdder.levelsScriptFile(modName),
+            modPaths.levelsScriptFile(modName),
             modPaths.levelsPackage(modName)
         ]) {
             ownWrites.set(_key(file), _readQuietly(file));

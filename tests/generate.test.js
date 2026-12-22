@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import * as cl from '../src/modules/cl.js';
 import * as config from '../src/modules/config.js';
 import taskGenerate from '../src/tasks/generate.js';
-import * as levelAdder from '../src/tools/level_adder.js';
+import * as modPaths from '../src/tools/mod_paths.js';
 import { makeTempDir, removeTempDir, makeMod, writeFiles } from './helpers.js';
 
 const MOD = 'test_mod';
@@ -46,7 +46,7 @@ test("without the Content, vmb generate writes the mod's files and succeeds", as
     });
 
     assert.equal(await runSync([MOD]), 0);
-    assert.ok(fs.existsSync(levelAdder.levelsScriptFile(MOD)));
+    assert.ok(fs.existsSync(modPaths.levelsScriptFile(MOD)));
     assert.match(
         fs.readFileSync(`${dir}/mods/${MOD}/resource_packages/${MOD}/levels.package`, 'utf8'),
         /level = \[\n\t"levels\/test_mod\/my_level\/world"\n\]/

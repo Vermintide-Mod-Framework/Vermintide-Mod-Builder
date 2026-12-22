@@ -24,6 +24,16 @@ export function levelsPackage(modName) {
     return modPath(modName, `resource_packages/${modName}/levels.package`);
 }
 
+// The levels script that generate writes, as the mod's script loads it with mod:dofile
+export function levelsScript(modName) {
+    return `scripts/mods/${modName}/levels`;
+}
+
+// The levels script's file in the mod
+export function levelsScriptFile(modName) {
+    return modPath(modName, `${levelsScript(modName)}.lua`);
+}
+
 // A level's folder, the same in the mod and in the Content
 export function levelDir(modName, levelName) {
     return `levels/${modName}/${levelName}`;

@@ -283,15 +283,16 @@ function _addToMod(modName, levelName, done) {
     }
 
     const scriptFile = modPaths.modPath(modName, `scripts/mods/${modName}/${modName}.lua`);
-    const dofileLine = `local levels = mod:dofile("${_levelsScript(modName)}")`;
+    const levelsScript = modPaths.levelsScript(modName);
+    const dofileLine = `local levels = mod:dofile("${levelsScript}")`;
     if (!fs.existsSync(scriptFile)) {
         done.push(`Left out "${dofileLine}": there is no "${scriptFile}"`);
     } else {
         const text = fs.readFileSync(scriptFile, 'utf8');
 
-        if (!text.includes(`mod:dofile("${_levelsScript(modName)}")`)) {
+        if (!text.includes(`mod:dofile("${levelsScript}")`)) {
             const newline = newlineOf(text);
-            const lines = templates.render('mod/script_levels.lua', { levelsScript: _levelsScript(modName) }, newline);
+            const lines = templates.render('mod/script_levels.lua', { levelsScript }, newline);
             const getMod = new RegExp(
                 `^local mod = get_mod\\(["']${RegExp.escape(modName)}["']\\)[^\\r\\n]*\\r?\\n`,
                 'm'
@@ -424,7 +425,7 @@ function _titleOf(levelName) {
 
 // levels.lua is generated, never edited by hand. It gives every level the levels package and config.json's packages.
 function _writeLevelsScript(modName, levelNames, done) {
-    const file = modPaths.modPath(modName, `${_levelsScript(modName)}.lua`);
+    const file = modPaths.levelsScriptFile(modName);
     const text = templates.render('mod/levels.lua', {
         modName,
         readableName: _readableName(modName),
@@ -438,13 +439,4 @@ function _writeLevelsScript(modName, levelNames, done) {
         fs.writeFileSync(file, text);
         done.push(`Wrote "${file}"`);
     }
-}
-
-function _levelsScript(modName) {
-    return `scripts/mods/${modName}/levels`;
-}
-
-// The levels.lua that generate writes
-export function levelsScriptFile(modName) {
-    return modPaths.modPath(modName, `${_levelsScript(modName)}.lua`);
 }
