@@ -129,8 +129,8 @@ export function packageName(modName) {
 
 // Writes levels.package only if it changed, so vmb watch doesn't see a change that isn't there. With externalize, it
 // also returns the packages in config.json that the game doesn't have.
-// What the mod's own package lists is left out. That's how a modder keeps a level out of levels.package, or adds a
-// resource the scan missed.
+// What the mod's own package loads is left out, so it isn't in two packages. The include_with_levels entries are listed
+// either way.
 export async function write(modName, externalize, cache = sources.newScanCache()) {
     const levels = _levels(modName);
     const entries = modConfig.includeWithLevels(modName);
@@ -184,7 +184,7 @@ async function _withDependencies(modName, levels, entries, cache) {
     };
 
     for (const { type, name } of sources.resourcesNamed(modName, entries, roots, cache).values()) {
-        if (!modPackage[type]?.includes(name) && !lists[type]?.includes(name)) {
+        if (!lists[type]?.includes(name)) {
             (lists[type] ??= []).push(name);
         }
     }
@@ -192,8 +192,8 @@ async function _withDependencies(modName, levels, entries, cache) {
     return lists;
 }
 
-// The resources the levels and include_with_levels use that the game hasn't loaded when they load, by type. The
-// include_with_levels entries themselves are listed either way.
+// The resources the levels and include_with_levels use that the game and the mod's own package haven't loaded when they
+// load, by type. The include_with_levels entries themselves are listed either way.
 async function _externalized(modName, levels, entries, cache) {
     const roots = [...(await sources.sourceRoots()), path.combine(await modTools.getModToolsDir(), 'sdk')];
 
@@ -230,10 +230,11 @@ async function _externalized(modName, levels, entries, cache) {
     const lists = {};
 
     for (const [key, { type, name }] of used) {
-        // An include_with_levels entry is listed even if a loaded game package has it. What it uses isn't.
-        const isLoaded = !named.has(key) && loaded.has(`${bundles.nameHash(type)}:${bundles.nameHash(name)}`);
+        // An include_with_levels entry is listed even if the mod's package or a loaded game package has it. What it
+        // uses isn't.
+        const isLoaded = inModPackage.has(key) || loaded.has(`${bundles.nameHash(type)}:${bundles.nameHash(name)}`);
 
-        if (!inModPackage.has(key) && !isLoaded) {
+        if (named.has(key) || !isLoaded) {
             (lists[type] ??= []).push(name);
         }
     }

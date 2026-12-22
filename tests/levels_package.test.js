@@ -352,6 +352,23 @@ test('include_with_levels entries go in the levels package, and one that names n
     await assert.rejects(levelsPackage.write(MOD, false), /Nothing in the mod or the game is named "units\/nothing"/);
 });
 
+test("the levels package lists an include_with_levels entry the mod's own package lists too", async () => {
+    writeFiles(modDir, {
+        'config.json': JSON.stringify({
+            levels: { level_a: {}, level_b: {} },
+            dependencies: { include_with_levels: ['units/spawned'] }
+        }),
+        [MOD_PACKAGE]: 'unit = [\n\t"units/spawned"\n]\n',
+        'units/spawned.unit': ''
+    });
+
+    await levelsPackage.write(MOD, false);
+    assert.match(read(modDir, LEVELS_PACKAGE), /\nunit = \[\n\t"units\/spawned"\n\]\n/);
+
+    await levelsPackage.write(MOD, true);
+    assert.match(read(modDir, LEVELS_PACKAGE), /\nunit = \[\n\t"units\/spawned"\n\]\n/);
+});
+
 test('an externalized levels package lists an include_with_levels entry the game has loaded, but not what it uses', async () => {
     writeFiles(modDir, {
         'config.json': JSON.stringify({
