@@ -68,8 +68,10 @@ A bank can also be listed under `soundbanks` in the mod's `config.json` without 
 
 The game loads the bank:
 
-- In a mod without levels, when the game starts. The bank is listed in the mod's package.
-- In a mod with levels, when one of the mod's levels starts. The bank is listed in `include_with_levels` in the `dependencies` section of the mod's `config.json`. To load it when the game starts instead, move it to `wwise_dep` in the mod's package.
+- In a mod without levels, when the game starts.
+- In a mod with levels, when one of the mod's levels starts.
+
+To change when a bank loads, move it between `include_with_levels` in the mod's `config.json` and `wwise_dep` in the mod's package.
 
 Adding a bank that's already in the mod replaces it. After changing banks in Wwise, update them with [update](Command-Update).
 
