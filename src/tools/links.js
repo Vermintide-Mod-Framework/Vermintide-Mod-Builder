@@ -40,7 +40,7 @@ export function addLink(modName, folder) {
     return done;
 }
 
-// Deletes the link of a folder in the links in config.json, and takes the folder out of them. Keeps the mod's
+// Takes a folder out of the links in config.json, then deletes the links the mod no longer needs. Keeps the mod's
 // <folder>/<mod>. Returns a list of messages.
 export function removeLink(modName, folder) {
     const done = [];
@@ -50,13 +50,12 @@ export function removeLink(modName, folder) {
         throw new Error(`${modName} has no link "${folder}" in its ${modConfig.CONFIG_FILE}`);
     }
 
-    _unlinkFolder(modName, `${folder}/${modName}`, done);
-
-    // Last, so a failure above can be retried with vmb remove link
     const settings = modConfig.read(modName);
     settings.links = links.filter(link => link !== folder);
     modConfig.write(modName, settings);
     done.push(`Removed "${folder}" from the links in "${modConfig.filePath(modName)}"`);
+
+    unlinkUnused(modName, done);
 
     const modFolder = modPaths.modPath(modName, `${folder}/${modName}`);
 

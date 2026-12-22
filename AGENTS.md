@@ -153,8 +153,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - `links` in `config.json` lists folders at the top of the Content, as the user designed it (2026-12-22). For each
   one, the Content gets a link `<folder>/<mod>` that leads to the same folder in the mod, as for levels, so the files
   have the same paths in the game and the Content. `levels` and `wwise` aren't allowed, since vmb links those itself.
-  `vmb add link` makes the mod's folder, lists it and links it. `vmb remove link` deletes the link and takes the folder
-  out of `links`, and keeps the mod's folder.
+  `vmb add link` makes the mod's folder, lists it and links it. `vmb remove link` takes the folder out of `links`, and
+  the link is deleted the way the others are, as one nothing in `config.json` needs. The mod's folder stays.
 - `vmb_levels.lua` records each level's mods folder. Generate, link and watch take a level out of the Content when its
   mod's folder is gone or its `config.json` no longer lists it. They only do this for levels of the current mods folder,
   so several mods folders can share one Content.

@@ -214,8 +214,8 @@ test("removeLink deletes the link and takes the folder out of links, and keeps t
     links.addLink(MOD, 'units');
 
     assert.deepEqual(links.removeLink(MOD, 'units'), [
-        `Deleted the link "${content}/units/${MOD}"`,
         `Removed "units" from the links in "${modDir}/config.json"`,
+        `Deleted the link "${content}/units/${MOD}"`,
         `Kept the folder "${modDir}/units/${MOD}". Delete it if you don't need it.`
     ]);
     assert.deepEqual(modConfig.links(MOD), []);
