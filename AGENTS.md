@@ -34,7 +34,6 @@ tests for new behaviour in `tests/`.
 - Prettier formats the code. Don't format by hand against it.
 - The settings modules are set up once by `vmb()`. Code reads folders and settings from them. Don't pass folders
   through function arguments. Functions about a mod take the mod's name.
-- Don't add migration code between alpha versions.
 - In the Content, vmb keeps its setup in files of its own. It only adds two hooks to Steam's files: an entry in
   `scripts/settings/dlc_settings.lua` and one in `resource_packages/boot_assets.package`.
 - vmb rewrites what it owns whenever it differs from what vmb would write: its files, a level's package and terror
@@ -265,8 +264,6 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 - A release only comes from a pushed version tag that matches `package.json`. A version with a `-` part is a
   pre-release.
-- GitHub's `releases/latest` link skips pre-releases. While vmb 2 is in alpha, the README's download link names the
-  newest alpha's tag. Change it in the commit that sets the version.
 - `vmb self-update` only runs from the exe. It checks the zip's digest, then replaces `vmb.exe`, the templates,
   `resources` and `LICENSE` in vmb's folder, renaming each aside first so a failure restores them. Template edits are
   lost.
@@ -274,7 +271,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
   page edited or added on the wiki itself is lost at the next run. It runs when a push to master changes `docs/`, with
   the workflow's own token.
 - The daily update notice keeps its date in `.vmb-update-check` in the user's folder, so `.vmbrc` isn't rewritten.
-- A vmb 1 `.vmbrc` is converted when it's read. That migration is from 1.x, not between alphas.
+- A vmb 1 `.vmbrc` is converted when it's read.
 
 ## Writing
 
