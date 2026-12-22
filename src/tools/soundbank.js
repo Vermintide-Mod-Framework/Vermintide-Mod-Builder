@@ -22,7 +22,8 @@ import * as modTools from './mod_tools.js';
 // listed in config.json. A new bank is listed in include_with_levels in a mod with levels, and in the mod's own package
 // in a mod without.
 //
-// The Content folder comes from config: call modTools.getContentDir() first.
+// The Content folder comes from config. Adding a bank works without it: call modTools.findContentDir() first. Removing
+// one needs it: call modTools.getContentDir() first.
 
 // The Wwise exporter, in the Modding Tools' folder
 const EXPORTER = 'sdk/tools/wwise/wwise_exporter.exe';
@@ -99,7 +100,7 @@ export function banksToUpdate(modName, bankName) {
 export async function exportBanks(modName, banks) {
     const toolsDir = await modTools.getModToolsDir();
 
-    await modTools.getContentDir();
+    await modTools.findContentDir();
 
     for (const { bankName, bankFile } of banks) {
         for (const line of addSoundbank(toolsDir, modName, bankName, bankFile)) {
@@ -156,8 +157,11 @@ export function addSoundbank(toolsDir, modName, bankName, bankFile) {
         }
     }
 
-    links.linkSoundbanks(modName, done);
-    contentSetup.writeLevelFiles(modName, done);
+    // Without the Content, the bank is only exported into the mod
+    if (config.has('contentDir')) {
+        links.linkSoundbanks(modName, done);
+        contentSetup.writeLevelFiles(modName, done);
+    }
 
     return done;
 }

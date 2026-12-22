@@ -131,6 +131,16 @@ test('adding a bank again leaves it where the modder put it', () => {
     assert.deepEqual(modConfig.includeWithLevels(MOD), []);
 });
 
+test('add soundbank works without the Content, and only leaves out the link', () => {
+    config.set('contentDir', undefined);
+    add('beeps');
+
+    assert.ok(exists(modDir, `${WWISE}/beeps.wwise_bank`));
+    assert.deepEqual(Object.keys(modConfig.read(MOD).soundbanks), ['beeps']);
+    assert.match(read(modDir, MOD_PACKAGE), /wwise_dep = \[\n\t"wwise\/test_mod\/beeps"\n\]/);
+    assert.ok(!fs.existsSync(`${content}/${WWISE}`));
+});
+
 test('add soundbank lists the bank in the package of a mod without levels', () => {
     add('beeps');
 

@@ -12,7 +12,7 @@ Add a level, a sound bank or a linked folder to a mod.
 
 `vmb add link` links one of the mod's folders into the Content, so you can work on its files with Toolcenter's tools.
 
-All of them need the Modding Tools Content to be installed.
+Levels and links need the Modding Tools Content to be installed.
 
 Other types of assets (models, textures, materials, units, etc.) are made in Toolcenter. Keep them in `levels/<mod_name>`, or in a folder linked with `vmb add link`.
 

@@ -137,8 +137,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
 
 ### The Content
 
-- The Content is only needed for levels and sound banks. Without it, generate sets up nothing there. It only searches
-  `source_dirs` and keeps the files `sources.txt` lists that it can't check.
+- The Content is only needed for levels and links. Without it, generate sets up nothing there. It only searches
+  `source_dirs` and keeps the files `sources.txt` lists that it can't check. `add soundbank` exports the bank with the
+  Modding Tools and leaves out its link.
 - Toolcenter's compiler only sees changes in a linked folder when the link is made again. Watch makes the links again
   on every change, and `vmb link` does it on its own. Generate doesn't touch them.
 - Each link follows only what it's for: `levels/<mod>` the mod's levels, `wwise/<mod>` its sound banks, and each folder
