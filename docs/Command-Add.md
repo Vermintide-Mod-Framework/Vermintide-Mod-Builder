@@ -79,9 +79,7 @@ Adding a bank that's already in the mod replaces it. After changing banks in Wwi
 
 vmb makes a link `<folder>/<mod_name>` in the Content that leads to the same folder in the mod. It makes that folder in the mod if it isn't there, and adds `<folder>` to `links` in the mod's `config.json`.
 
-Keep the files in the mod's `<folder>/<mod_name>`, and open and save them there in Toolcenter. They have the same paths in the game and in the Content, so the mod's packages and the levels that use them work in both.
-
-While working on them, keep [watch](Command-Watch) running, so Toolcenter compiles what you save.
+While working on the folder's files, keep [watch](Command-Watch) running, so Toolcenter compiles what you save.
 
 To stop linking a folder, use [remove](Command-Remove). The folder stays in the mod.
 
