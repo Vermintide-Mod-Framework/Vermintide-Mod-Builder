@@ -4,13 +4,15 @@ import * as cl from '../modules/cl.js';
 
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
+import * as links from '../tools/links.js';
 import * as soundbank from '../tools/soundbank.js';
 import * as modGenerate from '../tools/mod_generate.js';
 
 // Each kind takes the plain arguments after the mod's name
 const KINDS = {
     level: addLevel,
-    soundbank: addSoundbank
+    soundbank: addSoundbank,
+    link: addLink
 };
 
 export default async function taskAdd() {
@@ -83,4 +85,23 @@ async function addSoundbank(modName, args) {
     for (const line of await modGenerate.generateMod(modName)) {
         print.log(line);
     }
+}
+
+async function addLink(modName, args) {
+    if (args.length !== 1) {
+        throw new Error('vmb add link takes a mod name and a folder. Run vmb help add.');
+    }
+
+    const [folder] = args;
+
+    await modTools.getContentDir();
+
+    for (const line of links.addLink(modName, folder)) {
+        print.log(line);
+    }
+
+    print.log(
+        `\nPut the mod's ${folder} under ${folder}/${modName} in the mod. In Toolcenter they're in ${folder}/${modName} too. ` +
+            `Run vmb watch ${modName} while you work on them, so Toolcenter compiles your saves.`
+    );
 }

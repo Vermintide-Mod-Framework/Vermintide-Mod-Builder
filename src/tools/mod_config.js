@@ -8,6 +8,7 @@ import * as config from '../modules/config.js';
 //   levels: the mod's levels, by name
 //   soundbanks: the mod's sound banks, by name, with the .bnk each was exported from (none for a bank vmb didn't
 //     export)
+//   links: folders at the top of the Content, each of which gets a link <folder>/<mod> to that folder in the mod
 //   ignored_dirs: folders in the mod that build, watch and generate skip
 //   root_packages: the packages the compiler builds, if not the mod's own
 //   dependencies: the game files the mod uses
@@ -32,6 +33,7 @@ export function read(modName) {
 
     settings.levels ??= {};
     settings.soundbanks ??= {};
+    settings.links ??= [];
     settings.ignored_dirs ??= [];
     settings.dependencies ??= {};
     settings.dependencies.bundle ??= false;
@@ -49,6 +51,17 @@ export function dependencyList(modName, name, what) {
 
     if (!Array.isArray(list) || list.some(entry => typeof entry !== 'string' || !entry)) {
         throw new Error(`"dependencies.${name}" in "${filePath(modName)}" must be a list of ${what}`);
+    }
+
+    return list;
+}
+
+// The folders the mod links into the Content besides its levels and sound banks. Empty if config.json lists none.
+export function links(modName) {
+    const list = read(modName).links;
+
+    if (!Array.isArray(list) || list.some(entry => typeof entry !== 'string' || !entry)) {
+        throw new Error(`"links" in "${filePath(modName)}" must be a list of folders`);
     }
 
     return list;

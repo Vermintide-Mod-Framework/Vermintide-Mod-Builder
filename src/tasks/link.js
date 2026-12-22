@@ -4,10 +4,10 @@ import * as cl from '../modules/cl.js';
 
 import * as contentSetup from '../tools/content_setup.js';
 import * as modTools from '../tools/mod_tools.js';
-import * as levelAdder from '../tools/level_adder.js';
+import * as links from '../tools/links.js';
 
 // Makes the mods' links in the Content again, and deletes the ones nothing needs. Removes the levels that are gone
-// from the Content. Without mod names, links every mod that has levels.
+// from the Content. Without mod names, links every mod that has levels or links in its config.json.
 export default async function taskLink() {
     let exitCode = 0;
     const named = cl.getPlainArgs().length > 0;
@@ -20,7 +20,7 @@ export default async function taskLink() {
         await modTools.getContentDir();
 
         const done = [];
-        levelAdder.removeBrokenLinks(done);
+        links.removeBrokenLinks(done);
         contentSetup.removeGoneLevels(done);
         done.forEach(line => print.log(line));
     } catch (error) {
@@ -35,11 +35,14 @@ export default async function taskLink() {
 
     for (const { modName } of mods) {
         try {
-            const { hasLevels, done } = levelAdder.relinkLevels(modName);
+            const { hasLinks, done } = links.relink(modName);
             done.forEach(line => print.log(line));
 
-            if (!hasLevels && named) {
-                print.log(`${modName} has no levels. Add one with vmb add level ${modName} <level_name>.`);
+            if (!hasLinks && named) {
+                print.log(
+                    `${modName} has nothing to link. Add a level with vmb add level ${modName} <level_name>, ` +
+                        `or a folder with vmb add link ${modName} <folder>.`
+                );
             }
         } catch (linkError) {
             print.error(linkError);

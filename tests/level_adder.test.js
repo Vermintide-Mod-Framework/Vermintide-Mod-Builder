@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import * as config from '../src/modules/config.js';
 import * as contentSetup from '../src/tools/content_setup.js';
 import * as levelAdder from '../src/tools/level_adder.js';
+import * as links from '../src/tools/links.js';
 import * as modConfig from '../src/tools/mod_config.js';
 import { makeTempDir, writeFiles, read, exists, removeTempDir, makeContent, makeMod } from './helpers.js';
 
@@ -32,9 +33,6 @@ beforeEach(() => {
 });
 
 afterEach(() => removeTempDir(dir));
-
-// existsSync follows a link, so a link to a folder that's gone looks missing
-const isLinkThere = link => fs.lstatSync(link, { throwIfNoEntry: false }) !== undefined;
 
 function addLevel(levelName = LEVEL) {
     return levelAdder.addLevel(MOD, levelName);
@@ -579,46 +577,6 @@ test('a level named after a Lua keyword gets a quoted key in levels.lua', () => 
     assert.match(read(modDir, `scripts/mods/${MOD}/levels.lua`), /\t\["end"\] = mod\.levels:add\("end", /);
 });
 
-test('relinkLevels makes the links again, so Toolcenter notices changes', () => {
-    addLevel();
-    const linkId = () => fs.lstatSync(`${content}/levels/${MOD}`, { bigint: true }).ino;
-    const before = linkId();
-
-    assert.deepEqual(levelAdder.relinkLevels(MOD), { hasLevels: true, done: [`Linked ${MOD}`] });
-    assert.notEqual(linkId(), before);
-    assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
-});
-
-test('relinkLevels deletes the links of a mod without levels', () => {
-    writeFiles(modDir, { [`wwise/${MOD}/beeps.bnk`]: '' });
-    fs.mkdirSync(`${content}/wwise`);
-    addLevel();
-    assert.ok(exists(content, `wwise/${MOD}`));
-
-    modConfig.write(MOD, { levels: {} });
-    assert.deepEqual(levelAdder.relinkLevels(MOD), {
-        hasLevels: false,
-        done: [`Deleted the link "${content}/levels/${MOD}"`, `Deleted the link "${content}/wwise/${MOD}"`]
-    });
-    assert.ok(!fs.existsSync(`${content}/levels/${MOD}`));
-    assert.ok(!fs.existsSync(`${content}/wwise/${MOD}`));
-    assert.ok(exists(modDir, `levels/${MOD}/${LEVEL}/world.level`));
-
-    assert.deepEqual(levelAdder.relinkLevels(MOD), { hasLevels: false, done: [] });
-});
-
-test('relinkLevels keeps the sound bank link of a mod with banks and no levels', () => {
-    writeFiles(modDir, { [`wwise/${MOD}/beeps.bnk`]: '' });
-    fs.mkdirSync(`${content}/wwise`);
-    addLevel();
-
-    modConfig.write(MOD, { levels: {}, soundbanks: { beeps: { file: 'beeps.bnk' } } });
-    levelAdder.relinkLevels(MOD);
-
-    assert.ok(!fs.existsSync(`${content}/levels/${MOD}`));
-    assert.equal(linkTarget(`wwise/${MOD}`), `${modDir}/wwise/${MOD}`.toLowerCase());
-});
-
 test('removing the last level deletes the link and the empty folder of level packages', () => {
     addLevel();
 
@@ -627,39 +585,6 @@ test('removing the last level deletes the link and the empty folder of level pac
     assert.ok(done.includes(`Deleted the link "${content}/levels/${MOD}"`));
     assert.ok(!fs.existsSync(`${content}/levels/${MOD}`));
     assert.ok(!fs.existsSync(`${content}/resource_packages/levels/${MOD}`));
-});
-
-test("removeBrokenLinks deletes vmb's links to mods that are gone from the mods folder", () => {
-    addLevel();
-    fs.mkdirSync(`${dir}/mods/gone/levels/gone`, { recursive: true });
-    fs.symlinkSync(`${dir}/mods/gone/levels/gone`, `${content}/levels/gone`, 'junction');
-    fs.rmSync(`${dir}/mods/gone`, { recursive: true });
-
-    const done = [];
-    levelAdder.removeBrokenLinks(done);
-
-    assert.deepEqual(done, [
-        `Deleted the link "${content}/levels/gone" to "${dir}/mods/gone/levels/gone", which is gone`
-    ]);
-    assert.ok(!isLinkThere(`${content}/levels/gone`));
-    assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
-});
-
-test('removeBrokenLinks leaves links to anywhere else alone, even when their folder is gone', () => {
-    // A link from another tool, and a link to a mod in another mods folder
-    fs.mkdirSync(`${dir}/elsewhere/stuff`, { recursive: true });
-    fs.mkdirSync(`${dir}/other_mods/other/levels/other`, { recursive: true });
-    fs.symlinkSync(`${dir}/elsewhere/stuff`, `${content}/levels/stuff`, 'junction');
-    fs.symlinkSync(`${dir}/other_mods/other/levels/other`, `${content}/levels/other`, 'junction');
-    fs.rmSync(`${dir}/elsewhere`, { recursive: true });
-    fs.rmSync(`${dir}/other_mods`, { recursive: true });
-
-    const done = [];
-    levelAdder.removeBrokenLinks(done);
-
-    assert.deepEqual(done, []);
-    assert.ok(isLinkThere(`${content}/levels/stuff`));
-    assert.ok(isLinkThere(`${content}/levels/other`));
 });
 
 test('missingSetup is empty after add level, and names what link and generate would add back', () => {
@@ -676,7 +601,7 @@ test('missingSetup is empty after add level, and names what link and generate wo
         'editor_requires.lua'
     ]);
 
-    levelAdder.relinkLevels(MOD);
+    links.relink(MOD);
     levelAdder.generateLevels(MOD, true);
     assert.deepEqual(levelAdder.missingSetup(MOD, LEVEL), []);
 });
@@ -691,42 +616,6 @@ test('missingSetup names everything for a level that was never added', () => {
         'entry in boot_assets.package',
         'editor_requires.lua'
     ]);
-});
-
-test("relinkLevels makes no link to a levels folder that isn't there, and deletes the old one", () => {
-    addLevel();
-    fs.rmSync(`${modDir}/levels`, { recursive: true });
-
-    assert.deepEqual(levelAdder.relinkLevels(MOD), {
-        hasLevels: true,
-        done: [
-            `Deleted the link "${content}/levels/${MOD}"`,
-            `Left out the link to "${modDir}/levels/${MOD}": the folder isn't there`
-        ]
-    });
-    assert.throws(() => fs.lstatSync(`${content}/levels/${MOD}`), { code: 'ENOENT' });
-});
-
-test('relinkLevels links the Content to the mod again after the mod moves', () => {
-    addLevel();
-    const movedDir = dir + '/moved/' + MOD;
-    fs.mkdirSync(dir + '/moved');
-    fs.renameSync(modDir, movedDir);
-    config.set('modsDir', dir + '/moved');
-
-    levelAdder.relinkLevels(MOD);
-
-    assert.equal(linkTarget(`levels/${MOD}`), `${movedDir}/levels/${MOD}`.toLowerCase());
-});
-
-test("relinkLevels won't replace a link to another folder that exists", () => {
-    addLevel();
-    const otherDir = dir + '/other/' + MOD;
-    fs.mkdirSync(`${otherDir}/levels/${MOD}`, { recursive: true });
-    config.set('modsDir', dir + '/other');
-    modConfig.write(MOD, { levels: { [LEVEL]: {} } });
-
-    assert.throws(() => levelAdder.relinkLevels(MOD), /already exists and links to/);
 });
 
 test('remove level can be retried after it fails in the Content', () => {

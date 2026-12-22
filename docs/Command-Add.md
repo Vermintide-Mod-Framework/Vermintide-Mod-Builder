@@ -1,7 +1,8 @@
-Add a level or a sound bank to a mod.
+Add a level, a sound bank or a linked folder to a mod.
 
     vmb add level <mod_name> <level_name>
     vmb add soundbank <mod_name> <file_path>
+    vmb add link <mod_name> <folder>
 
 ### Description
 
@@ -9,9 +10,11 @@ Add a level or a sound bank to a mod.
 
 `vmb add soundbank` adds a sound bank made in Wwise to the mod.
 
-Both need the Modding Tools Content to be installed.
+`vmb add link` links one of the mod's folders into the Content, so you can work on what's in it with Toolcenter's tools, like the mod's own enemies in `units`.
 
-Other types of assets (models, textures, materials, units, etc.) can be added through the Modding Tools directly.
+All of them need the Modding Tools Content to be installed.
+
+Other types of assets (models, textures, materials, units, etc.) are made with the Modding Tools directly.
 
 ### Levels
 
@@ -69,6 +72,18 @@ The game loads the bank:
 - In a mod with levels, when one of the mod's levels starts, if the levels play the bank's sounds. For a bank that only the mod's scripts play, see [generate](Command-Generate).
 
 Adding a bank that's already in the mod replaces it. After changing banks in Wwise, update them with [update](Command-Update).
+
+### Links
+
+`<folder>` - a folder at the top of the Content, like `units`, `materials` or `textures`. Not `levels` or `wwise`, which vmb links for levels and sound banks.
+
+The mod's `<folder>/<mod_name>` is linked to `<folder>/<mod_name>` in the Content. vmb makes the folder in the mod if it isn't there, and adds `<folder>` to `links` in the mod's `config.json`.
+
+Keep the files in the mod's `<folder>/<mod_name>`, and open and save them there in Toolcenter. They have the same paths in the game and in the Content, so the mod's packages and the levels that use them work in both.
+
+While working on them, keep [watch](Command-Watch) running, so Toolcenter compiles what you save.
+
+To stop linking a folder, take it out of `links` in `config.json` and run [link](Command-Link). The folder stays in the mod.
 
 ### Notes
 

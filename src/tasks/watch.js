@@ -13,6 +13,7 @@ import * as modTools from '../tools/mod_tools.js';
 import * as builder from '../tools/builder.js';
 import * as contentSetup from '../tools/content_setup.js';
 import * as levelAdder from '../tools/level_adder.js';
+import * as links from '../tools/links.js';
 import * as modConfig from '../tools/mod_config.js';
 import * as modPaths from '../tools/mod_paths.js';
 import * as modGenerate from '../tools/mod_generate.js';
@@ -101,7 +102,7 @@ export default async function taskWatch() {
     const relink = async modName => {
         try {
             if (await modTools.findContentDir()) {
-                levelAdder.relinkLevels(modName).done.forEach(line => print.log(line));
+                links.relink(modName).done.forEach(line => print.log(line));
             }
         } catch (relinkError) {
             print.error(relinkError);
@@ -136,7 +137,7 @@ export default async function taskWatch() {
     try {
         if (await modTools.findContentDir()) {
             const done = [];
-            levelAdder.removeBrokenLinks(done);
+            links.removeBrokenLinks(done);
             contentSetup.removeGoneLevels(done);
             done.forEach(line => print.log(line));
         }

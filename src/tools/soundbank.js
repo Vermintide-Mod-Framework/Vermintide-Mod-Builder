@@ -10,7 +10,7 @@ import * as packageFile from '../lib/package_file.js';
 import * as config from '../modules/config.js';
 
 import * as contentSetup from './content_setup.js';
-import * as levelAdder from './level_adder.js';
+import * as links from './links.js';
 import * as modConfig from './mod_config.js';
 import * as modPaths from './mod_paths.js';
 import * as modTools from './mod_tools.js';
@@ -149,7 +149,7 @@ export function addSoundbank(toolsDir, modName, bankName, bankFile) {
         done.push(`Listed the bank in "${modPackage}"`);
     }
 
-    levelAdder.linkSoundbanks(modName, done);
+    links.linkSoundbanks(modName, done);
     contentSetup.writeLevelFiles(modName, done);
 
     return done;
@@ -189,7 +189,7 @@ export function removeSoundbank(modName, bankName) {
 
     contentSetup.writeLevelFiles(modName, done);
 
-    levelAdder.unlinkUnused(modName, done);
+    links.unlinkUnused(modName, done);
 
     return done;
 }

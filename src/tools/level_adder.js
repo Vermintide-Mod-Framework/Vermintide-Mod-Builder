@@ -6,16 +6,15 @@ import { newlineOf } from '../lib/str.js';
 
 import * as contentSetup from './content_setup.js';
 import * as levelsPackage from './levels_package.js';
+import * as links from './links.js';
 import * as modConfig from './mod_config.js';
 import * as modPaths from './mod_paths.js';
 import * as templates from './templates.js';
 
-// vmb add level, remove level, generate and link: the level's files in the mod, and the links to them in the Content.
+// vmb add level, remove level and generate: the level's files in the mod.
 //
-// Level files live in the mod under levels/<mod>/<level>. The Content gets a junction levels/<mod> to that folder,
-// so the editor works on the mod's files directly. wwise/<mod> is linked the same way if the mod has it, and its
-// banks are listed in the levels' packages in the Content.
-// content_setup.js registers the levels in the Content.
+// Level files live in the mod under levels/<mod>/<level>. links.js links that folder into the Content, so the editor
+// works on the mod's files directly. content_setup.js registers the levels in the Content.
 //
 // The Content folder comes from config: call modTools.getContentDir() first.
 // Generated files come from the EJS templates in embedded/templates.
@@ -72,18 +71,11 @@ export function addLevel(modName, levelName) {
 
     _writeLevelsScript(modName, Object.keys(settings.levels), done);
     _addToMod(modName, levelName, done);
-    _linkLevels(modName, done);
+    links.linkLevels(modName, done);
     contentSetup.addEditorRequires(done);
     contentSetup.register(modName, [levelName], done);
 
     return done;
-}
-
-// Links the mod's wwise/<mod> into the Content, if the mod has it
-export function linkSoundbanks(modName, done) {
-    if (fs.existsSync(modPaths.modPath(modName, `wwise/${modName}`))) {
-        _linkFolder(modName, `wwise/${modName}`, done);
-    }
 }
 
 // Rewrites levels.lua for every level in config.json. With the Content, also re-adds anything missing there, apart from
@@ -133,7 +125,7 @@ export function removeLevel(modName, levelName) {
     modConfig.write(modName, settings);
     done.push(`Removed the level from "${modConfig.filePath(modName)}"`);
 
-    unlinkUnused(modName, done);
+    links.unlinkUnused(modName, done);
 
     // Names only the files that are there
     const levelFolder = modPaths.modPath(modName, modPaths.levelDir(modName, levelName));
@@ -160,16 +152,7 @@ export function removeLevel(modName, levelName) {
 // Empty when it's all set up.
 export function missingSetup(modName, levelName) {
     const folder = `levels/${modName}`;
-    let target = null;
-
-    try {
-        target = _linkTarget(modPaths.contentPath(folder));
-    } catch {
-        // A real folder in place of the link
-    }
-
-    const linked =
-        target !== null && path.fix(target).toLowerCase() === modPaths.modPath(modName, folder).toLowerCase();
+    const linked = links.isModLink(modName, folder);
 
     return [...(linked ? [] : [`link to ${folder}`]), ...contentSetup.missingSetup(modName, levelName)];
 }
@@ -464,154 +447,4 @@ function _levelsScript(modName) {
 // The levels.lua that generate writes
 export function levelsScriptFile(modName) {
     return modPaths.modPath(modName, `${_levelsScript(modName)}.lua`);
-}
-
-// Makes the mod's links in the Content again, for a mod with levels in config.json. Deletes the links the mod no
-// longer needs. The Content folder has to be in config. Returns whether the mod has levels, and a list of messages.
-export function relinkLevels(modName) {
-    const done = [];
-    const hasLevels = Object.keys(modConfig.read(modName).levels).length > 0;
-
-    if (hasLevels) {
-        if (_linkLevels(modName, done)) {
-            done.push(`Linked ${modName}`);
-        }
-    } else {
-        unlinkUnused(modName, done);
-    }
-
-    return { hasLevels, done };
-}
-
-// Deletes the mod's links in the Content that nothing in config.json needs: levels/<mod> once the mod has no levels,
-// and wwise/<mod> once it has no levels and no sound banks. A dangling link crashes the level editor, so the mod's
-// folder can then be deleted.
-export function unlinkUnused(modName, done) {
-    const settings = modConfig.read(modName);
-    const hasLevels = Object.keys(settings.levels).length > 0;
-    const hasSoundbanks = Object.keys(settings.soundbanks).length > 0;
-
-    if (!hasLevels) {
-        _unlinkFolder(modName, `levels/${modName}`, done);
-    }
-
-    if (!hasLevels && !hasSoundbanks) {
-        _unlinkFolder(modName, `wwise/${modName}`, done);
-    }
-}
-
-// A link to a folder that isn't there crashes the level editor, so without the mod's levels folder there's none
-function _linkLevels(modName, done) {
-    const folder = `levels/${modName}`;
-
-    const linked = fs.existsSync(modPaths.modPath(modName, folder));
-
-    if (linked) {
-        _linkFolder(modName, folder, done);
-    } else {
-        _unlinkFolder(modName, folder, done);
-        done.push(`Left out the link to "${modPaths.modPath(modName, folder)}": the folder isn't there`);
-    }
-
-    linkSoundbanks(modName, done);
-    return linked;
-}
-
-// Creates the junction, or makes it again if it exists, so Toolcenter's compiler notices changes in the mod's folder.
-// Its file watcher doesn't see changes inside a junction, but it does see a new junction. Replaces one that points at
-// a folder that's gone.
-function _linkFolder(modName, folder, done) {
-    const modFolder = modPaths.modPath(modName, folder);
-    const link = modPaths.contentPath(folder);
-    const target = _linkTarget(link);
-    const linked = target !== null && _checkLinkTarget(link, target, modFolder);
-
-    if (target !== null) {
-        fs.rmdirSync(link);
-    }
-
-    fs.symlinkSync(modFolder, link, 'junction');
-
-    if (!linked) {
-        done.push(`Linked "${link}" to "${modFolder}"`);
-    }
-}
-
-// Deletes the link to the mod's folder. Leaves anything else alone.
-function _unlinkFolder(modName, folder, done) {
-    const link = modPaths.contentPath(folder);
-
-    if (_isModLink(modName, folder)) {
-        fs.rmdirSync(link);
-        done.push(`Deleted the link "${link}"`);
-    }
-}
-
-// Deletes vmb's links in the Content to folders in the mods folder that are gone, like a deleted mod's. The level
-// editor crashes on them. Links to anywhere else stay, even when their folder is gone.
-export function removeBrokenLinks(done) {
-    for (const folder of ['levels', 'wwise']) {
-        const dir = modPaths.contentPath(folder);
-
-        if (!fs.existsSync(dir)) {
-            continue;
-        }
-
-        for (const name of fs.readdirSync(dir)) {
-            const modFolder = modPaths.modPath(name, `${folder}/${name}`);
-
-            if (_isModLink(name, `${folder}/${name}`) && !fs.existsSync(modFolder)) {
-                const link = path.combine(dir, name);
-                fs.rmdirSync(link);
-                done.push(`Deleted the link "${link}" to "${modFolder}", which is gone`);
-            }
-        }
-    }
-}
-
-// Whether the Content has a link at folder that points at that folder in the mod
-function _isModLink(modName, folder) {
-    const target = _linkTargetIfLink(modPaths.contentPath(folder));
-
-    return target !== null && path.fix(target).toLowerCase() === modPaths.modPath(modName, folder).toLowerCase();
-}
-
-// Returns true if the link points at modFolder, false if it points at a folder that's gone (like the mod's old
-// location). Throws if it points at another folder that exists.
-function _checkLinkTarget(link, target, modFolder) {
-    if (path.fix(target).toLowerCase() === modFolder.toLowerCase()) {
-        return true;
-    }
-
-    if (fs.existsSync(target)) {
-        throw new Error(`"${link}" already exists and links to "${target}", not "${modFolder}"`);
-    }
-
-    return false;
-}
-
-// Returns the junction's target, or null if it doesn't exist
-function _linkTarget(link) {
-    let stats;
-
-    try {
-        stats = fs.lstatSync(link);
-    } catch {
-        return null;
-    }
-
-    if (!stats.isSymbolicLink()) {
-        throw new Error(`"${link}" already exists and is a folder, not a link`);
-    }
-
-    return fs.readlinkSync(link);
-}
-
-// Returns the link's target, or null if there's no link there
-function _linkTargetIfLink(link) {
-    try {
-        return fs.lstatSync(link).isSymbolicLink() ? fs.readlinkSync(link) : null;
-    } catch {
-        return null;
-    }
 }
