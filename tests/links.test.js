@@ -18,6 +18,7 @@ beforeEach(() => {
     content = dir + '/content';
     modDir = dir + '/mods/' + MOD;
     makeContent(content);
+    fs.mkdirSync(`${content}/units`);
     makeMod(modDir, MOD);
     config.set('modsDir', dir + '/mods', 'contentDir', content);
 });
@@ -148,65 +149,66 @@ test('removeBrokenLinks leaves links to anywhere else alone, even when their fol
     assert.ok(isLinkThere(`${content}/levels/other`));
 });
 
-test("addLink makes the mod's folder, lists it in config.json and links it at the same path", () => {
-    assert.deepEqual(links.addLink(MOD, 'units/beings/my_rat'), [
-        `Made the folder "${modDir}/units/beings/my_rat"`,
-        `Listed "units/beings/my_rat" in the links in "${modDir}/config.json"`,
-        `Linked "${content}/units/beings/my_rat" to "${modDir}/units/beings/my_rat"`
+test("addLink makes the mod's folder, lists it in config.json and links it", () => {
+    assert.deepEqual(links.addLink(MOD, 'units'), [
+        `Made the folder "${modDir}/units/${MOD}"`,
+        `Listed "units" in the links in "${modDir}/config.json"`,
+        `Linked "${content}/units/${MOD}" to "${modDir}/units/${MOD}"`
     ]);
-    assert.deepEqual(modConfig.links(MOD), ['units/beings/my_rat']);
-    assert.equal(linkTarget('units/beings/my_rat'), `${modDir}/units/beings/my_rat`.toLowerCase());
+    assert.deepEqual(modConfig.links(MOD), ['units']);
+    assert.equal(linkTarget(`units/${MOD}`), `${modDir}/units/${MOD}`.toLowerCase());
 
     // Adding it again only makes the link again
-    assert.deepEqual(links.addLink(MOD, 'units\\beings\\my_rat\\'), []);
-    assert.deepEqual(modConfig.links(MOD), ['units/beings/my_rat']);
+    assert.deepEqual(links.addLink(MOD, 'units'), []);
+    assert.deepEqual(modConfig.links(MOD), ['units']);
 });
 
-test('addLink refuses a path outside the mod', () => {
-    for (const folder of ['', '../other', 'units/../../other', 'C:/units', '/units', 'units//my_rat']) {
-        assert.throws(() => links.addLink(MOD, folder), /must be a folder's path in the mod/);
-    }
+test("addLink refuses the folders vmb links itself and the ones the Content doesn't have", () => {
+    assert.throws(() => links.addLink(MOD, 'levels'), /vmb links levels\/<mod_name> itself/);
+    assert.throws(() => links.addLink(MOD, 'wwise'), /vmb links wwise\/<mod_name> itself/);
+    assert.throws(() => links.addLink(MOD, 'textures'), /"textures" isn't a folder at the top of the Modding Tools/);
+    assert.throws(() => links.addLink(MOD, 'units/beings'), /"units\/beings" isn't a folder at the top/);
 
     assert.ok(!fs.existsSync(`${modDir}/config.json`));
+    assert.ok(!fs.existsSync(`${modDir}/units`));
 });
 
-test("addLink won't replace a folder of the Content's own", () => {
-    fs.mkdirSync(`${content}/units/beings/skaven`, { recursive: true });
-
-    assert.throws(() => links.addLink(MOD, 'units/beings/skaven'), /already exists and is a folder, not a link/);
-});
-
-test('relink links the paths in links, for a mod without levels too', () => {
-    fs.mkdirSync(`${modDir}/units/my_rat`, { recursive: true });
-    modConfig.write(MOD, { links: ['units/my_rat'] });
+test('relink links the folders in links, for a mod without levels too', () => {
+    fs.mkdirSync(`${modDir}/units/${MOD}`, { recursive: true });
+    modConfig.write(MOD, { links: ['units'] });
 
     assert.deepEqual(links.relink(MOD), {
         hasLinks: true,
-        done: [`Linked "${content}/units/my_rat" to "${modDir}/units/my_rat"`, `Linked ${MOD}`]
+        done: [`Linked "${content}/units/${MOD}" to "${modDir}/units/${MOD}"`, `Linked ${MOD}`]
     });
-    assert.equal(linkTarget('units/my_rat'), `${modDir}/units/my_rat`.toLowerCase());
+    assert.equal(linkTarget(`units/${MOD}`), `${modDir}/units/${MOD}`.toLowerCase());
 });
 
-test("relink makes no link to a linked folder that isn't there", () => {
-    modConfig.write(MOD, { links: ['units/my_rat'] });
+test('relink deletes the link of a folder taken out of links', () => {
+    links.addLink(MOD, 'units');
+    modConfig.write(MOD, {});
 
-    assert.deepEqual(links.relink(MOD), {
-        hasLinks: true,
-        done: [`Left out the link to "${modDir}/units/my_rat": the folder isn't there`]
-    });
-    assert.ok(!isLinkThere(`${content}/units/my_rat`));
+    assert.deepEqual(links.relink(MOD), { hasLinks: false, done: [`Deleted the link "${content}/units/${MOD}"`] });
+    assert.ok(!isLinkThere(`${content}/units/${MOD}`));
+    assert.ok(exists(modDir, `units/${MOD}`));
 });
 
-test("removeLink deletes the link and takes the path out of links, and keeps the mod's folder", () => {
-    links.addLink(MOD, 'units/my_rat');
+test("relink fails on a folder in links that the Content doesn't have", () => {
+    modConfig.write(MOD, { links: ['textures'] });
 
-    assert.deepEqual(links.removeLink(MOD, 'units/my_rat'), [
-        `Deleted the link "${content}/units/my_rat"`,
-        `Removed "units/my_rat" from the links in "${modDir}/config.json"`
+    assert.throws(() => links.relink(MOD), /"textures" isn't a folder at the top of the Modding Tools Content/);
+});
+
+test("removeBrokenLinks deletes vmb's links of any folder to mods that are gone", () => {
+    fs.mkdirSync(`${dir}/mods/gone/units/gone`, { recursive: true });
+    fs.symlinkSync(`${dir}/mods/gone/units/gone`, `${content}/units/gone`, 'junction');
+    fs.rmSync(`${dir}/mods/gone`, { recursive: true });
+
+    const done = [];
+    links.removeBrokenLinks(done);
+
+    assert.deepEqual(done, [
+        `Deleted the link "${content}/units/gone" to "${dir}/mods/gone/units/gone", which is gone`
     ]);
-    assert.deepEqual(modConfig.links(MOD), []);
-    assert.ok(!isLinkThere(`${content}/units/my_rat`));
-    assert.ok(exists(modDir, 'units/my_rat'));
-
-    assert.throws(() => links.removeLink(MOD, 'units/my_rat'), /test_mod has no link "units\/my_rat" in its config/);
+    assert.ok(!isLinkThere(`${content}/units/gone`));
 });

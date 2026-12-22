@@ -8,7 +8,7 @@ import * as config from '../modules/config.js';
 //   levels: the mod's levels, by name
 //   soundbanks: the mod's sound banks, by name, with the .bnk each was exported from (none for a bank vmb didn't
 //     export)
-//   links: paths of folders in the mod, each linked into the Content at the same path
+//   links: folders at the top of the Content, each of which gets a link <folder>/<mod> to that folder in the mod
 //   ignored_dirs: folders in the mod that build, watch and generate skip
 //   root_packages: the packages the compiler builds, if not the mod's own
 //   dependencies: the game files the mod uses

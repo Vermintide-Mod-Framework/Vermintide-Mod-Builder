@@ -24,7 +24,7 @@ export default function taskHelp(taskName) {
                 '  vmb add     soundbank <mod_name> <file_path>\n' +
                 '  vmb add     link <mod_name> <folder>\n\n' +
                 '  vmb update  soundbank <mod_name> [<bank_name>]\n\n' +
-                '  vmb remove  {level|soundbank|link} <mod_name> <asset_name>\n\n' +
+                '  vmb remove  {level|soundbank} <mod_name> <asset_name>\n\n' +
                 '  vmb generate [<mod_name1> <mod_name2>...] [--externalize] [--no-externalize]\n\n' +
                 '  vmb link    [<mod_name1> <mod_name2>...]\n\n' +
                 '  vmb build   [<mod_name1> <mod_name2>...] [--ignore-errors] [--verbose] [--clean] [--id <item_id>]\n' +

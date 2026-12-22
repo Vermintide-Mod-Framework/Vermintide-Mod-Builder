@@ -18,7 +18,7 @@ Each mod has its own settings in `config.json` in its folder.
 
 - `"levels": {}` - the mod's levels. See [add](Command-Add).
 - `"soundbanks": {}` - the mod's sound banks, each with the `.bnk` file vmb exported it from, relative to the mod's folder. See [add](Command-Add).
-- `"links": []` - paths of folders in the mod, like `"units/beings/my_enemies"`. Each one is linked into the Modding Tools Content at the same path. See [add](Command-Add).
+- `"links": []` - folders at the top of the Modding Tools Content, like `"units"`. Each one's `<folder>/<mod_name>` in the mod is linked into the Content. See [add](Command-Add).
 - `"dependencies": {}` - the game files the mod uses. See [generate](Command-Generate).
   - `"bundle": false` - set to `true` to write `sources.txt`, so the game files the mod uses are bundled with it.
   - `"externalize": true` - leaves the game's loaded resources out of the levels package. Set it to `false` to bundle them too.

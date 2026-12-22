@@ -10,7 +10,7 @@ Add a level, a sound bank or a linked folder to a mod.
 
 `vmb add soundbank` adds a sound bank made in Wwise to the mod.
 
-`vmb add link` links one of the mod's folders into the Content, so you can work on what's in it with Toolcenter's tools, like the mod's own enemies.
+`vmb add link` links one of the mod's folders into the Content, so you can work on what's in it with Toolcenter's tools, like the mod's own enemies in `units`.
 
 All of them need the Modding Tools Content to be installed.
 
@@ -75,17 +75,15 @@ Adding a bank that's already in the mod replaces it. After changing banks in Wwi
 
 ### Links
 
-`<folder>` - the path of a folder in the mod, like `units/beings/my_enemies`.
+`<folder>` - a folder at the top of the Content, like `units`, `materials` or `textures`. Not `levels` or `wwise`, which vmb links for levels and sound banks.
 
-The folder is linked into the Content at the same path. vmb makes the folder in the mod if it isn't there, and adds its path to `links` in the mod's `config.json`.
+The mod's `<folder>/<mod_name>` is linked to `<folder>/<mod_name>` in the Content. vmb makes the folder in the mod if it isn't there, and adds `<folder>` to `links` in the mod's `config.json`.
 
-Open and save the folder's files in Toolcenter at that path. They have the same paths in the game and in the Content, so the files that use each other work in both.
+Keep the files in the mod's `<folder>/<mod_name>`, and open and save them there in Toolcenter. They have the same paths in the game and in the Content, so the mod's packages and the levels that use them work in both.
 
-Pick a path the game doesn't use. vmb won't link over a folder that's already in the Content.
+While working on them, keep [watch](Command-Watch) running, so Toolcenter compiles what you save.
 
-While working on the files, keep [watch](Command-Watch) running, so Toolcenter compiles what you save.
-
-To stop linking the folder, use [remove](Command-Remove). The folder stays in the mod.
+To stop linking a folder, take it out of `links` in `config.json` and run [link](Command-Link). The folder stays in the mod.
 
 ### Notes
 
