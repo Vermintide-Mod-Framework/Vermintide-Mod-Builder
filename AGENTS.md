@@ -145,11 +145,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
   on every change, and `vmb link` does it on its own. Generate doesn't touch them.
 - A mod needs a link `<folder>/<mod>` for each folder `config.json` says it uses: `levels` for its levels, `wwise` for
   its sound banks, and each folder in `links`. Levels aren't needed for the rest to work (the user, 2026-12-22). Link
-  and watch make those links, and every other link of the mod is deleted by the same rule. Remove, link and watch
-  delete them. Link and watch also
-  delete vmb's links to a mod that's gone from the mods folder, since the level editor crashes on them. vmb only
-  deletes its own links: a link `<folder>/<name>` in the Content that leads to the same folder of the mod `<name>` in
-  the current mods folder. Links to anywhere else are someone else's.
+  and watch make those links. Remove, link and watch delete the mod's other links.
+- Link and watch also delete vmb's links to a mod that's gone from the mods folder, since the level editor crashes on
+  them. vmb only deletes its own links: a link `<folder>/<name>` in the Content that leads to the same folder of the
+  mod `<name>` in the current mods folder. Links to anywhere else are someone else's.
 - `links` in `config.json` lists folders at the top of the Content, as the user designed it (2026-12-22). For each
   one, the Content gets a link `<folder>/<mod>` that leads to the same folder in the mod, as for levels, so the files
   have the same paths in the game and the Content. `levels` and `wwise` aren't allowed, since vmb links those itself.
