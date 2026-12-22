@@ -1,0 +1,8 @@
+<%# Added to the mod's script once, under its get_mod line, so the rest of the script can use levels -%>
+
+-- Adds the mod's levels
+local levels = mod:dofile("<%- levelsScript %>")
+
+if not levels then
+	return
+end

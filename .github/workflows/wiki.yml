@@ -1,0 +1,43 @@
+# Replaces the pages of this repo's wiki with docs/, when a push to master changes docs/. It can also be run by hand.
+
+name: VMB wiki
+
+on:
+  push:
+    branches: ['master']
+    paths: ['docs/**']
+  workflow_dispatch:
+
+# Two runs at once would both push to the wiki
+concurrency: wiki
+
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Checkout the wiki
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+
+      - name: Push docs to the wiki
+        run: |
+          find wiki -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r docs/. wiki/
+
+          cd wiki
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is up to date"
+            exit 0
+          fi
+
+          git -c user.name="github-actions[bot]" -c user.email="41898299+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Pages from $GITHUB_REPOSITORY@${GITHUB_SHA::7}"
+          git push origin HEAD

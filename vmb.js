@@ -1,12 +1,4 @@
-(async () => {
+import { vmb } from './src/vmb.js';
 
-    let { exitCode, finished } = await (require('./scripts/vmb')(process.argv));
-
-    if (finished) {
-        process.exit(exitCode);
-    }
-    else {
-        process.exitCode = exitCode;
-    }
-
-})();
+// Node exits once nothing is left running. vmb watch keeps running through its file watchers.
+process.exitCode = await vmb(process.argv.slice(2));

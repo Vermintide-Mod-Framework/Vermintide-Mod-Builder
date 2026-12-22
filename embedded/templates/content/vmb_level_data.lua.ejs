@@ -1,0 +1,172 @@
+<%# Listed in DLCSettings.vmb's conflict_settings_files, the last list of files the game loads at boot that vmb can add to. The game loads those after it sets up its hordes, and before it sets every other conflict table entry's name, a director's breeds and the pack spawning dice. So this file sets up the hordes, and a director's own horde and pack spawning settings, which the game only sets up in its named tables. The tables are the ones Custom Missions lets a level add to. -%>
+-- Written by vmb. Adds the entries in the conflict_settings.lua and game_tables.lua of the levels in vmb_levels.lua to
+-- the game's tables, adds their missions.lua, mission_templates.lua, dialogue.lua and timed achievements, then calls
+-- settings_loaded in their toolcenter.lua.
+
+-- Loads the game's area damage templates before a level's game_tables.lua uses them. require runs the file once, so
+-- the game's own require of it finds the same table.
+require("scripts/unit_extensions/weapons/area_damage/area_damage_templates")
+
+-- The key in a level's game_tables.lua and the game's table
+local GAME_TABLES = {
+	{ "area_damage_templates", "AreaDamageTemplates.templates" },
+	{ "explosion_templates", "ExplosionTemplates" },
+	{ "buff_templates", "BuffTemplates" },
+	{ "group_buff_templates", "GroupBuffTemplates" },
+}
+
+-- The key in a level's conflict_settings.lua and the game's table
+local CONFLICT_TABLES = {
+	{ "horde_compositions", "HordeCompositions" },
+	{ "horde_compositions_pacing", "HordeCompositionsPacing" },
+	{ "horde_wave_compositions", "HordeWaveCompositions" },
+	{ "patrol_formations", "PatrolFormationSettings" },
+	{ "conflict_directors", "ConflictDirectors" },
+}
+
+-- The dice that pick a horde variant by weight, and whether a variant has breeds that can't come out of horde spawners
+local function set_up_horde_variants(variants)
+	local weights = {}
+
+	for j, variant in ipairs(variants) do
+		weights[j] = variant.weight
+
+		for k = 1, #variant.breeds, 2 do
+			if not Breeds[variant.breeds[k]].can_use_horde_spawners then
+				variant.must_use_hidden_spawners = true
+			end
+		end
+	end
+
+	variants.loaded_probs = {
+		LoadedDice.create(weights),
+	}
+end
+
+-- Sets up a level's entry as the game sets up its own, where it does so before this file runs
+local function set_up_entry(table_name, name, setting)
+	if table_name == "ExplosionTemplates" then
+		-- As explosion_templates.lua names the game's
+		setting.name = name
+	elseif table_name == "HordeCompositions" then
+		for _, variants in ipairs(setting) do
+			set_up_horde_variants(variants)
+		end
+	elseif table_name == "HordeCompositionsPacing" then
+		set_up_horde_variants(setting)
+	elseif table_name == "ConflictDirectors" then
+		-- A director's own horde settings, which the game doesn't set up, as they aren't in HordeSettings
+		for _, variants in pairs(setting.horde and setting.horde.compositions_pacing or {}) do
+			if not variants.loaded_probs then
+				set_up_horde_variants(variants)
+			end
+		end
+
+		-- And its own pack spawning settings' dice, which the game makes for those in PackSpawningSettings
+		local pack_spawning = setting.pack_spawning
+		local roaming_set = pack_spawning and not pack_spawning.disabled and pack_spawning.roaming_set
+		local override = roaming_set and roaming_set.breed_packs_override
+
+		if override and not roaming_set.breed_packs_override_loaded_dice then
+			local weights = {}
+
+			for i = 1, #override do
+				weights[i] = override[i][2]
+			end
+
+			roaming_set.breed_packs_override_loaded_dice = {
+				LoadedDice.create(weights),
+			}
+		end
+	end
+end
+
+-- Adds the entries in one of a level's files to the game's tables
+local function add_entries(level, file_name, known_tables)
+	local file = "levels/" .. level.mod .. "/" .. level.name .. "/" .. file_name
+	local entries = Application.can_get("lua", file) and require(file)
+
+	if type(entries) == "table" then
+		for _, known_table in ipairs(known_tables) do
+			local key, table_name = known_table[1], known_table[2]
+			local game_table = _G
+
+			-- The table's path, such as "AreaDamageTemplates.templates"
+			for part in string.gmatch(table_name, "[^.]+") do
+				game_table = rawget(game_table, part)
+			end
+
+			for name, setting in pairs(entries[key] or {}) do
+				set_up_entry(table_name, name, setting)
+				game_table[name] = setting
+			end
+		end
+	end
+end
+
+for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
+	add_entries(level, "conflict_settings", CONFLICT_TABLES)
+	add_entries(level, "game_tables", GAME_TABLES)
+end
+
+-- Then each level's missions.lua, mission_templates.lua, dialogue.lua and toolcenter.lua. This is the last of vmb's
+-- files the game loads at boot: after its missions, mission templates, dialogue and patrol formations, and before its
+-- network lookups, which give each mission its network id.
+for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
+	local missions_file = "levels/" .. level.mod .. "/" .. level.name .. "/missions"
+	local missions = Application.can_get("lua", missions_file) and require(missions_file)
+
+	-- Named as the game names its own (missions.lua)
+	if type(missions) == "table" then
+		for name, mission in pairs(missions) do
+			mission.name = name
+			Missions[name] = mission
+		end
+	end
+
+	local templates_file = "levels/" .. level.mod .. "/" .. level.name .. "/mission_templates"
+	local templates = Application.can_get("lua", templates_file) and require(templates_file)
+
+	if type(templates) == "table" then
+		for name, template in pairs(templates) do
+			MissionTemplates[name] = template
+		end
+	end
+
+	local dialogue_file = "levels/" .. level.mod .. "/" .. level.name .. "/dialogue"
+	local dialogue = Application.can_get("lua", dialogue_file) and require(dialogue_file)
+
+	-- The dialogue system reads these by the level's name when the level starts
+	if type(dialogue) == "table" then
+		DialogueSettings.level_specific_load_files[level.name] = dialogue.files
+		DialogueSettings.blocked_auto_load_files[level.name] = dialogue.block_auto_load_files or nil
+	end
+
+	local achievements_file = "levels/" .. level.mod .. "/" .. level.name .. "/achievements"
+	local achievements = Application.can_get("lua", achievements_file) and require(achievements_file)
+
+	-- Timed achievements' time limits and difficulties
+	for _, achievement in ipairs(type(achievements) == "table" and achievements or {}) do
+		if achievement.time_limit then
+			local statistic = level.mod .. "_" .. level.name .. "_" .. achievement.id
+			local lowest_rank = achievement.difficulty and DifficultySettings[achievement.difficulty].rank
+			local difficulties = {}
+
+			for difficulty, settings in pairs(DifficultySettings) do
+				if not lowest_rank or settings.rank and settings.rank >= lowest_rank then
+					difficulties[difficulty] = true
+				end
+			end
+
+			QuestSettings[statistic] = achievement.time_limit
+			QuestSettings.allowed_difficulties[statistic] = difficulties
+		end
+	end
+
+	local file = "levels/" .. level.mod .. "/" .. level.name .. "/toolcenter"
+	local toolcenter = Application.can_get("lua", file) and require(file)
+
+	if toolcenter and toolcenter.settings_loaded then
+		toolcenter.settings_loaded()
+	end
+end

@@ -1,0 +1,10 @@
+# pkg needs a flat node_modules, not links into pnpm's store
+nodeLinker: hoisted
+
+# esbuild's install script checks its binary, which pkg uses. es5-ext's only prints a message.
+allowBuilds:
+  esbuild: true
+  es5-ext: false
+
+minimumReleaseAgeExclude:
+  - '@yao-pkg/pkg@6.26.3'

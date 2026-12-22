@@ -1,0 +1,35 @@
+-- <%- title %>'s entries in the game's other tables. Each of these keys adds entries to the game's table next to it:
+--
+-- area_damage_templates      AreaDamageTemplates.templates
+-- explosion_templates        ExplosionTemplates
+-- buff_templates             BuffTemplates
+-- group_buff_templates       GroupBuffTemplates
+return {
+	-- Example: a poison cloud that uses the globadier's
+	-- area_damage_templates = {
+	-- 	my_level_poison_cloud = AreaDamageTemplates.templates.globadier_area_dot_damage,
+	-- },
+	-- Example: a copy of the game's military_finish explosion
+	-- explosion_templates = {
+	-- 	my_level_finale = table.clone(ExplosionTemplates.military_finish),
+	-- },
+	-- Example: a curse that stops permanent healing, and its group buff
+	-- buff_templates = {
+	-- 	my_level_curse = {
+	-- 		buffs = {
+	-- 			{
+	-- 				name = "my_level_curse",
+	-- 				apply_buff_func = "convert_permanent_to_temporary_health",
+	-- 				max_stacks = 1,
+	-- 				perks = { "disable_permanent_heal" },
+	-- 			},
+	-- 		},
+	-- 	},
+	-- },
+	-- group_buff_templates = {
+	-- 	my_level_curse = {
+	-- 		buff_per_instance = "my_level_curse",
+	-- 		side_name = "heroes",
+	-- 	},
+	-- },
+}

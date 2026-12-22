@@ -1,0 +1,21 @@
+<%# The level plus its Lua files, including the ones the editor's bake tools write. A package that lists a missing tome won't build. -%>
+level = [
+	"<%- levelResource %>"
+]
+lua = [
+	"<%- levelDir %>/*"
+]
+<% if (hasTome) { -%>
+
+tome = [
+	"<%- levelResource %>"
+]
+<% } -%>
+<% if (banks.length > 0) { -%>
+
+wwise_dep = [
+<% for (const bank of banks) { -%>
+	"<%- bank %>"
+<% } -%>
+]
+<% } -%>

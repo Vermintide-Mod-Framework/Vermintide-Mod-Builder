@@ -1,0 +1,39 @@
+-- <%- title %>'s terror events. The level's flow starts one by its name with Force Terror Event.
+return {
+	terror_events = {
+		-- Example: a horde from the spawners with the id my_level_courtyard. The flow event comes when fewer than 5 of
+		-- the event's enemies are alive.
+		-- my_level_courtyard_horde = {
+		-- 	{
+		-- 		"event_horde",
+		-- 		composition_type = "event_small",
+		-- 		limit_spawners = 4,
+		-- 		spawner_id = "my_level_courtyard",
+		-- 	},
+		-- 	{
+		-- 		"delay",
+		-- 		duration = 10,
+		-- 	},
+		-- 	{
+		-- 		"continue_when",
+		-- 		duration = 60,
+		-- 		condition = function (t)
+		-- 			return TerrorEventUtils.spawned_during_event() < 5
+		-- 		end,
+		-- 	},
+		-- 	{
+		-- 		"flow_event",
+		-- 		flow_event_name = "my_level_courtyard_horde_done",
+		-- 	},
+		-- },
+	},
+	weighted_random_terror_events = {
+		-- Example: starts one of the terror events in the list. The numbers are their weights.
+		-- my_level_random_horde = {
+		-- 	"my_level_courtyard_horde",
+		-- 	1,
+		-- 	"my_level_gate_horde",
+		-- 	2,
+		-- },
+	},
+}
