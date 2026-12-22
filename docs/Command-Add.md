@@ -81,6 +81,8 @@ Link a folder to work on the mod's units, materials and other files in Toolcente
 
 The folder is created in `<folder>/<mod_name>` in the mod, and linked into the Content at the same path.
 
+If the folder's files use the game's assets, turn on `bundle` in the `dependencies` section of the mod's `config.json`. See [generate](Command-Generate).
+
 While working on the folder's files, keep [watch](Command-Watch) running. It builds the mod on every change and makes Toolcenter compile the files when you save them.
 
 ### Notes
