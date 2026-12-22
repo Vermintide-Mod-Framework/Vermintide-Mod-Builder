@@ -240,13 +240,14 @@ covers the area. Add a decision below when it isn't obvious from the code.
   mods.
 - `config.json` keeps each bank's `.bnk` path, relative to the mod, so `vmb update soundbank <mod>` exports every bank
   again. A bank vmb didn't export is listed without one, and update skips it.
-- A level names a sound's event, never its bank. The scans look events up in the game's `.wwise_metadata` files, which
-  list each bank's events, and follow them to the game's bank. Events only Lua names aren't followed.
-- The mod's own banks aren't found by their events. `config.json` says where they go, so nothing is guessed and nothing
-  is special-cased (the user's design, 2026-12-22). For a mod with levels, `add soundbank` lists a new bank in
-  `dependencies.include_with_levels`, so it loads with the levels. For a mod without levels, it lists it under
-  `wwise_dep` in the mod's own package, which loads at game start. The modder moves a bank between the two to change
-  when it loads. Adding a bank again leaves it where it is. `remove soundbank` takes it out of both.
+- A level names a sound's event, never its bank. The scans look events up in the `.wwise_metadata` files, the game's
+  and the mod's own, which list each bank's events, and follow them to the bank. The mod's banks and the game's are
+  found the same way: on 2026-12-22 leaving the mod's out of the scan made a level's own music bank load nowhere.
+  Events only Lua names aren't followed.
+- For a mod with levels, `add soundbank` lists a new bank in `dependencies.include_with_levels`, so it loads with the
+  levels even when only the mod's scripts play it (the user's design, 2026-12-22). For a mod without levels, it lists
+  it under `wwise_dep` in the mod's own package, which loads at game start. The modder moves a bank between the two to
+  change when it loads. Adding a bank again leaves it where it is. `remove soundbank` takes it out of both.
 - `dependencies.include_with_levels` in `config.json` adds what the scan can't find to `levels.package`. The mod's own
   package is for what loads at game start.
 

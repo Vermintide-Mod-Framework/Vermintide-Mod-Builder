@@ -304,7 +304,7 @@ test('the levels package lists the banks the levels play sounds from', async () 
     assert.doesNotMatch(read(modDir, LEVELS_PACKAGE), /wwise/);
 });
 
-test("the levels package lists the mod's own banks from include_with_levels, not from the events the levels play", async () => {
+test("the levels package lists the mod's own banks the levels play, as it does the game's", async () => {
     writeFiles(modDir, {
         [`${WORLD_A}.level`]: '"Play_beep"',
         [`wwise/${MOD}/beeps.wwise_metadata`]: 'banks = {\n\tbeeps = {\n\t\tevents = [ "Play_beep" ]\n\t}\n}\n',
@@ -313,8 +313,9 @@ test("the levels package lists the mod's own banks from include_with_levels, not
     });
 
     await levelsPackage.write(MOD, false);
-    assert.doesNotMatch(read(modDir, LEVELS_PACKAGE), /beeps/);
+    assert.match(read(modDir, LEVELS_PACKAGE), new RegExp(`\\nwwise_dep = \\[\\n\\t"wwise/${MOD}/beeps"\\n\\]\\n`));
 
+    // Listed in include_with_levels as well, it's listed once
     writeFiles(modDir, {
         'config.json': JSON.stringify({
             levels: { level_a: {}, level_b: {} },

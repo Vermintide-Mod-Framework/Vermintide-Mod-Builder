@@ -190,7 +190,7 @@ export function resourcesUsed(modName, names, sourceRoots, cache = newScanCache(
     const { listings } = cache;
     const found = new Map();
     const queue = [];
-    const eventBanks = _eventBanks(sourceRoots, cache);
+    const eventBanks = _eventBanks(modName, sourceRoots, cache);
 
     const use = source => {
         const key = source.relative.toLowerCase();
@@ -446,7 +446,8 @@ function _filesUsed(modName, modFiles, sourceRoots, cache, settings) {
         _filesNamed(pattern, sourceRoots, listings).forEach(use);
     }
 
-    const eventBanks = _eventBanks(sourceRoots, cache);
+    // The mod's own banks are the mod's files, but their events can lead to it
+    const eventBanks = _eventBanks(modName, sourceRoots, cache);
 
     while (queue.length > 0) {
         const file = queue.pop();
@@ -574,18 +575,20 @@ function _banksFor(words, eventBanks) {
     return banks;
 }
 
-// Sound event name -> the game's banks that have it, as resource paths. Read from the .wwise_metadata files at the top
-// of each source folder's wwise folder, like the Content's wwise/project.wwise_metadata, which list each bank's events.
-// The mod's own banks aren't in it: config.json says which of them load with the levels. Worked out once per scan
-// cache.
-function _eventBanks(sourceRoots, cache) {
+// Sound event name -> the banks that have it, as resource paths. Read from the .wwise_metadata files, which list each
+// bank's events: those at the top of each source folder's wwise folder, like the Content's
+// wwise/project.wwise_metadata, and the mod's own in wwise/<mod>. Worked out once per scan cache.
+function _eventBanks(modName, sourceRoots, cache) {
     if (cache.eventBanks) {
         return cache.eventBanks;
     }
 
     const eventBanks = new Map();
     const seen = new Set();
-    const folders = sourceRoots.map(root => ({ root, dir: 'wwise' }));
+    const folders = [
+        { root: config.modDir(modName), dir: `wwise/${modName}` },
+        ...sourceRoots.map(root => ({ root, dir: 'wwise' }))
+    ];
 
     for (const { root, dir } of folders) {
         for (const fileName of _listing(path.combine(root, dir), cache.listings)) {
