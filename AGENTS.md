@@ -129,10 +129,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - That list comes from the same scan as `sources.txt`, plus the mod's own files and the Modding Tools' `core`. It
   doesn't follow `.texture` files, which name their source image, or the editors' own files, which name preview files.
   A unit's `.flow` isn't listed, since it's compiled into the unit.
-- An `include_with_levels` entry is listed in `levels.package` even when the mod's own package or a loaded game package
-  has it. `config.json` asked for it there (the user, 2026-12-22).
-- What the scan finds that the mod's own package already loads stays out of `levels.package`, so it isn't in two
-  packages.
+- An `include_with_levels` entry is listed in an externalized `levels.package` even when a loaded game package has it.
+- Whatever the mod's own package lists stays out of `levels.package`, `include_with_levels` entries too. The compiler
+  builds a resource two packages list into both bundles, so it would ship twice (built and checked, 2026-12-22). The
+  user had `include_with_levels` win over the mod's package, and dropped it once that was found.
 - `vmb remove` goes by `config.json` and updates it last, so a failed remove can be run again. It keeps the level's
   folder and the Content's link to it. It runs generate afterwards.
 
