@@ -142,18 +142,15 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - Toolcenter's compiler only sees changes in a linked folder when the link is made again. Watch makes the links again
   on every change, and `vmb link` does it on its own. Generate doesn't touch them.
 - A link nothing needs is deleted: `levels/<mod>` once the mod has no levels, `wwise/<mod>` once it has no levels and
-  no banks, and another folder's once `links` no longer names it. Remove, link and watch do it. Link and watch also
+  no banks, and the link of a folder once `links` no longer lists it. Remove, link and watch do it. Link and watch also
   delete vmb's links to a mod that's gone from the mods folder, since the level editor crashes on them. vmb only
-  deletes its own links: `<folder>/<name>` in a folder at the top of the Content, pointing at that folder of `<name>`
-  in the current mods folder. Links to anywhere else are someone else's.
-- `links` in `config.json` lets a mod with no levels, like one that adds enemies, work on its files in Toolcenter's
-  tools (2026-12-22). Each folder in it links `<folder>/<mod>` the way levels are linked, so the files have the same
-  paths in the game and the Content. It only takes folders at the top of the Content, and not `levels` or `wwise`. A
-  config list, not every `<folder>/<mod>` the mod has, since Toolcenter compiles whatever a link leads to, and a linked
-  `resource_packages/<mod>` would have it compile the mod's packages without the mod's scripts. `vmb add link` makes
-  the folder, lists it and links it. `vmb remove link` deletes the link and unlists the folder, and keeps the mod's
-  `<folder>/<mod>`. Taking the folder out of `links` by hand and running link deletes the link too.
-- The scans need no change for it: a file reached through any link into the mod counts as the mod's, by its real path.
+  deletes its own links: a link `<folder>/<name>` in the Content that leads to the same folder of the mod `<name>` in
+  the current mods folder. Links to anywhere else are someone else's.
+- `links` in `config.json` lists folders at the top of the Content, as the user designed it (2026-12-22). For each
+  one, the Content gets a link `<folder>/<mod>` that leads to the same folder in the mod, as for levels, so the files
+  have the same paths in the game and the Content. `levels` and `wwise` aren't allowed, since vmb links those itself.
+  `vmb add link` makes the mod's folder, lists it and links it. `vmb remove link` deletes the link and takes the folder
+  out of `links`, and keeps the mod's folder.
 - `vmb_levels.lua` records each level's mods folder. Generate, link and watch take a level out of the Content when its
   mod's folder is gone or its `config.json` no longer lists it. They only do this for levels of the current mods folder,
   so several mods folders can share one Content.

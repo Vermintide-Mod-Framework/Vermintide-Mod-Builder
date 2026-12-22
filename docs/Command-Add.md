@@ -75,7 +75,7 @@ Adding a bank that's already in the mod replaces it. After changing banks in Wwi
 
 ### Links
 
-`<folder>` - a folder at the top of the Content, like `units`, `materials` or `textures`. Not `levels` or `wwise`, which vmb links for levels and sound banks.
+`<folder>` - a folder at the top of the Content, like `units` or `materials`. Not `levels` or `wwise`, which vmb links for levels and sound banks.
 
 vmb makes a link `<folder>/<mod_name>` in the Content that leads to the same folder in the mod. It makes that folder in the mod if it isn't there, and adds `<folder>` to `links` in the mod's `config.json`.
 
