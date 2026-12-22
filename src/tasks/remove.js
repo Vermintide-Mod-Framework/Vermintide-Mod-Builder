@@ -4,12 +4,14 @@ import * as cl from '../modules/cl.js';
 
 import * as modTools from '../tools/mod_tools.js';
 import * as levelAdder from '../tools/level_adder.js';
+import * as links from '../tools/links.js';
 import * as modGenerate from '../tools/mod_generate.js';
 import * as soundbank from '../tools/soundbank.js';
 
 const KINDS = {
     level: removeLevel,
-    soundbank: removeSoundbank
+    soundbank: removeSoundbank,
+    link: removeLink
 };
 
 // Undoes vmb add
@@ -49,6 +51,14 @@ async function removeLevel(modName, levelName) {
 
     // levels.package and sources.txt follow what's left
     for (const line of await modGenerate.generateMod(modName)) {
+        print.log(line);
+    }
+}
+
+async function removeLink(modName, folder) {
+    await modTools.getContentDir();
+
+    for (const line of links.removeLink(modName, folder)) {
         print.log(line);
     }
 }

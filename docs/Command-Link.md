@@ -15,5 +15,6 @@ Run it:
 
 - [watch](Command-Watch) runs it every time a mod's files change.
 - Only mods with levels or links in `config.json` are linked. A mod with sound banks and no levels keeps the `wwise/<mod_name>` link that [add](Command-Add) made.
-- A link a mod no longer needs is deleted: `levels/<mod_name>` once the mod has no levels, `wwise/<mod_name>` once it has no levels and no sound banks, and another folder's once it's no longer in `links`. So are the links of mods that are gone.
+- A link a mod no longer needs is deleted: `levels/<mod_name>` once the mod has no levels, and `wwise/<mod_name>` once it has no levels and no sound banks. So are those links of mods that are gone.
+- The links of a mod's `links` are only deleted by [remove](Command-Remove). Remove them before you delete or move the mod's folder.
 - Needs the Modding Tools Content.

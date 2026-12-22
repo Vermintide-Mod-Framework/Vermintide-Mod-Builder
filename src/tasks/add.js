@@ -101,7 +101,7 @@ async function addLink(modName, args) {
     }
 
     print.log(
-        `\nPut the mod's ${folder} under ${folder}/${modName} in the mod. In Toolcenter they're in ${folder}/${modName} too. ` +
-            `Run vmb watch ${modName} while you work on them, so Toolcenter compiles your saves.`
+        `\nThe folder has the same path in Toolcenter. ` +
+            `Run vmb watch ${modName} while you work on its files, so Toolcenter compiles your saves.`
     );
 }

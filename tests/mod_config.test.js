@@ -69,7 +69,7 @@ test('write and read give back the same config', () => {
     const settings = {
         levels: { a: {}, b: {} },
         soundbanks: { beeps: {} },
-        links: ['units'],
+        links: ['units/my_rat'],
         ignored_dirs: ['art'],
         dependencies: {
             bundle: true,
