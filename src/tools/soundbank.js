@@ -129,6 +129,7 @@ export function addSoundbank(toolsDir, modName, bankName, bankFile) {
 
     // The file is kept relative to the mod's folder, so the mod can move with its Wwise project
     const settings = modConfig.read(modName);
+    const isNew = !settings.soundbanks[bankName];
     const file = path.fix(path.relative(config.modDir(modName), bankFile));
 
     if (settings.soundbanks[bankName]?.file !== file) {
@@ -140,13 +141,19 @@ export function addSoundbank(toolsDir, modName, bankName, bankFile) {
     const resource = _resource(modName, bankName);
     const modPackage = modPaths.modPackage(modName);
 
-    // A mod with levels gets the bank in levels.package from vmb generate, which finds the banks its levels play
-    if (Object.keys(settings.levels).length > 0) {
-        done.push(`To load the bank when the game starts, list it under wwise_dep in "${modPackage}".`);
-    } else if (!fs.existsSync(modPackage)) {
-        done.push(`Left out the mod's package: there is no "${modPackage}"`);
-    } else if (packageFile.addToList(modPackage, 'wwise_dep', resource)) {
-        done.push(`Listed the bank in "${modPackage}"`);
+    // A new bank loads with the levels in a mod that has them, and when the game starts in a mod that doesn't. A bank
+    // that's added again stays where the modder put it.
+    if (isNew) {
+        if (Object.keys(settings.levels).length > 0) {
+            settings.dependencies.include_with_levels = [...modConfig.includeWithLevels(modName), resource];
+            modConfig.write(modName, settings);
+            done.push(`Listed the bank in include_with_levels in "${modConfig.filePath(modName)}"`);
+            done.push(`To load the bank when the game starts instead, move it to wwise_dep in "${modPackage}".`);
+        } else if (!fs.existsSync(modPackage)) {
+            done.push(`Left out the mod's package: there is no "${modPackage}"`);
+        } else if (packageFile.addToList(modPackage, 'wwise_dep', resource)) {
+            done.push(`Listed the bank in "${modPackage}"`);
+        }
     }
 
     links.linkSoundbanks(modName, done);
@@ -183,6 +190,13 @@ export function removeSoundbank(modName, bankName) {
     }
 
     // Last, so a failure above can be retried with vmb remove soundbank
+    const includeWithLevels = modConfig.includeWithLevels(modName);
+
+    if (includeWithLevels.includes(resource)) {
+        settings.dependencies.include_with_levels = includeWithLevels.filter(entry => entry !== resource);
+        done.push(`Removed the bank from include_with_levels in "${modConfig.filePath(modName)}"`);
+    }
+
     delete settings.soundbanks[bankName];
     modConfig.write(modName, settings);
     done.push(`Removed the bank from "${modConfig.filePath(modName)}"`);

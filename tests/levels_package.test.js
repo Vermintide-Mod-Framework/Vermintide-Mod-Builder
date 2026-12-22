@@ -304,6 +304,28 @@ test('the levels package lists the banks the levels play sounds from', async () 
     assert.doesNotMatch(read(modDir, LEVELS_PACKAGE), /wwise/);
 });
 
+test("the levels package lists the mod's own banks from include_with_levels, not from the events the levels play", async () => {
+    writeFiles(modDir, {
+        [`${WORLD_A}.level`]: '"Play_beep"',
+        [`wwise/${MOD}/beeps.wwise_metadata`]: 'banks = {\n\tbeeps = {\n\t\tevents = [ "Play_beep" ]\n\t}\n}\n',
+        [`wwise/${MOD}/beeps.wwise_dep`]: `win32 = { banks = [ "wwise/${MOD}/beeps" ] }\n`,
+        [`wwise/${MOD}/beeps.wwise_bank`]: 'bank'
+    });
+
+    await levelsPackage.write(MOD, false);
+    assert.doesNotMatch(read(modDir, LEVELS_PACKAGE), /beeps/);
+
+    writeFiles(modDir, {
+        'config.json': JSON.stringify({
+            levels: { level_a: {}, level_b: {} },
+            dependencies: { include_with_levels: [`wwise/${MOD}/beeps`] }
+        })
+    });
+
+    await levelsPackage.write(MOD, false);
+    assert.match(read(modDir, LEVELS_PACKAGE), new RegExp(`\\nwwise_dep = \\[\\n\\t"wwise/${MOD}/beeps"\\n\\]\\n`));
+});
+
 test('include_with_levels entries go in the levels package, and one that names nothing is an error', async () => {
     writeFiles(modDir, {
         'config.json': JSON.stringify({

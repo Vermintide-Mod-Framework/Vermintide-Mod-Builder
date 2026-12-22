@@ -69,7 +69,7 @@ To load a game package together with the mod's levels, add the game package to `
         "packages": ["resource_packages/levels/inn"]
     }
 
-If the levels need an asset that isn't in `levels.package`, like a unit or a sound bank the mod's scripts use during a level, add the asset to `include_with_levels` in the `dependencies` section. Do the same if the game crashes with "Resource not loaded" for an asset the levels use:
+If the levels need an asset that isn't in `levels.package`, like a unit the mod's scripts spawn during a level, add the asset to `include_with_levels` in the `dependencies` section. Do the same if the game crashes with "Resource not loaded" for an asset the levels use:
 
     "dependencies": {
         "include_with_levels": ["units/props/barrel_01", "wwise/level_magnus_tower"]

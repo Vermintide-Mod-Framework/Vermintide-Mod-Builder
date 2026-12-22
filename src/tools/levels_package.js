@@ -167,8 +167,8 @@ export function remove(modName) {
     return true;
 }
 
-// The levels and their tomes, the banks they play sounds from, and include_with_levels. Each brings what it uses.
-// Banks are listed because a level names its sounds' events, not their banks.
+// The levels and their tomes, the game's banks they play sounds from, and include_with_levels. Each brings what it uses.
+// The game's banks are listed because a level names its sounds' events, not their banks.
 async function _withDependencies(modName, levels, entries, cache) {
     const modDir = config.modDir(modName);
     const modPackage = _readLists(modPaths.modPackage(modName));
