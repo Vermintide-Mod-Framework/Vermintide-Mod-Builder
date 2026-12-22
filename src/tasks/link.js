@@ -41,6 +41,7 @@ export default async function taskLink() {
             if (!hasLinks && named) {
                 print.log(
                     `${modName} has nothing to link. Add a level with vmb add level ${modName} <level_name>, ` +
+                        `a sound bank with vmb add soundbank ${modName} <file_path>, ` +
                         `or a folder with vmb add link ${modName} <folder>.`
                 );
             }
