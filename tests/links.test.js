@@ -50,33 +50,30 @@ test('relink makes the links again, so Toolcenter notices changes', () => {
     assert.equal(linkTarget(`levels/${MOD}`), `${modDir}/levels/${MOD}`.toLowerCase());
 });
 
-test('relink deletes the links of a mod without levels', () => {
-    writeFiles(modDir, { [`wwise/${MOD}/beeps.bnk`]: '' });
-    fs.mkdirSync(`${content}/wwise`);
+test('relink deletes the levels link of a mod without levels', () => {
     addLevel();
-    assert.ok(exists(content, `wwise/${MOD}`));
 
     modConfig.write(MOD, { levels: {} });
-    assert.deepEqual(links.relink(MOD), {
-        hasLinks: false,
-        done: [`Deleted the link "${content}/levels/${MOD}"`, `Deleted the link "${content}/wwise/${MOD}"`]
-    });
+    assert.deepEqual(links.relink(MOD), { hasLinks: false, done: [`Deleted the link "${content}/levels/${MOD}"`] });
     assert.ok(!fs.existsSync(`${content}/levels/${MOD}`));
-    assert.ok(!fs.existsSync(`${content}/wwise/${MOD}`));
     assert.ok(exists(modDir, `levels/${MOD}/${LEVEL}/world.level`));
 
     assert.deepEqual(links.relink(MOD), { hasLinks: false, done: [] });
 });
 
-test('relink keeps the sound bank link of a mod with banks and no levels', () => {
+test('relink links the sound banks of a mod that has them, with or without levels', () => {
     writeFiles(modDir, { [`wwise/${MOD}/beeps.bnk`]: '' });
     fs.mkdirSync(`${content}/wwise`);
-    addLevel();
 
-    modConfig.write(MOD, { levels: {}, soundbanks: { beeps: { file: 'beeps.bnk' } } });
-    links.relink(MOD);
+    // Without banks in config.json, the folder isn't linked
+    assert.deepEqual(links.relink(MOD), { hasLinks: false, done: [] });
 
-    assert.ok(!fs.existsSync(`${content}/levels/${MOD}`));
+    modConfig.write(MOD, { soundbanks: { beeps: { file: 'beeps.bnk' } } });
+
+    assert.deepEqual(links.relink(MOD), {
+        hasLinks: true,
+        done: [`Linked "${content}/wwise/${MOD}" to "${modDir}/wwise/${MOD}"`, `Linked ${MOD}`]
+    });
     assert.equal(linkTarget(`wwise/${MOD}`), `${modDir}/wwise/${MOD}`.toLowerCase());
 });
 

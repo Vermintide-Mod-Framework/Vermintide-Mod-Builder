@@ -7,7 +7,7 @@ import * as modTools from '../tools/mod_tools.js';
 import * as links from '../tools/links.js';
 
 // Makes the mods' links in the Content again, and deletes the ones nothing needs. Removes the levels that are gone
-// from the Content. Without mod names, links every mod that has levels or links in its config.json.
+// from the Content. Without mod names, links every mod that has levels, sound banks or links in its config.json.
 export default async function taskLink() {
     let exitCode = 0;
     const named = cl.getPlainArgs().length > 0;

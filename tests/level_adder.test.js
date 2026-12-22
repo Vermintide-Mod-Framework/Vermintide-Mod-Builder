@@ -497,15 +497,6 @@ test('generate makes again what the Content lost, apart from the links', () => {
     assert.equal(done.length, 1);
 });
 
-test("generate links the mod's own sound banks too", () => {
-    writeFiles(modDir, { [`wwise/${MOD}/bank.bnk`]: 'bank' });
-    fs.mkdirSync(content + '/wwise');
-    addLevel();
-
-    assert.equal(linkTarget(`wwise/${MOD}`), `${modDir}/wwise/${MOD}`.toLowerCase());
-    assert.ok(exists(content, `wwise/${MOD}/bank.bnk`));
-});
-
 test('a real folder where a link goes is an error', () => {
     fs.mkdirSync(content + `/levels/${MOD}`);
 
