@@ -61,7 +61,7 @@ test('relink deletes the levels link of a mod without levels', () => {
     assert.deepEqual(links.relink(MOD), { hasLinks: false, done: [] });
 });
 
-test('relink links the sound banks of a mod that has them, with or without levels', () => {
+test('relink links the sound banks of a mod that lists them in config.json', () => {
     writeFiles(modDir, { [`wwise/${MOD}/beeps.bnk`]: '' });
     fs.mkdirSync(`${content}/wwise`);
 

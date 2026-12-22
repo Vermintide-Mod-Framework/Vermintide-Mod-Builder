@@ -129,7 +129,7 @@ export function packageName(modName) {
 
 // Writes levels.package only if it changed, so vmb watch doesn't see a change that isn't there. With externalize, it
 // also returns the packages in config.json that the game doesn't have.
-// What the mod's own package lists is left out. A resource two packages list is built into both bundles.
+// What the mod's own package lists is left out, since a resource two packages list would ship in both bundles.
 export async function write(modName, externalize, cache = sources.newScanCache()) {
     const levels = _levels(modName);
     const entries = modConfig.includeWithLevels(modName);

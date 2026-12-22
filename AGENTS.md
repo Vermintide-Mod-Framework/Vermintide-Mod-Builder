@@ -131,8 +131,7 @@ covers the area. Add a decision below when it isn't obvious from the code.
   A unit's `.flow` isn't listed, since it's compiled into the unit.
 - An `include_with_levels` entry is listed in an externalized `levels.package` even when a loaded game package has it.
 - Whatever the mod's own package lists stays out of `levels.package`, `include_with_levels` entries too. The compiler
-  builds a resource two packages list into both bundles, so it would ship twice (built and checked, 2026-12-22). The
-  user had `include_with_levels` win over the mod's package, and dropped it once that was found.
+  builds a resource two packages list into both bundles, so it would ship twice (built and checked, 2026-12-22).
 - `vmb remove` goes by `config.json` and updates it last, so a failed remove can be run again. It keeps the level's
   folder and the Content's link to it. It runs generate afterwards.
 
@@ -144,12 +143,12 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - Toolcenter's compiler only sees changes in a linked folder when the link is made again. Watch makes the links again
   on every change, and `vmb link` does it on its own. Generate doesn't touch them.
 - A mod needs a link `<folder>/<mod>` for each folder `config.json` says it uses: `levels` for its levels, `wwise` for
-  its sound banks, and each folder in `links`. Levels aren't needed for the rest to work (the user, 2026-12-22). Link
-  and watch make those links. Remove, link and watch delete the mod's other links.
+  its sound banks, and each folder in `links`. Each link depends only on its own entry, so a mod without levels gets
+  its banks and folders linked too. Link and watch make those links. Remove, link and watch delete the mod's other links.
 - Link and watch also delete vmb's links to a mod that's gone from the mods folder, since the level editor crashes on
   them. vmb only deletes its own links: a link `<folder>/<name>` in the Content that leads to the same folder of the
   mod `<name>` in the current mods folder. Links to anywhere else are someone else's.
-- `links` in `config.json` lists folders at the top of the Content, as the user designed it (2026-12-22). For each
+- `links` in `config.json` lists folders at the top of the Content. For each
   one, the Content gets a link `<folder>/<mod>` that leads to the same folder in the mod, as for levels, so the files
   have the same paths in the game and the Content. `levels` and `wwise` aren't allowed, since vmb links those itself.
   `vmb add link` makes the mod's folder, lists it and links it. `vmb remove link` takes the folder out of `links`, and
@@ -196,9 +195,9 @@ covers the area. Add a decision below when it isn't obvious from the code.
   `world_spawn_zones.lua`, so the names are used as they are, the same in Toolcenter and the game. `toolcenter.lua`
   has no function for conflict settings.
 - The tables are only those the game looks entries up in by name: `conflict_directors`, `horde_compositions`,
-  `horde_compositions_pacing`, `horde_wave_compositions` and `patrol_formations` (2026-12-17). The user had the others
-  removed. A director's horde, pacing, intensity, boss, specials, roaming and pack spawning settings are only read from
-  the director, so they go straight into it. `PackDistributions` is only read under a fixed name
+  `horde_compositions_pacing`, `horde_wave_compositions` and `patrol_formations` (2026-12-17). A director's horde,
+  pacing, intensity, boss, specials, roaming and pack spawning settings are only read from the director, so they go
+  straight into it. `PackDistributions` is only read under a fixed name
   (`spawn_zone_baker.lua`). The game builds the dice of horde and pack spawning settings only for those in its named
   tables, so vmb and Custom Missions build them for a director's own when they set up the director.
 - A level's entries in the game's other tables are in its `game_tables.lua`, in the same form (2026-12-17). For now it
@@ -242,10 +241,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
   again. A bank vmb didn't export is listed without one, and update skips it.
 - A level names a sound's event, never its bank. The scans look events up in the `.wwise_metadata` files, the game's
   and the mod's own, which list each bank's events, and follow them to the bank. The mod's banks and the game's are
-  found the same way: on 2026-12-22 leaving the mod's out of the scan made a level's own music bank load nowhere.
+  found the same way, so a bank that only a level plays, like its music, loads with the levels without being listed.
   Events only Lua names aren't followed.
 - For a mod with levels, `add soundbank` lists a new bank in `dependencies.include_with_levels`, so it loads with the
-  levels even when only the mod's scripts play it (the user's design, 2026-12-22). For a mod without levels, it lists
+  levels even when only the mod's scripts play it. For a mod without levels, it lists
   it under `wwise_dep` in the mod's own package, which loads at game start. The modder moves a bank between the two to
   change when it loads. Adding a bank again leaves it where it is. `remove soundbank` takes it out of both.
 - `dependencies.include_with_levels` in `config.json` adds what the scan can't find to `levels.package`. The mod's own
