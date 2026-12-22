@@ -66,27 +66,14 @@ export function removeLink(modName, folder) {
     return done;
 }
 
-// Makes the mod's links in the Content again: levels/<mod> for a mod with levels in config.json, wwise/<mod> for a mod
-// with sound banks in it, and every folder in its links. Deletes the links the mod no longer needs. Returns whether the
+// Makes the mod's links in the Content again, one for each folder it needs, and deletes the others. Returns whether the
 // mod has anything to link, and a list of messages.
 export function relink(modName) {
     const done = [];
-    const settings = modConfig.read(modName);
-    const hasLevels = Object.keys(settings.levels).length > 0;
-    const hasSoundbanks = Object.keys(settings.soundbanks).length > 0;
-    const links = modConfig.links(modName);
+    const folders = _neededFolders(modName);
     let linked = false;
 
-    if (hasLevels) {
-        linked = linkLevels(modName, done);
-    }
-
-    if (hasSoundbanks) {
-        linked = _linkIfThere(modName, `wwise/${modName}`, done) || linked;
-    }
-
-    for (const folder of links) {
-        _checkFolder(folder);
+    for (const folder of folders) {
         linked = _linkIfThere(modName, `${folder}/${modName}`, done) || linked;
     }
 
@@ -96,7 +83,22 @@ export function relink(modName) {
         done.push(`Linked ${modName}`);
     }
 
-    return { hasLinks: hasLevels || hasSoundbanks || links.length > 0, done };
+    return { hasLinks: folders.length > 0, done };
+}
+
+// The folders the mod needs linked into the Content, from config.json: levels for its levels, wwise for its sound banks,
+// and the folders in its links
+function _neededFolders(modName) {
+    const settings = modConfig.read(modName);
+    const links = modConfig.links(modName);
+
+    links.forEach(_checkFolder);
+
+    return [
+        ...(Object.keys(settings.levels).length > 0 ? ['levels'] : []),
+        ...(Object.keys(settings.soundbanks).length > 0 ? ['wwise'] : []),
+        ...links
+    ];
 }
 
 // Links the mod's levels/<mod>. Returns whether it was linked.
@@ -111,25 +113,13 @@ export function linkSoundbanks(modName, done) {
     }
 }
 
-// Deletes the mod's links in the Content that nothing in config.json needs: levels/<mod> once the mod has no levels,
-// wwise/<mod> once it has no sound banks, and another folder's once the links no longer name it. A dangling link
-// crashes the level editor, so the mod's folder can then be deleted.
+// Deletes the mod's links in the Content to folders it no longer needs. A dangling link crashes the level editor, so the
+// mod's folder can then be deleted.
 export function unlinkUnused(modName, done) {
-    const settings = modConfig.read(modName);
-    const hasLevels = Object.keys(settings.levels).length > 0;
-    const hasSoundbanks = Object.keys(settings.soundbanks).length > 0;
-    const links = modConfig.links(modName);
-
-    if (!hasLevels) {
-        _unlinkFolder(modName, `levels/${modName}`, done);
-    }
-
-    if (!hasSoundbanks) {
-        _unlinkFolder(modName, `wwise/${modName}`, done);
-    }
+    const folders = _neededFolders(modName);
 
     for (const folder of _contentFolders()) {
-        if (!OWN_FOLDERS.includes(folder) && !links.includes(folder)) {
+        if (!folders.includes(folder)) {
             _unlinkFolder(modName, `${folder}/${modName}`, done);
         }
     }

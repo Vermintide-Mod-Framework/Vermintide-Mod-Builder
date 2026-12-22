@@ -143,10 +143,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
   Modding Tools and leaves out its link.
 - Toolcenter's compiler only sees changes in a linked folder when the link is made again. Watch makes the links again
   on every change, and `vmb link` does it on its own. Generate doesn't touch them.
-- Each link follows only what it's for: `levels/<mod>` the mod's levels, `wwise/<mod>` its sound banks, and each folder
-  in `links` its entry. Levels aren't needed for the rest to work (the user, 2026-12-22).
-- A link nothing needs is deleted: `levels/<mod>` once the mod has no levels, `wwise/<mod>` once it has no banks, and
-  the link of a folder once `links` no longer lists it. Remove, link and watch do it. Link and watch also
+- A mod needs a link `<folder>/<mod>` for each folder `config.json` says it uses: `levels` for its levels, `wwise` for
+  its sound banks, and each folder in `links`. Levels aren't needed for the rest to work (the user, 2026-12-22). Link
+  and watch make those links, and every other link of the mod is deleted by the same rule. Remove, link and watch
+  delete them. Link and watch also
   delete vmb's links to a mod that's gone from the mods folder, since the level editor crashes on them. vmb only
   deletes its own links: a link `<folder>/<name>` in the Content that leads to the same folder of the mod `<name>` in
   the current mods folder. Links to anywhere else are someone else's.
