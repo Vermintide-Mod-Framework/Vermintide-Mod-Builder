@@ -40,6 +40,33 @@ export function addLink(modName, folder) {
     return done;
 }
 
+// Deletes the link of a folder in the links in config.json, and takes the folder out of them. Keeps the mod's
+// <folder>/<mod>. Returns a list of messages.
+export function removeLink(modName, folder) {
+    const done = [];
+    const links = modConfig.links(modName);
+
+    if (!links.includes(folder)) {
+        throw new Error(`${modName} has no link "${folder}" in its ${modConfig.CONFIG_FILE}`);
+    }
+
+    _unlinkFolder(modName, `${folder}/${modName}`, done);
+
+    // Last, so a failure above can be retried with vmb remove link
+    const settings = modConfig.read(modName);
+    settings.links = links.filter(link => link !== folder);
+    modConfig.write(modName, settings);
+    done.push(`Removed "${folder}" from the links in "${modConfig.filePath(modName)}"`);
+
+    const modFolder = modPaths.modPath(modName, `${folder}/${modName}`);
+
+    if (fs.existsSync(modFolder)) {
+        done.push(`Kept the folder "${modFolder}". Delete it if you don't need it.`);
+    }
+
+    return done;
+}
+
 // Makes the mod's links in the Content again: levels/<mod> and wwise/<mod> for a mod with levels in config.json, and
 // every folder in its links. Deletes the links the mod no longer needs. Returns whether the mod has anything to link,
 // and a list of messages.

@@ -83,7 +83,7 @@ Keep the files in the mod's `<folder>/<mod_name>`, and open and save them there 
 
 While working on them, keep [watch](Command-Watch) running, so Toolcenter compiles what you save.
 
-To stop linking a folder, take it out of `links` in `config.json` and run [link](Command-Link). The folder stays in the mod.
+To stop linking a folder, use [remove](Command-Remove). The folder stays in the mod.
 
 ### Notes
 

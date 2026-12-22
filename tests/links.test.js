@@ -212,3 +212,18 @@ test("removeBrokenLinks deletes vmb's links of any folder to mods that are gone"
     ]);
     assert.ok(!isLinkThere(`${content}/units/gone`));
 });
+
+test("removeLink deletes the link and takes the folder out of links, and keeps the mod's folder", () => {
+    links.addLink(MOD, 'units');
+
+    assert.deepEqual(links.removeLink(MOD, 'units'), [
+        `Deleted the link "${content}/units/${MOD}"`,
+        `Removed "units" from the links in "${modDir}/config.json"`,
+        `Kept the folder "${modDir}/units/${MOD}". Delete it if you don't need it.`
+    ]);
+    assert.deepEqual(modConfig.links(MOD), []);
+    assert.ok(!isLinkThere(`${content}/units/${MOD}`));
+    assert.ok(exists(modDir, `units/${MOD}`));
+
+    assert.throws(() => links.removeLink(MOD, 'units'), /test_mod has no link "units" in its config\.json/);
+});
