@@ -10,11 +10,11 @@ Add a level, a sound bank or a linked folder to a mod.
 
 `vmb add soundbank` adds a sound bank made in Wwise to the mod.
 
-`vmb add link` links one of the mod's folders into the Content, so you can work on what's in it with Toolcenter's tools, like the mod's own enemies in `units`.
+`vmb add link` links one of the mod's folders into the Content, so you can work on its files with Toolcenter's tools.
 
 All of them need the Modding Tools Content to be installed.
 
-Other types of assets (models, textures, materials, units, etc.) are made with the Modding Tools directly.
+Other types of assets (models, textures, materials, units, etc.) can be added through the Modding Tools directly.
 
 ### Levels
 
@@ -77,7 +77,7 @@ Adding a bank that's already in the mod replaces it. After changing banks in Wwi
 
 `<folder>` - a folder at the top of the Content, like `units`, `materials` or `textures`. Not `levels` or `wwise`, which vmb links for levels and sound banks.
 
-The mod's `<folder>/<mod_name>` is linked to `<folder>/<mod_name>` in the Content. vmb makes the folder in the mod if it isn't there, and adds `<folder>` to `links` in the mod's `config.json`.
+vmb makes a link `<folder>/<mod_name>` in the Content that leads to the same folder in the mod. It makes that folder in the mod if it isn't there, and adds `<folder>` to `links` in the mod's `config.json`.
 
 Keep the files in the mod's `<folder>/<mod_name>`, and open and save them there in Toolcenter. They have the same paths in the game and in the Content, so the mod's packages and the levels that use them work in both.
 

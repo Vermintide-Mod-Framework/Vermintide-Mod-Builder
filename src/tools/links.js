@@ -7,7 +7,7 @@ import * as modPaths from './mod_paths.js';
 
 // The mods' links in the Content. Each is a junction <folder>/<mod> to the same folder in the mod, so the level editor
 // and Toolcenter work on the mod's files directly. vmb links levels/<mod> for a mod's levels and wwise/<mod> for its
-// sound banks. The links in config.json name more folders of the Content's top level, like units for a mod's enemies.
+// sound banks. The links in config.json name more folders of the Content's top level.
 //
 // The Content folder comes from config: call modTools.getContentDir() first.
 
