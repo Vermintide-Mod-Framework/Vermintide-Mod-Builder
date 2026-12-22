@@ -14,7 +14,7 @@ Add a level, a sound bank or a linked folder to a mod.
 
 All of them need the Modding Tools Content to be installed.
 
-Other types of assets (models, textures, materials, units, etc.) can be added through the Modding Tools directly.
+Other types of assets (models, textures, materials, units, etc.) are made in Toolcenter. Keep them in `levels/<mod_name>`, or in a folder linked with `vmb add link`.
 
 ### Levels
 
