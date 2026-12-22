@@ -81,8 +81,6 @@ vmb makes a link `<folder>/<mod_name>` in the Content that leads to the same fol
 
 While working on the folder's files, keep [watch](Command-Watch) running, so Toolcenter compiles what you save.
 
-To stop linking a folder, use [remove](Command-Remove). The folder stays in the mod.
-
 ### Notes
 
 - A new level also gets added to the mod's script, package and localization file. If vmb can't add to the script or the localization file, it leaves the file as it is and prints the lines to add yourself.
