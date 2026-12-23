@@ -239,7 +239,11 @@ function _pictures(modName, levelName) {
         {
             picture: `${levelDir}/small_level_image`,
             material: names.smallLevelImageMaterial,
-            entries: [{ name: names.smallLevelImage, shader: GUI_SHADER }]
+            // The masked one is for the lobby browser's list
+            entries: [
+                { name: names.smallLevelImage, shader: GUI_SHADER },
+                { name: `${names.smallLevelImage}_masked`, shader: GUI_MASKED_SHADER }
+            ]
         },
         {
             picture: `${levelDir}/loading_screen`,
