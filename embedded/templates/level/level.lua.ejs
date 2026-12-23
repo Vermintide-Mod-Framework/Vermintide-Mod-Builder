@@ -9,6 +9,8 @@ return {
 	level_image_material = "<%- pictures.levelImageMaterial %>",
 	small_level_image_material = "<%- pictures.smallLevelImageMaterial %>",
 	loading_screen = "<%- pictures.loadingScreen %>",
+	-- The small picture has a masked material too, which cuts it off at the edge of the lobby browser's list
+	small_level_image_masked = true,
 	missions = mod:dofile("<%- levelDir %>/missions"),
 	mission_templates = mod:dofile("<%- levelDir %>/mission_templates"),
 	terror_events = terror_events.terror_events,
