@@ -47,6 +47,14 @@ tests for new behaviour in `tests/`.
 - A command that takes mod names checks them all with `modTools.validateModNames` before any work. One bad name stops
   it, so a typo never leaves a command half done.
 
+## Backwards compatibility
+
+- Every change has to be backwards compatible with the releases since 2.0.0.
+- Mods made with an earlier release keep working, without the modder changing them. That covers their `config.json`,
+  the files vmb wrote for them, and the modder's `.vmbrc`.
+- A new setting is optional. Without it, vmb does what it did before.
+- Commands, flags and settings aren't renamed or removed, and what they do doesn't change.
+
 ## A new command or flag
 
 Add the flags to `src/flags.js`, the usage line to `src/tasks/help.js`, and a page to `docs/`. Update the README if it
