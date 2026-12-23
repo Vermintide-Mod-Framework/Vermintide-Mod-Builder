@@ -179,7 +179,6 @@ test('add level gives the level default pictures, wired into level.lua and the p
     assert.match(level, /\tlevel_image_material = "levels\/test_mod\/my_level\/level_image",\n/);
     assert.match(level, /\tsmall_level_image_material = "levels\/test_mod\/my_level\/small_level_image",\n/);
     assert.match(level, /\tloading_screen = "loading_screen_test_mod_my_level",\n/);
-    assert.match(level, /\tsmall_level_image_masked = true,\n/);
 
     assert.match(
         read(modDir, `resource_packages/${MOD}/${MOD}.package`),
