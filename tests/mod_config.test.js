@@ -19,7 +19,7 @@ test('a mod without config.json has empty sections', () => {
     assert.deepEqual(modConfig.read('my_mod'), {
         levels: {},
         soundbanks: {},
-        links: [],
+        links: {},
         ignored_dirs: [],
         dependencies: {
             bundle: false,
@@ -38,7 +38,7 @@ test('missing sections are read as empty, and the others as they are', () => {
     assert.deepEqual(modConfig.read('my_mod'), {
         levels: { my_level: {} },
         soundbanks: {},
-        links: [],
+        links: {},
         ignored_dirs: [],
         dependencies: {
             bundle: false,
@@ -55,7 +55,7 @@ test('create writes the empty sections once, with externalize on', () => {
     assert.equal(modConfig.create('my_mod'), true);
     assert.equal(
         read(modDir, 'config.json'),
-        '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"links": [],\n\t"ignored_dirs": [],\n\t"dependencies": {\n\t\t"bundle": false,\n' +
+        '{\n\t"levels": {},\n\t"soundbanks": {},\n\t"links": {},\n\t"ignored_dirs": [],\n\t"dependencies": {\n\t\t"bundle": false,\n' +
             '\t\t"externalize": true,\n\t\t"include": [],\n\t\t"include_with_levels": [],\n\t\t"exclude": [],\n' +
             '\t\t"packages": []\n\t}\n}\n'
     );
@@ -69,7 +69,7 @@ test('write and read give back the same config', () => {
     const settings = {
         levels: { a: {}, b: {} },
         soundbanks: { beeps: {} },
-        links: ['units'],
+        links: { units: {} },
         ignored_dirs: ['art'],
         dependencies: {
             bundle: true,
@@ -85,12 +85,22 @@ test('write and read give back the same config', () => {
     assert.deepEqual(modConfig.read('my_mod'), settings);
 });
 
-test('links must be a list of folders', () => {
-    writeFiles(modDir, { 'config.json': '{ "links": ["units"] }' });
-    assert.deepEqual(modConfig.links('my_mod'), ['units']);
+test('links must be an object with folders', () => {
+    writeFiles(modDir, { 'config.json': '{ "links": { "units": {}, "materials": {} } }' });
+    assert.deepEqual(modConfig.links('my_mod'), ['units', 'materials']);
 
     writeFiles(modDir, { 'config.json': '{ "links": "units" }' });
-    assert.throws(() => modConfig.links('my_mod'), /"links" in ".*config\.json" must be a list of folders/);
+    assert.throws(() => modConfig.links('my_mod'), /"links" in ".*config\.json" must be an object with folders/);
+});
+
+test('links can be the list vmb 2.0.0 wrote', () => {
+    writeFiles(modDir, { 'config.json': '{ "links": ["units", "materials"] }' });
+    assert.deepEqual(modConfig.links('my_mod'), ['units', 'materials']);
+    assert.deepEqual(modConfig.read('my_mod').links, { units: {}, materials: {} });
+
+    writeFiles(modDir, { 'config.json': '{ "links": [] }' });
+    assert.deepEqual(modConfig.links('my_mod'), []);
+    assert.deepEqual(modConfig.read('my_mod').links, {});
 });
 
 test('ignored_dirs are absolute, and must be a list of folders', () => {

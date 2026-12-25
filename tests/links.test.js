@@ -172,13 +172,32 @@ test("addLink refuses the folders vmb links itself and the ones the Content does
 
 test('relink links the folders in links, for a mod without levels too', () => {
     fs.mkdirSync(`${modDir}/units/${MOD}`, { recursive: true });
-    modConfig.write(MOD, { links: ['units'] });
+    modConfig.write(MOD, { links: { units: {} } });
 
     assert.deepEqual(links.relink(MOD), {
         hasLinks: true,
         done: [`Linked "${content}/units/${MOD}" to "${modDir}/units/${MOD}"`, `Linked ${MOD}`]
     });
     assert.equal(linkTarget(`units/${MOD}`), `${modDir}/units/${MOD}`.toLowerCase());
+});
+
+test('relink, addLink and removeLink work with the list of links vmb 2.0.0 wrote', () => {
+    fs.mkdirSync(`${content}/materials`, { recursive: true });
+    fs.mkdirSync(`${modDir}/units/${MOD}`, { recursive: true });
+    modConfig.write(MOD, { links: ['units'] });
+
+    assert.equal(links.relink(MOD).hasLinks, true);
+    assert.ok(isLinkThere(`${content}/units/${MOD}`));
+
+    links.addLink(MOD, 'materials');
+    assert.deepEqual(modConfig.links(MOD), ['units', 'materials']);
+    assert.ok(isLinkThere(`${content}/units/${MOD}`));
+
+    modConfig.write(MOD, { links: ['units', 'materials'] });
+    links.removeLink(MOD, 'units');
+    assert.deepEqual(modConfig.links(MOD), ['materials']);
+    assert.ok(!isLinkThere(`${content}/units/${MOD}`));
+    assert.ok(isLinkThere(`${content}/materials/${MOD}`));
 });
 
 test('relink deletes the link of a folder taken out of links', () => {
@@ -191,7 +210,7 @@ test('relink deletes the link of a folder taken out of links', () => {
 });
 
 test("relink fails on a folder in links that the Content doesn't have", () => {
-    modConfig.write(MOD, { links: ['textures'] });
+    modConfig.write(MOD, { links: { textures: {} } });
 
     assert.throws(() => links.relink(MOD), /"textures" isn't a folder at the top of the Modding Tools Content/);
 });

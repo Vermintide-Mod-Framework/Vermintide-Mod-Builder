@@ -65,7 +65,7 @@ test('vmb link links only the named mods, and a named mod without levels is fine
 test('vmb link links a mod that has links and no levels', async () => {
     fs.mkdirSync(`${content}/units`);
     fs.mkdirSync(`${dir}/mods/${OTHER}/units/${OTHER}`, { recursive: true });
-    fs.writeFileSync(`${dir}/mods/${OTHER}/config.json`, JSON.stringify({ links: ['units'] }));
+    fs.writeFileSync(`${dir}/mods/${OTHER}/config.json`, JSON.stringify({ links: { units: {} } }));
 
     assert.equal(await runLink(), 0);
     assert.ok(fs.lstatSync(`${content}/units/${OTHER}`).isSymbolicLink());

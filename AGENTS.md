@@ -47,6 +47,14 @@ tests for new behaviour in `tests/`.
 - A command that takes mod names checks them all with `modTools.validateModNames` before any work. One bad name stops
   it, so a typo never leaves a command half done.
 
+## Backwards compatibility
+
+- Every change has to be backwards compatible with the releases since 2.0.0.
+- Mods made with an earlier release keep working, without the modder changing them. That covers their `config.json`,
+  the files vmb wrote for them, and the modder's `.vmbrc`.
+- A new setting is optional. Without it, vmb does what it did before.
+- Commands, flags and settings aren't renamed or removed, and what they do doesn't change.
+
 ## A new command or flag
 
 Add the flags to `src/flags.js`, the usage line to `src/tasks/help.js`, and a page to `docs/`. Update the README if it
@@ -147,11 +155,13 @@ covers the area. Add a decision below when it isn't obvious from the code.
 - Link and watch also delete vmb's links to a mod that's gone from the mods folder, since the level editor crashes on
   them. vmb only deletes its own links: a link `<folder>/<name>` in the Content that leads to the same folder of the
   mod `<name>` in the current mods folder. Links to anywhere else are someone else's.
-- `links` in `config.json` lists folders at the top of the Content. For each
+- `links` in `config.json` has an entry for each folder at the top of the Content that the mod links. For each
   one, the Content gets a link `<folder>/<mod>` that leads to the same folder in the mod, as for levels, so the files
   have the same paths in the game and the Content. `levels` and `wwise` aren't allowed, since vmb links those itself.
   `vmb add link` makes the mod's folder, lists it and links it. `vmb remove link` takes the folder out of `links`, and
   the link is deleted the way the others are, as one nothing in `config.json` needs. The mod's folder stays.
+- vmb 2.0.0 wrote `links` as a list of folder names. `modConfig.read` turns a list into the object, so mods with one
+  work in every command, and the next command that writes the file saves the object.
 - `vmb_levels.lua` records each level's mods folder. Generate, link and watch take a level out of the Content when its
   mod's folder is gone or its `config.json` no longer lists it. They only do this for levels of the current mods folder,
   so several mods folders can share one Content.
