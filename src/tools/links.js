@@ -31,7 +31,7 @@ export function addLink(modName, folder) {
 
     if (!links.includes(folder)) {
         const settings = modConfig.read(modName);
-        settings.links = [...links, folder];
+        settings.links[folder] = {};
         modConfig.write(modName, settings);
         done.push(`Listed "${folder}" in the links in "${modConfig.filePath(modName)}"`);
     }
@@ -51,7 +51,7 @@ export function removeLink(modName, folder) {
     }
 
     const settings = modConfig.read(modName);
-    settings.links = links.filter(link => link !== folder);
+    delete settings.links[folder];
     modConfig.write(modName, settings);
     done.push(`Removed "${folder}" from the links in "${modConfig.filePath(modName)}"`);
 
