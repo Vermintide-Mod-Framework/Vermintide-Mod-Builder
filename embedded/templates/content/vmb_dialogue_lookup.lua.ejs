@@ -1,0 +1,63 @@
+-- Written by vmb. Gives the lines in the levels' dialogue files their network ids, which the game needs to play them.
+-- The game runs this while it fills its dialogue lookup.
+
+-- Returns the lines in the game's DLC lookup files, as those can run after this one. The game stops at a line that's
+-- in the lookup twice.
+local function read_dlc_lines()
+	local game_lookup, game_lookup_n = DialogueLookup, DialogueLookup_n
+
+	DialogueLookup, DialogueLookup_n = {}, 0
+
+	for dlc_name, dlc in pairs(DLCSettings) do
+		for _, file in ipairs(dlc_name ~= "vmb" and dlc.dialogue_lookup or {}) do
+			if Application.can_get("lua", file) then
+				dofile(file)
+			end
+		end
+	end
+
+	local dlc_lines = DialogueLookup
+
+	DialogueLookup, DialogueLookup_n = game_lookup, game_lookup_n
+
+	return dlc_lines
+end
+
+local known_lines = {}
+
+for _, lines in ipairs({ DialogueLookup, read_dlc_lines() }) do
+	for _, line in ipairs(lines) do
+		known_lines[line] = true
+	end
+end
+
+-- Dialogue files run with these, as in the game's tag_query_loader.lua. Only the lines' names are needed here.
+local environment = {
+	OP = {},
+	CombiningOP = {},
+	math = math,
+	define_rule = function () end,
+	add_dialogues = function (dialogues)
+		for line in pairs(dialogues) do
+			if not known_lines[line] then
+				known_lines[line] = true
+				DialogueLookup_n = DialogueLookup_n + 1
+				DialogueLookup[DialogueLookup_n] = line
+			end
+		end
+	end,
+}
+
+for _, level in ipairs(require("scripts/settings/dlcs/vmb/vmb_levels")) do
+	local dialogue_file = "levels/" .. level.mod .. "/" .. level.name .. "/dialogue"
+	local dialogue = Application.can_get("lua", dialogue_file) and require(dialogue_file)
+
+	for _, file in ipairs(type(dialogue) == "table" and dialogue.files or {}) do
+		if Application.can_get("lua", file) then
+			local add_lines = dofile(file)
+
+			setfenv(add_lines, environment)
+			add_lines()
+		end
+	end
+end

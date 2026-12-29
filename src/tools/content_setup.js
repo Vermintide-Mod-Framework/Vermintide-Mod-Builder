@@ -17,6 +17,7 @@ import * as templates from './templates.js';
 //   scripts/settings/dlcs/vmb/vmb_level_settings.lua, vmb_statistics.lua and vmb_level_data.lua: go over
 //   vmb_levels.lua when the game loads them, and call each level's toolcenter.lua
 //   scripts/settings/dlcs/vmb/vmb_statistics_database.lua: gives players the levels' achievement statistics
+//   scripts/settings/dlcs/vmb/vmb_dialogue_lookup.lua: gives the levels' dialogue lines their network ids
 //   resource_packages/dlcs/vmb.package, loaded at boot: each level's package and its Lua
 //   resource_packages/levels/<mod>/<level>.package and scripts/settings/terror_events/terror_events_<level>.lua,
 //   one of each per level. The game finds terror events by that file name. It calls the level's toolcenter.lua.
@@ -34,6 +35,7 @@ const VMB_LEVEL_SETTINGS = 'scripts/settings/dlcs/vmb/vmb_level_settings.lua';
 const VMB_STATISTICS = 'scripts/settings/dlcs/vmb/vmb_statistics.lua';
 const VMB_LEVEL_DATA = 'scripts/settings/dlcs/vmb/vmb_level_data.lua';
 const VMB_STATISTICS_DATABASE = 'scripts/settings/dlcs/vmb/vmb_statistics_database.lua';
+const VMB_DIALOGUE_LOOKUP = 'scripts/settings/dlcs/vmb/vmb_dialogue_lookup.lua';
 const VMB_PACKAGE = 'resource_packages/dlcs/vmb.package';
 const DLC_SETTINGS_FILE = 'scripts/settings/dlc_settings.lua';
 // vmb's entry in dlc_settings.lua starts with this comment
@@ -344,6 +346,7 @@ function _vmbFiles(levels) {
         [VMB_LEVEL_DATA]: templates.render('content/vmb_level_data.lua'),
         [VMB_STATISTICS]: templates.render('content/vmb_statistics.lua'),
         [VMB_STATISTICS_DATABASE]: templates.render('content/vmb_statistics_database.lua'),
+        [VMB_DIALOGUE_LOOKUP]: templates.render('content/vmb_dialogue_lookup.lua'),
         [VMB_PACKAGE]: templates.render('content/vmb.package', { levels: packageLevels })
     };
 }

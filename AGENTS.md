@@ -180,6 +180,10 @@ covers the area. Add a decision below when it isn't obvious from the code.
   they're data like the rest. So are its missions: the game skips a level's `terror_events_<level>.lua` when it has
   `no_terror_events` or `override_file_ending`, so the missions can't be added from there. They still go in before
   the network lookups give each mission its id.
+- `vmb_dialogue_lookup.lua` adds the names of the lines in the levels' dialogue files to the game's dialogue lookup,
+  since the game crashes when it plays a line without a network id (2026-12-29). The game runs it with the DLCs' lookup
+  files, in no fixed order, and crashes at a name that's there twice. So it skips the lines the game and all its DLCs
+  have. Custom Missions adds the lines in the game.
 - A level's challenges are in its `achievements.lua`, so Toolcenter can read them: `level.lua` uses the mod
   (2026-12-20). An achievement's statistic is `<mod>_<level>_<id>` in both Custom Missions and Toolcenter, not named
   after the level's key, which has the Workshop id only in the game. So a level's flow can name the statistic and it

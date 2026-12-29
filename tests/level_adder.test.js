@@ -357,6 +357,20 @@ test("add level sets the Content up in vmb's own files, and only adds DLCSetting
         /\nDLCSettings\.vmb = \{\n\tpackage_name = "resource_packages\/dlcs\/vmb",[\s\S]*\tconflict_settings_files = \{\n\t\t"scripts\/settings\/dlcs\/vmb\/vmb_level_data",\n\t\},/
     );
 
+    // The lines in the levels' dialogue files get their network ids, without those the game or its DLCs have
+    assert.match(
+        read(content, 'scripts/settings/dlc_settings.lua'),
+        /\tdialogue_lookup = \{\n\t\t"scripts\/settings\/dlcs\/vmb\/vmb_dialogue_lookup",\n\t\},/
+    );
+    const dialogueLookup = read(content, 'scripts/settings/dlcs/vmb/vmb_dialogue_lookup.lua');
+    for (const line of [
+        'for _, lines in ipairs({ DialogueLookup, read_dlc_lines() }) do',
+        'if not known_lines[line] then',
+        'DialogueLookup[DialogueLookup_n] = line'
+    ]) {
+        assert.ok(dialogueLookup.includes(line), line);
+    }
+
     assert.match(
         read(content, 'resource_packages/boot_assets.package'),
         /package = \[\n\t"resource_packages\/dlcs\/mod_tools"\n\t"resource_packages\/dlcs\/bogenhafen"\n\t"resource_packages\/dlcs\/vmb"\n\]\n\nunit = \[/
