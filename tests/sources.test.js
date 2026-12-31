@@ -360,6 +360,33 @@ test("a sound event in the mod's level lists the game bank that has it, but one 
     assert.ok(!listed().some(file => file.startsWith('wwise/level_y')));
 });
 
+test("a sound environment's ambient sound, named without Play_, lists the bank that has its event", async () => {
+    const names = ['level_a', 'level_b', 'level_c'];
+    const events = { level_a: 'Play_wind', level_b: 'Play_rain', level_c: 'Play_critter' };
+
+    writeFiles(content, {
+        'wwise/project.wwise_metadata': `banks = {\n${names
+            .map(name => `\t${name} = {\n\t\tevents = [ "${events[name]}" ]\n\t}\n`)
+            .join('')}}\n`,
+        ...Object.fromEntries(names.map(name => [`wwise/${name}.wwise_bank`, 'bank']))
+    });
+    writeFiles(modDir, {
+        'levels/my_mod/my_level/world.level':
+            // The two forms the level editor writes
+            'variable_values = {\n\tambient_sound_event = "wind"\n\taux_bus_name = "outside"\n}\n' +
+            'Arguments = [\n\t{\n\t\tName = "AmbientSoundEvent"\n\t\tType = "string"\n\t\tVariable = {\n' +
+            '\t\t\tClass = "Stingray.Flow.InVariableString"\n\t\t\tValue = "rain"\n\t\t}\n\t}\n]\n' +
+            // Another name that would match an event
+            'breed = "critter"\n'
+    });
+
+    await sources.write('my_mod');
+
+    assert.ok(listed().includes('wwise/level_a.wwise_bank'));
+    assert.ok(listed().includes('wwise/level_b.wwise_bank'));
+    assert.ok(!listed().includes('wwise/level_c.wwise_bank'));
+});
+
 test('include_with_levels entries are listed and followed', async () => {
     writeFiles(modDir, {
         'config.json': JSON.stringify({ levels: {}, dependencies: { include_with_levels: ['units/extra/crate'] } })

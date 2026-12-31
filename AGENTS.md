@@ -256,6 +256,8 @@ covers the area. Add a decision below when it isn't obvious from the code.
   and the mod's own, which list each bank's events, and follow them to the bank. The mod's banks and the game's are
   found the same way, so a bank that only a level plays, like its music, loads with the levels without being listed.
   Events only Lua names aren't followed.
+- A "Register Sound Environment" flow node names its ambient sound without `Play_`, which the game adds. The scans add
+  it for that node's setting alone, since other names in a level, like an enemy's, can match an event too.
 - For a mod with levels, `add soundbank` lists a new bank in `dependencies.include_with_levels`, so it loads with the
   levels even when only the mod's scripts play it. For a mod without levels, it lists
   it under `wwise_dep` in the mod's own package, which loads at game start. The modder moves a bank between the two to

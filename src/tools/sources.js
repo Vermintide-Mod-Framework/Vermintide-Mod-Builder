@@ -93,6 +93,13 @@ const RESOURCE_TYPES = [
 // A name in quotes without a slash, like the sound event "Play_ambience_magnus_exterior_blend"
 const WORD_PATTERN = /(["'])([A-Za-z_][A-Za-z0-9_]*)\1/g;
 
+// The ambient sound of a "Register Sound Environment" flow node, which the game plays with "Play_" before its name.
+// The level editor writes the node's settings in two forms, and a level can have either one or both.
+const AMBIENT_SOUND_PATTERNS = [
+    /\bambient_sound_event\s*=\s*"([A-Za-z0-9_]+)"/g,
+    /"AmbientSoundEvent"[^\]]*?\bValue\s*=\s*"([A-Za-z0-9_]+)"/g
+];
+
 // Each .wwise_metadata file's sound events, by file, and the time the file was changed
 const metadataCache = new Map();
 
@@ -542,7 +549,8 @@ function _isEditorFile(file) {
     });
 }
 
-// The resource paths and the other quoted names in a file. Read once per scan cache.
+// The resource paths and the other quoted names in a file, with the events of its ambient sounds. Read once per scan
+// cache.
 function _stringsIn(file, cache) {
     if (!cache.strings.has(file)) {
         let text = '';
@@ -555,7 +563,12 @@ function _stringsIn(file, cache) {
 
         cache.strings.set(file, {
             references: new Set(Array.from(text.matchAll(REFERENCE_PATTERN), match => match[2])),
-            words: new Set(Array.from(text.matchAll(WORD_PATTERN), match => match[2]))
+            words: new Set([
+                ...Array.from(text.matchAll(WORD_PATTERN), match => match[2]),
+                ...AMBIENT_SOUND_PATTERNS.flatMap(pattern =>
+                    Array.from(text.matchAll(pattern), match => `Play_${match[1]}`)
+                )
+            ])
         });
     }
 
